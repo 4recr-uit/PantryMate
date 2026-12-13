@@ -72,7 +72,7 @@ class AuthViewModel: ViewModel() {
                 throw e
 
             } catch (e: Exception) {
-                _error.value = "Cannot load user's data"
+                _error.value = "Không thể lấy thông tin người dùng"
             }
         }
     }
