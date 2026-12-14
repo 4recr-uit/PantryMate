@@ -5,11 +5,27 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.model.UserData
 import com.pantrymate.data.model.toAuthUser
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 class AuthRepo {
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
+
+    fun observeAuthState(): Flow<String?> = callbackFlow {
+
+        val listener = FirebaseAuth.AuthStateListener {
+            trySend(it.currentUser?.uid)
+        }
+
+        auth.addAuthStateListener(listener)
+
+        awaitClose {
+            auth.removeAuthStateListener(listener)
+        }
+    }
 
     suspend fun login(email: String, password: String): AuthUser {
         val result = auth.signInWithEmailAndPassword(email, password).await()
@@ -22,6 +38,21 @@ class AuthRepo {
         auth.signOut()
     }
 
+    suspend fun signup(email: String, password: String): AuthUser {
+        val result = auth
+            .createUserWithEmailAndPassword(email, password)
+            .await()
+
+        val authUser = requireNotNull(result.user).toAuthUser()
+
+        try {
+            auth.currentUser?.sendEmailVerification()?.await()
+        } finally {
+            auth.signOut()
+        }
+        return authUser
+    }
+
     fun getCurrentUser(): AuthUser? {
         return auth.currentUser?.toAuthUser()
     }
@@ -32,18 +63,5 @@ class AuthRepo {
             .get()
             .await()
             .toObject(UserData::class.java)
-    }
-
-    fun observeAuthState(onChanged: (String?) -> Unit): FirebaseAuth.AuthStateListener {
-        val listener = FirebaseAuth.AuthStateListener {
-            onChanged(it.currentUser?.uid)
-        }
-
-        auth.addAuthStateListener(listener)
-        return listener
-    }
-
-    fun removeAuthListener(listener: FirebaseAuth.AuthStateListener) {
-        auth.removeAuthStateListener(listener)
     }
 }
