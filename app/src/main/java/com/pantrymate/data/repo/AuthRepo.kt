@@ -12,10 +12,8 @@ import kotlinx.coroutines.tasks.await
 
 class AuthRepo {
     private val auth = FirebaseAuth.getInstance()
-    private val firestore = FirebaseFirestore.getInstance()
 
     fun observeAuthState(): Flow<String?> = callbackFlow {
-
         val listener = FirebaseAuth.AuthStateListener {
             trySend(it.currentUser?.uid)
         }
@@ -55,13 +53,5 @@ class AuthRepo {
 
     fun getCurrentUser(): AuthUser? {
         return auth.currentUser?.toAuthUser()
-    }
-
-    suspend fun getUserProfile(uid: String): UserData? {
-        return firestore.collection("users")
-            .document(uid)
-            .get()
-            .await()
-            .toObject(UserData::class.java)
     }
 }
