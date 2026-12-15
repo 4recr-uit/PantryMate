@@ -2,7 +2,12 @@ package com.pantrymate.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pantrymate.data.model.AuthException
+import com.pantrymate.data.model.AuthUser
+import com.pantrymate.data.model.UserData
+import com.pantrymate.data.model.toUserMessage
 import com.pantrymate.data.repo.AuthRepo
+import com.pantrymate.data.repo.ProfileRepo
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +17,8 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 class AuthViewModel: ViewModel() {
-    private val repo = AuthRepo()
+    private val authRepo = AuthRepo()
+    private val profileRepo = ProfileRepo()
     private val _uiState = MutableStateFlow(AuthUiState())
     private val _events = Channel<AuthEvent>(Channel.BUFFERED)
 
@@ -25,7 +31,7 @@ class AuthViewModel: ViewModel() {
 
     private fun observeAuth() {
         viewModelScope.launch {
-            repo.observeAuthState().collect { uid ->
+            authRepo.observeAuthState().collect { uid ->
                 if (_uiState.value.operation == AuthOperation.Signup) {
                     return@collect
                 }
@@ -53,20 +59,29 @@ class AuthViewModel: ViewModel() {
             return
         }
 
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(operation = AuthOperation.Login)
-            }
+        _uiState.update {
+            it.copy(operation = AuthOperation.Login)
+        }
 
+        viewModelScope.launch {
             try {
-                val user = repo.login(email.trim(), password)
+                val user = authRepo.login(email.trim(), password)
                 _uiState.update {
                     it.copy(authState = AuthState.Authenticated(user.uid))
+                }
+
+                if(!profileRepo.exists(user.uid)){
+                    authRepo.logout()
+
+                    _events.send(AuthEvent.Error("Không tìm thấy hồ sơ người dùng"))
+                    return@launch
                 }
 
                 _events.send(AuthEvent.LoginSuccess)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: AuthException) {
+                _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
                 _events.send(AuthEvent.Error("Đăng nhập thất bại"))
             } finally {
@@ -89,20 +104,44 @@ class AuthViewModel: ViewModel() {
             return
         }
 
+        _uiState.update {
+            it.copy(operation = AuthOperation.Signup)
+        }
+
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(operation = AuthOperation.Signup)
-            }
+            var accountCreated = false
+            var user: AuthUser? = null
 
             try {
-                repo.signup(email.trim(), password)
+                user = authRepo.signup(email.trim(), password)
+                accountCreated = true
 
+                profileRepo.createProfile(
+                    UserData(
+                        uid = user.uid,
+                        email = email.trim(),
+                    )
+                )
+
+                authRepo.sendEmailVerification()
                 _events.send(AuthEvent.SignupSuccess)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: AuthException) {
+                if(accountCreated){
+                    authRepo.rollbackSignup()
+                }
+
+                _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
+                if(accountCreated){
+                    authRepo.rollbackSignup()
+                }
+
                 _events.send(AuthEvent.Error("Đăng ký thất bại"))
             } finally {
+                authRepo.logout()
+
                 _uiState.update {
                     it.copy(operation = AuthOperation.Idle)
                 }
@@ -113,7 +152,7 @@ class AuthViewModel: ViewModel() {
     fun logout() {
         if (_uiState.value.isLoading) return
 
-        repo.logout()
+        authRepo.logout()
         _events.trySend(AuthEvent.LogoutSuccess)
     }
 }

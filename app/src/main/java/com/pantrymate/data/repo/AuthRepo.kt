@@ -1,7 +1,8 @@
 package com.pantrymate.data.repo
 
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.auth.FirebaseUser
+import com.pantrymate.data.model.AuthErrorMapper
 import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.model.UserData
 import com.pantrymate.data.model.toAuthUser
@@ -9,6 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlin.coroutines.cancellation.CancellationException
 
 class AuthRepo {
     private val auth = FirebaseAuth.getInstance()
@@ -26,10 +28,19 @@ class AuthRepo {
     }
 
     suspend fun login(email: String, password: String): AuthUser {
-        val result = auth.signInWithEmailAndPassword(email, password).await()
+        try {
+            val result = auth
+                .signInWithEmailAndPassword(email, password)
+                .await()
 
-        val user = requireNotNull(result.user)
-        return user.toAuthUser()
+            val user = requireNotNull(result.user)
+
+            return user.toAuthUser()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AuthErrorMapper.map(e)
+        }
     }
 
     fun logout() {
@@ -37,18 +48,25 @@ class AuthRepo {
     }
 
     suspend fun signup(email: String, password: String): AuthUser {
-        val result = auth
-            .createUserWithEmailAndPassword(email, password)
-            .await()
-
-        val authUser = requireNotNull(result.user).toAuthUser()
-
         try {
-            auth.currentUser?.sendEmailVerification()?.await()
-        } finally {
-            auth.signOut()
+            val result = auth
+                .createUserWithEmailAndPassword(email, password)
+                .await()
+
+            return requireNotNull(result.user).toAuthUser()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AuthErrorMapper.map(e)
         }
-        return authUser
+    }
+
+    suspend fun sendEmailVerification(){
+        auth.currentUser?.sendEmailVerification()?.await()
+    }
+
+    suspend fun rollbackSignup() {
+        auth.currentUser?.delete()?.await()
     }
 
     fun getCurrentUser(): AuthUser? {
