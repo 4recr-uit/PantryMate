@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <TextView
+        android:id="@+id/login_title_txt"
+        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:text="Đăng nhập vào PantryMate"
+        android:textSize="30sp"
+        android:textStyle="bold"
+        android:textColor="#000000"
+        android:gravity="center"
+        android:layout_marginTop="100dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <EditText
+        android:id="@+id/email_edt"
+        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:hint="Email"
+        android:textColor="#000000"
+        android:layout_margin="20dp"
+        app:layout_constraintTop_toBottomOf="@+id/login_title_txt"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <EditText
+        android:id="@+id/password_edt"
+        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:hint="Mật khẩu"
+        android:textColor="#000000"
+        android:layout_marginTop="20dp"
+        android:inputType="textPassword"
+        app:layout_constraintTop_toBottomOf="@+id/email_edt"
+        app:layout_constraintStart_toStartOf="@+id/email_edt"
+        app:layout_constraintEnd_toEndOf="@+id/email_edt"/>
+
+    <Button
+        android:id="@+id/login_btn"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="Đăng nhập"
+        android:textStyle="bold"
+        android:layout_marginTop="20dp"
+        app:layout_constraintTop_toBottomOf="@+id/password_edt"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <TextView
+        android:id="@+id/no_account_txt"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="Chưa có tài khoản? Đăng kí ngay"
+        android:textColor="#1c90fc"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:layout_marginTop="30dp"
+        app:layout_constraintTop_toBottomOf="@+id/login_btn"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
