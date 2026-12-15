@@ -1,0 +1,14 @@
+<resources>
+    <plurals name="days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <plurals name="days_expired">
+        <item quantity="one">Expired %d day ago</item>
+        <item quantity="other">Expired %d days ago</item>
+    </plurals>
+    <plurals name="kitchen_members">
+        <item quantity="one">%1$d member · %2$s</item>
+        <item quantity="other">%1$d members · %2$s</item>
+    </plurals>
+</resources>

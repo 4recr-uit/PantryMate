@@ -1,113 +1,27 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <TextView
-            android:id="@+id/login_title_txt"
-            android:layout_height="wrap_content"
-            android:layout_width="0dp"
-            android:text="Đăng kí tài khoản"
-            android:textSize="30sp"
-            android:textStyle="bold"
-            android:textColor="#000000"
-            android:gravity="center"
-            android:layout_marginTop="100dp"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
-
-        <EditText
-            android:id="@+id/email_edt"
-            android:layout_height="wrap_content"
-            android:layout_width="0dp"
-            android:hint="Email"
-            android:textColor="#000000"
-            android:layout_margin="20dp"
-            app:layout_constraintTop_toBottomOf="@+id/login_title_txt"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-        <EditText
-            android:id="@+id/password_edt"
-            android:layout_height="wrap_content"
-            android:layout_width="0dp"
-            android:hint="Mật khẩu"
-            android:textColor="#000000"
-            android:layout_marginTop="20dp"
-            android:inputType="textPassword"
-            app:layout_constraintTop_toBottomOf="@+id/email_edt"
-            app:layout_constraintStart_toStartOf="@+id/email_edt"
-            app:layout_constraintEnd_toEndOf="@+id/email_edt"/>
-
-        <EditText
-            android:id="@+id/confirm_password_edt"
-            android:layout_height="wrap_content"
-            android:layout_width="0dp"
-            android:hint="Nhập lại mật khẩu"
-            android:textColor="#000000"
-            android:layout_marginTop="20dp"
-            android:inputType="textPassword"
-            app:layout_constraintTop_toBottomOf="@+id/password_edt"
-            app:layout_constraintStart_toStartOf="@+id/email_edt"
-            app:layout_constraintEnd_toEndOf="@+id/email_edt"/>
-
-        <Button
-            android:id="@+id/signup_btn"
-            android:layout_height="wrap_content"
-            android:layout_width="wrap_content"
-            android:text="Đăng kí"
-            android:textStyle="bold"
-            android:layout_marginTop="20dp"
-            app:layout_constraintTop_toBottomOf="@+id/confirm_password_edt"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-        <TextView
-            android:id="@+id/has_account_txt"
-            android:layout_height="wrap_content"
-            android:layout_width="wrap_content"
-            android:text="Đã có tài khoản? Đăng nhập ngay"
-            android:textColor="#1c90fc"
-            android:textStyle="bold"
-            android:textSize="15sp"
-            android:layout_marginTop="30dp"
-            app:layout_constraintTop_toBottomOf="@+id/signup_btn"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <LinearLayout
-        android:id="@+id/loading_overlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:background="#99000000"
-        android:visibility="gone"
-        android:clickable="true"
-        android:focusable="true">
-
-        <ProgressBar
-            android:layout_width="55dp"
-            android:layout_height="55dp"
-            android:indeterminate="true"
-            android:indeterminateTint="#FFFFFF"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Đang tạo tài khoản..."
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:layout_marginTop="16dp"/>
-
+<?xml version='1.0' encoding='utf-8'?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" xmlns:tools="http://schemas.android.com/tools" tools:theme="@style/Theme.PantryMate">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/space_16">
+        <ImageView android:layout_width="@dimen/hero" android:layout_height="@dimen/hero" android:layout_gravity="center" android:padding="@dimen/space_24" android:src="@drawable/ic_logo" android:contentDescription="@string/brand_description" />
+        <TextView android:id="@+id/brand" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/app_name" android:textAppearance="@style/Text.PantryMate.Title" android:layout_marginBottom="@dimen/space_12" android:gravity="center" />
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/signup_title" android:textAppearance="@style/Text.PantryMate.Title" android:layout_marginBottom="@dimen/space_12" />
+        <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/signup_desc" android:textAppearance="@style/Text.PantryMate.Body" android:layout_marginBottom="@dimen/space_12" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/nameLayout" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/space_12" android:hint="@string/full_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch" android:inputType="textPersonName" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/emailLayout" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/space_12" android:hint="@string/email">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/email" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch" android:inputType="textEmailAddress" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/passwordLayout" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/space_12" android:hint="@string/password" app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/password" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch" android:inputType="textPassword" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/confirmLayout" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/space_12" android:hint="@string/confirm_password" app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/confirm" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/touch" android:inputType="textPassword" android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:id="@+id/notice" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/signup_notice" android:textAppearance="@style/Text.PantryMate.Body" android:layout_marginBottom="@dimen/space_12" />
+        <com.google.android.material.progressindicator.CircularProgressIndicator android:id="@+id/loading" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch" android:layout_gravity="center" android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/error" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auth_error" android:textAppearance="@style/Text.PantryMate.Body" android:layout_marginBottom="@dimen/space_12" android:visibility="gone" android:textColor="@color/error" android:accessibilityLiveRegion="polite" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/submit" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/sign_up" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/alternate" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/to_login" style="@style/Widget.Material3.Button.TextButton" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/demo" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/demo" style="@style/Widget.Material3.Button.OutlinedButton" />
     </LinearLayout>
-</FrameLayout>
+</androidx.core.widget.NestedScrollView>

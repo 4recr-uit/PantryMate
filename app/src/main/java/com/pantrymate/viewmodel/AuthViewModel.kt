@@ -32,7 +32,7 @@ class AuthViewModel: ViewModel() {
     private fun observeAuth() {
         viewModelScope.launch {
             authRepo.observeAuthState().collect { uid ->
-                if (_uiState.value.operation == AuthOperation.Signup) {
+                if (_uiState.value.operation != AuthOperation.Idle) {
                     return@collect
                 }
 
@@ -66,9 +66,6 @@ class AuthViewModel: ViewModel() {
         viewModelScope.launch {
             try {
                 val user = authRepo.login(email.trim(), password)
-                _uiState.update {
-                    it.copy(authState = AuthState.Authenticated(user.uid))
-                }
 
                 if(!profileRepo.exists(user.uid)){
                     authRepo.logout()
@@ -77,22 +74,25 @@ class AuthViewModel: ViewModel() {
                     return@launch
                 }
 
+                _uiState.update { it.copy(authState = AuthState.Authenticated(user.uid)) }
                 _events.send(AuthEvent.LoginSuccess)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AuthException) {
+                authRepo.logout()
                 _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
+                authRepo.logout()
                 _events.send(AuthEvent.Error("Đăng nhập thất bại"))
             } finally {
                 _uiState.update {
-                    it.copy(operation = AuthOperation.Idle)
+                    it.copy(operation = AuthOperation.Idle, authState = if (authRepo.getCurrentUser() == null) AuthState.Unauthenticated else it.authState)
                 }
             }
         }
     }
 
-    fun signup(email: String, password: String) {
+    fun signup(email: String, password: String, displayName: String = "") {
         if (_uiState.value.isLoading) return
 
         if (email.isBlank() || password.isBlank()) {
@@ -120,6 +120,7 @@ class AuthViewModel: ViewModel() {
                     UserData(
                         uid = user.uid,
                         email = email.trim(),
+                        displayName = displayName.trim(),
                     )
                 )
 
@@ -143,7 +144,7 @@ class AuthViewModel: ViewModel() {
                 authRepo.logout()
 
                 _uiState.update {
-                    it.copy(operation = AuthOperation.Idle)
+                    it.copy(operation = AuthOperation.Idle, authState = if (authRepo.getCurrentUser() == null) AuthState.Unauthenticated else it.authState)
                 }
             }
         }
