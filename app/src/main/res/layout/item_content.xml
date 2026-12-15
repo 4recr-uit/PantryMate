@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/space_12" xmlns:tools="http://schemas.android.com/tools" tools:theme="@style/Theme.PantryMate">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="@dimen/space_16">
+        <ImageView android:id="@+id/icon" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch" android:padding="@dimen/space_12" android:background="@drawable/bg_icon" android:src="@drawable/ic_leaf" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="@dimen/space_12" android:orientation="vertical">
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pantry" android:textAppearance="@style/Text.PantryMate.Section" android:layout_marginBottom="@dimen/space_12" />
+            <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tagline" android:textAppearance="@style/Text.PantryMate.Body" android:layout_marginBottom="@dimen/space_12" />
+            <TextView android:id="@+id/badge" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fresh" android:textAppearance="@style/Text.PantryMate.Body" android:layout_marginBottom="@dimen/space_12" android:textSize="@dimen/caption" />
+        </LinearLayout>
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/checked" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch" android:visibility="gone" android:contentDescription="@string/mark_purchased" />
+        <ImageButton android:id="@+id/more" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_more" android:contentDescription="@string/more" android:visibility="gone" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
