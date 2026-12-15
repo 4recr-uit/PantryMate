@@ -1,0 +1,4 @@
+<resources>
+    <string-array name="units"><item>pcs</item><item>g</item><item>kg</item><item>ml</item><item>L</item><item>packs</item></string-array>
+    <string-array name="locations"><item>Fridge</item><item>Freezer</item><item>Pantry</item></string-array>
+</resources>

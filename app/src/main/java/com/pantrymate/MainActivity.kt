@@ -1,70 +1,52 @@
 package com.pantrymate
 
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
-import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.setupWithNavController
+import com.google.firebase.FirebaseApp
+import com.pantrymate.databinding.ActivityMainBinding
 import com.pantrymate.viewmodel.AuthState
 import com.pantrymate.viewmodel.AuthViewModel
-
+import com.pantrymate.viewmodel.PantryViewModel
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     val auth_view_model: AuthViewModel by viewModels()
-
+    private val pantry: PantryViewModel by viewModels()
+    val firebaseAvailable get() = FirebaseApp.getApps(this).isNotEmpty()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        setContentView(R.layout.login_layout)
-
-        val email_edt = findViewById<EditText>(R.id.email)
-        val password_edt = findViewById<EditText>(R.id.password)
-        val login_btn = findViewById<Button>(R.id.login)
-        val output_lbl = findViewById<TextView>(R.id.output)
-        auth_view_model.logout()
-
-        lifecycleScope.launch {
-            launch {
-                auth_view_model.error.collect { error ->
-                    if (!error.isNullOrEmpty()) {
-                        output_lbl.text = error
-                    }
-                }
-            }
-
-            launch {
-                auth_view_model.isLoading.collect { loading ->
-                    login_btn.isEnabled = !loading
-
-                    if (loading) {
-                        output_lbl.text = "Logging in..."
-                    }
-                }
-            }
-
-            launch {
-                auth_view_model.authState.collect { state ->
-                    when (state) {
-                        is AuthState.Authenticated ->
-                            output_lbl.text = "Authenticated!"
-
-                        is AuthState.Unauthenticated ->
-                            output_lbl.text = "Not authenticated"
-
-                        is AuthState.Initializing ->
-                            output_lbl.text = "Checking authentication..."
-                    }
-                }
-            }
+        val binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left,bars.top,bars.right,maxOf(bars.bottom,keyboard.bottom))
+            insets
         }
-
-        login_btn.setOnClickListener {
-            auth_view_model.login(email_edt.text.toString(), password_edt.text.toString())
+        val nav = (supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
+        binding.bottomNavigation.setupWithNavController(nav)
+        binding.bottomNavigation.setOnItemReselectedListener { }
+        nav.addOnDestinationChangedListener { _, destination, _ -> binding.bottomNavigation.isVisible = destination.id in setOf(R.id.homeFragment,R.id.inventoryFragment,R.id.recipeFragment,R.id.shoppingFragment) }
+        if(firebaseAvailable) lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { auth_view_model.authState.collect { state ->
+                    if(state is AuthState.Unauthenticated && !pantry.state.value.demo && nav.currentDestination?.id !in setOf(R.id.splashFragment,R.id.loginFragment,R.id.signupFragment)) {
+                        nav.navigate(R.id.loginFragment,null,androidx.navigation.navOptions { popUpTo(R.id.nav_graph) { inclusive=true }; launchSingleTop=true })
+                    }
+                } }
+                launch { auth_view_model.user.collect { user -> if(user!=null && !pantry.state.value.demo) pantry.authenticated(user.displayName,user.email) } }
+            }
         }
     }
 }
