@@ -2,7 +2,6 @@ package com.pantrymate.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.repo.AuthRepo
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +15,6 @@ class AuthViewModel: ViewModel() {
     private val repo = AuthRepo()
     private val _uiState = MutableStateFlow(AuthUiState())
     private val _events = Channel<AuthEvent>(Channel.BUFFERED)
-    private var ignoreAuthenticatedStateUntilLogin = false
 
     val events = _events.receiveAsFlow()
     val uiState = _uiState.asStateFlow()
@@ -28,9 +26,7 @@ class AuthViewModel: ViewModel() {
     private fun observeAuth() {
         viewModelScope.launch {
             repo.observeAuthState().collect { uid ->
-                if (uid == null) {
-                    ignoreAuthenticatedStateUntilLogin = false
-                } else if (ignoreAuthenticatedStateUntilLogin) {
+                if (_uiState.value.operation == AuthOperation.Signup) {
                     return@collect
                 }
 
@@ -64,7 +60,6 @@ class AuthViewModel: ViewModel() {
 
             try {
                 val user = repo.login(email.trim(), password)
-                ignoreAuthenticatedStateUntilLogin = false
                 _uiState.update {
                     it.copy(authState = AuthState.Authenticated(user.uid))
                 }
@@ -94,7 +89,6 @@ class AuthViewModel: ViewModel() {
             return
         }
 
-        ignoreAuthenticatedStateUntilLogin = true
         viewModelScope.launch {
             _uiState.update {
                 it.copy(operation = AuthOperation.Signup)
