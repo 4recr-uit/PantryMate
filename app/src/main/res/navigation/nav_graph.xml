@@ -40,4 +40,9 @@
             app:destination="@id/loginFragment" />
     </fragment>
 
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.pantrymate.ui.pantrymate.SplashFragment"
+        android:label="Splash" />
+
 </navigation>

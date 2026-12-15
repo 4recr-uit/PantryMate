@@ -43,7 +43,7 @@ class MainActivity : FragmentActivity() {
                 destination,
                 null,
                 navOptions {
-                    popUpTo(R.id.loginFragment) {
+                    popUpTo(R.id.splashFragment) {
                         inclusive = true
                     }
                 }

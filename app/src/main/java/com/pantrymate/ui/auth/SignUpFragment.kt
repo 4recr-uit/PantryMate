@@ -61,27 +61,36 @@ class SignUpFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                authViewModel.events.collect { event ->
-                    when (event) {
-                        AuthEvent.SignupSuccess -> {
-                            Toast.makeText(
-                                requireContext(),
-                                "Đăng kí thành công",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                launch {
+                    authViewModel.uiState.collect { state ->
+                        binding.loadingOverlay.visibility =
+                            if (state.isLoading) View.VISIBLE else View.GONE
+                    }
+                }
 
-                            findNavController().navigate(R.id.action_signup_to_login)
+                launch {
+                    authViewModel.events.collect { event ->
+                        when (event) {
+                            AuthEvent.SignupSuccess -> {
+                                Toast.makeText(
+                                    requireContext(),
+                                    "Đăng kí thành công",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                                findNavController().navigate(R.id.action_signup_to_login)
+                            }
+
+                            is AuthEvent.Error -> {
+                                Toast.makeText(
+                                    requireContext(),
+                                    event.message,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+
+                            else -> Unit
                         }
-
-                        is AuthEvent.Error -> {
-                            Toast.makeText(
-                                requireContext(),
-                                event.message,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-
-                        else -> Unit
                     }
                 }
             }
