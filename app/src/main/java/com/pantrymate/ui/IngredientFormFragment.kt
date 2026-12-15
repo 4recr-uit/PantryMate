@@ -14,41 +14,125 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 
-class IngredientFormFragment : BindingFragment<FragmentIngredientFormBinding>(FragmentIngredientFormBinding::inflate) {
-    private var expiry: Long?=null
-    private val formatter get()=DateFormat.getDateInstance(DateFormat.MEDIUM).apply { timeZone=TimeZone.getTimeZone("UTC") }
-    override fun onViewCreated(view: View,savedInstanceState: Bundle?) {
-        val id=arguments?.getString("ingredientId")
-        val existing=vm.state.value.current.ingredients.find { it.id==id }
-        binding.toolbar.menu.clear(); binding.toolbar.setNavigationIcon(R.drawable.ic_back); binding.toolbar.setNavigationContentDescription(R.string.back)
-        binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        binding.title.setText(if(existing==null) R.string.add_ingredient else R.string.edit_ingredient)
-        binding.unit.setAdapter(ArrayAdapter(requireContext(),android.R.layout.simple_dropdown_item_1line,resources.getStringArray(R.array.units)))
-        binding.location.setAdapter(ArrayAdapter(requireContext(),android.R.layout.simple_dropdown_item_1line,resources.getStringArray(R.array.locations)))
-        if(savedInstanceState==null) {
-            binding.name.setText(existing?.name.orEmpty()); binding.quantity.setText(existing?.quantity?.let(::number) ?: "1")
-            binding.unit.setText(existing?.unit ?: "pcs",false); binding.location.setText(existing?.location ?: "Fridge",false)
-        }
-        expiry=if(savedInstanceState?.containsKey("expiry")==true) savedInstanceState.getLong("expiry") else existing?.expiry
-        expiry?.let { binding.expiry.setText(formatter.format(Date(it))) }
-        binding.expiry.isFocusable=false; binding.expiry.isClickable=true
-        binding.expiry.setOnClickListener {
-            if(parentFragmentManager.findFragmentByTag("expiryPicker")!=null) return@setOnClickListener
-            val picker=MaterialDatePicker.Builder.datePicker().setTitleText(R.string.expiry).setSelection(expiry ?: MaterialDatePicker.todayInUtcMilliseconds()).build()
-            picker.addOnPositiveButtonClickListener { expiry=it; binding.expiry.setText(formatter.format(Date(it))); binding.expiryLayout.error=null }
-            picker.show(parentFragmentManager,"expiryPicker")
-        }
-        binding.save.setOnClickListener {
-            val name=binding.name.text.toString().trim(); val quantity=binding.quantity.text.toString().replace(',','.').toDoubleOrNull()
-            binding.nameLayout.error=if(name.isBlank()) getString(R.string.required) else null
-            binding.quantityLayout.error=if(quantity==null || !quantity.isFinite() || quantity<=0) getString(R.string.invalid_quantity) else null
-            binding.expiryLayout.error=if(expiry==null) getString(R.string.date_required) else null
-            if(binding.nameLayout.error!=null || binding.quantityLayout.error!=null || binding.expiryLayout.error!=null) return@setOnClickListener
-            vm.save(Ingredient(existing?.id ?: newId(),name,requireNotNull(quantity),binding.unit.text.toString(),binding.location.text.toString(),requireNotNull(expiry)))
+class IngredientFormFragment :
+    BindingFragment<FragmentIngredientFormBinding>(FragmentIngredientFormBinding::inflate) {
+    private var expiry: Long? = null
+    private val formatter
+        get() = DateFormat.getDateInstance(DateFormat.MEDIUM)
+            .apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val id = arguments?.getString("ingredientId")
+        val existing = vm.state.value.current.ingredients.find { it.id == id }
+
+        binding.toolbar.menu.clear()
+        binding.toolbar.setNavigationIcon(R.drawable.ic_back)
+        binding.toolbar.setNavigationContentDescription(R.string.back)
+        binding.toolbar.setNavigationOnClickListener {
             findNavController().navigateUp()
         }
-        binding.delete.isVisible=existing!=null
-        binding.delete.setOnClickListener { MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.delete_title).setMessage(R.string.delete_message).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.delete) { _,_-> existing?.let { vm.deleteIngredient(it.id) }; findNavController().navigateUp() }.show() }
+
+        binding.title.setText(if (existing == null) R.string.add_ingredient else R.string.edit_ingredient
+        )
+        binding.unit.setAdapter(
+            ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                resources.getStringArray(R.array.units)
+            )
+        )
+
+        binding.location.setAdapter(
+            ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                resources.getStringArray(R.array.locations)
+            )
+        )
+
+        if (savedInstanceState == null) {
+            binding.name.setText(existing?.name.orEmpty())
+            binding.quantity.setText(
+                existing?.quantity?.let(
+                    ::number
+                ) ?: "1"
+            )
+
+            binding.unit.setText(
+                existing?.unit ?: "pcs",
+                false
+            )
+
+            binding.location.setText(existing?.location ?: "Fridge", false)
+        }
+
+        expiry =
+            if (savedInstanceState?.containsKey("expiry") == true)
+                savedInstanceState.getLong("expiry")
+            else
+                existing?.expiry
+
+        expiry?.let { binding.expiry.setText(formatter.format(Date(it))) }
+        binding.expiry.isFocusable = false
+        binding.expiry.isClickable = true
+
+        binding.expiry.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag("expiryPicker") != null)
+                return@setOnClickListener
+
+            val picker = MaterialDatePicker.Builder.datePicker().setTitleText(R.string.expiry)
+                .setSelection(expiry ?: MaterialDatePicker.todayInUtcMilliseconds()).build()
+
+            picker.addOnPositiveButtonClickListener {
+                expiry = it
+                binding.expiry.setText(formatter.format(Date(it)))
+                binding.expiryLayout.error = null
+            }
+
+            picker.show(parentFragmentManager, "expiryPicker")
+        }
+        binding.save.setOnClickListener {
+            val name = binding.name.text.toString().trim()
+            val quantity = binding.quantity.text.toString().replace(',', '.').toDoubleOrNull()
+
+            binding.nameLayout.error = if (name.isBlank()) getString(R.string.required) else null
+            binding.quantityLayout.error =
+                if (quantity == null || !quantity.isFinite() || quantity <= 0) getString(R.string.invalid_quantity) else null
+
+            binding.expiryLayout.error =
+                if (expiry == null) getString(R.string.date_required) else null
+            if (binding.nameLayout.error != null || binding.quantityLayout.error != null || binding.expiryLayout.error != null) return@setOnClickListener
+
+            vm.save(
+                Ingredient(
+                    existing?.id ?: newId(),
+                    name,
+                    requireNotNull(quantity),
+                    binding.unit.text.toString(),
+                    binding.location.text.toString(),
+                    requireNotNull(expiry)
+                )
+            )
+            findNavController().navigateUp()
+        }
+        binding.delete.isVisible = existing != null
+        binding.delete.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.delete_title)
+                .setMessage(R.string.delete_message).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    existing?.let {
+                        vm.deleteIngredient(it.id)
+                    }
+
+                    findNavController().navigateUp() }
+                .show()
+        }
     }
-    override fun onSaveInstanceState(outState: Bundle) { expiry?.let { outState.putLong("expiry",it) }; super.onSaveInstanceState(outState) }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        expiry?.let { outState.putLong("expiry", it) }
+        super.onSaveInstanceState(outState)
+    }
 }

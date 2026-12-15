@@ -32,6 +32,7 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
                         vm.authenticated(user?.displayName.orEmpty(), user?.email.orEmpty())
                         resetTo(R.id.kitchenListFragment)
                     }
+
                     AuthState.Unauthenticated -> resetTo(R.id.loginFragment)
                     else -> Unit
                 }
@@ -44,24 +45,39 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
     private val auth: AuthViewModel by activityViewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.alternate.setOnClickListener { go(R.id.signupFragment) }
-        binding.demo.setOnClickListener { vm.demo(); resetTo(R.id.kitchenListFragment) }
+        binding.alternate.setOnClickListener {
+            go(R.id.signupFragment)
+        }
+
+        binding.demo.setOnClickListener {
+            vm.demo(); resetTo(R.id.kitchenListFragment)
+        }
+
         val available = (requireActivity() as MainActivity).firebaseAvailable
         binding.submit.isEnabled = available
+
         if (!available) {
             binding.error.isVisible = true
             binding.error.setText(R.string.firebase_missing)
         }
+
         binding.submit.setOnClickListener {
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
-            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) null else getString(R.string.invalid_email)
+
+            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email)
+                    .matches()
+            ) null
+            else getString(R.string.invalid_email)
+
             binding.passwordLayout.error = if (password.length >= 6) null else getString(R.string.password_short)
+
             if (binding.emailLayout.error == null && binding.passwordLayout.error == null) {
                 binding.error.isVisible = false
                 auth.login(email, password)
             }
         }
+
         if (available) observe {
             launch {
                 auth.uiState.collect { state ->
@@ -79,10 +95,12 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                             vm.authenticated(user?.displayName.orEmpty(), user?.email.orEmpty())
                             resetTo(R.id.kitchenListFragment)
                         }
+
                         is AuthEvent.Error -> {
                             binding.error.text = event.message
                             binding.error.isVisible = true
                         }
+
                         else -> Unit
                     }
                 }
@@ -96,24 +114,48 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.alternate.setOnClickListener {
-            if (!findNavController().popBackStack(R.id.loginFragment, false)) resetTo(R.id.loginFragment)
+            if (!findNavController().popBackStack(
+                    R.id.loginFragment,
+                    false
+                )
+            ){
+                resetTo(R.id.loginFragment)
+            }
         }
-        binding.demo.setOnClickListener { vm.demo(); resetTo(R.id.kitchenListFragment) }
+
+        binding.demo.setOnClickListener {
+            vm.demo()
+            resetTo(R.id.kitchenListFragment)
+        }
+
         val available = (requireActivity() as MainActivity).firebaseAvailable
         binding.submit.isEnabled = available
+
         if (!available) {
             binding.error.isVisible = true
             binding.error.setText(R.string.firebase_missing)
         }
+
         binding.submit.setOnClickListener {
             val name = binding.name.text.toString().trim()
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
             binding.nameLayout.error = if (name.isNotBlank()) null else getString(R.string.required)
-            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) null else getString(R.string.invalid_email)
+            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email)
+                    .matches()
+            ) null else getString(R.string.invalid_email)
+
             binding.passwordLayout.error = if (password.length >= 6) null else getString(R.string.password_short)
-            binding.confirmLayout.error = if (binding.confirm.text.toString() == password) null else getString(R.string.password_mismatch)
-            if (listOf(binding.nameLayout, binding.emailLayout, binding.passwordLayout, binding.confirmLayout).none { it.error != null }) {
+            binding.confirmLayout.error =
+                if (binding.confirm.text.toString() == password) null else getString(R.string.password_mismatch)
+
+            if (listOf(
+                    binding.nameLayout,
+                    binding.emailLayout,
+                    binding.passwordLayout,
+                    binding.confirmLayout
+                ).none { it.error != null }
+            ) {
                 binding.error.isVisible = false
                 auth.signup(email, password, name)
             }
@@ -131,13 +173,19 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                 auth.events.collect { event ->
                     when (event) {
                         AuthEvent.SignupSuccess -> {
-                            Toast.makeText(requireContext(), R.string.signup_success, Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                requireContext(),
+                                R.string.signup_success,
+                                Toast.LENGTH_LONG
+                            ).show()
                             resetTo(R.id.loginFragment)
                         }
+
                         is AuthEvent.Error -> {
                             binding.error.text = event.message
                             binding.error.isVisible = true
                         }
+
                         else -> Unit
                     }
                 }

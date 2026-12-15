@@ -17,20 +17,56 @@ import com.pantrymate.viewmodel.PantryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-abstract class BindingFragment<B : ViewBinding>(private val inflate: (LayoutInflater,ViewGroup?,Boolean)->B) : Fragment() {
+abstract class BindingFragment<B : ViewBinding>(private val inflate: (LayoutInflater, ViewGroup?, Boolean) -> B) :
+    Fragment() {
     private var reference: B? = null
     protected val binding get() = requireNotNull(reference)
     protected val vm: PantryViewModel by activityViewModels()
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = inflate(inflater,container,false).also { reference=it }.root
-    override fun onDestroyView() { reference=null; super.onDestroyView() }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View = inflate(inflater, container, false).also { reference = it }.root
+
+    override fun onDestroyView() {
+        reference = null
+        super.onDestroyView()
+    }
 }
-fun Fragment.observe(block: suspend CoroutineScope.()->Unit) = viewLifecycleOwner.lifecycleScope.launch { viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED,block) }
+
+fun Fragment.observe(block: suspend CoroutineScope.() -> Unit) =
+    viewLifecycleOwner.lifecycleScope.launch {
+        viewLifecycleOwner.repeatOnLifecycle(
+            Lifecycle.State.STARTED,
+            block
+        )
+    }
+
 fun Fragment.go(destination: Int, args: Bundle? = null) {
-    if(findNavController().currentDestination?.id == destination) return
-    findNavController().navigate(destination,args,navOptions { launchSingleTop=true })
+    if (findNavController().currentDestination?.id == destination)
+        return findNavController().navigate(destination, args, navOptions { launchSingleTop = true })
 }
-fun Fragment.resetTo(destination: Int) = findNavController().navigate(destination,null,navOptions { popUpTo(R.id.nav_graph) { inclusive=true }; launchSingleTop=true })
+
+fun Fragment.resetTo(destination: Int) = findNavController().navigate(
+    destination,
+    null,
+    navOptions {
+        popUpTo(R.id.nav_graph) {
+            inclusive = true
+        }
+        launchSingleTop = true
+    })
+
 fun Fragment.mainTab(destination: Int) {
-    findNavController().navigate(destination,null,navOptions { popUpTo(R.id.homeFragment) { saveState=true }; launchSingleTop=true; restoreState=true })
+    findNavController().navigate(
+        destination,
+        null,
+        navOptions {
+            popUpTo(R.id.homeFragment) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        })
 }
+
 fun number(value: Double): String = java.text.DecimalFormat("0.##").format(value)
