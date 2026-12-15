@@ -2,93 +2,158 @@ package com.pantrymate.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pantrymate.data.model.AuthException
+import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.model.UserData
+import com.pantrymate.data.model.toUserMessage
 import com.pantrymate.data.repo.AuthRepo
-import kotlinx.coroutines.Job
+import com.pantrymate.data.repo.ProfileRepo
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 class AuthViewModel: ViewModel() {
-    private val repo = AuthRepo()
+    private val authRepo = AuthRepo()
+    private val profileRepo = ProfileRepo()
+    private val _uiState = MutableStateFlow(AuthUiState())
+    private val _events = Channel<AuthEvent>(Channel.BUFFERED)
 
-    private val _authState = MutableStateFlow<AuthState>(AuthState.Initializing)
-    private val _isLoading = MutableStateFlow(false)
-    private val _user = MutableStateFlow<UserData?>(null)
-    private val _error = MutableStateFlow<String?>(null)
-    private var profileJob: Job? = null
+    val events = _events.receiveAsFlow()
+    val uiState = _uiState.asStateFlow()
 
-    val authState = _authState.asStateFlow()
-    val isLoading = _isLoading.asStateFlow()
-    val user = _user.asStateFlow()
-    val error = _error.asStateFlow()
-
-    private val authListener = repo.observeAuthState { uid ->
-        profileJob?.cancel()
-
-        _user.value = null
-        if(uid == null){
-            _authState.value = AuthState.Unauthenticated
-        }else{
-            _authState.value = AuthState.Authenticated(uid)
-            loadUserProfile(uid)
-        }
+    init {
+        observeAuth()
     }
 
-    fun login(email: String, password: String){
-        if(_isLoading.value) return
-
-        if(email.isBlank() || password.isBlank()){
-            _error.value = "Vui lòng nhập đầy đủ thông tin"
-            return
-        }
-
+    private fun observeAuth() {
         viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
+            authRepo.observeAuthState().collect { uid ->
+                if (_uiState.value.operation != AuthOperation.Idle) {
+                    return@collect
+                }
 
-            try {
-                repo.login(email.trim(), password)
-
-            } catch (e: CancellationException) {
-                throw e
-
-            } catch (e: Exception) {
-                _error.value = "Đăng nhập thất bại"
-
-            } finally {
-                _isLoading.value = false
+                _uiState.update { current ->
+                    current.copy(
+                        authState = if (uid == null) {
+                            AuthState.Unauthenticated
+                        } else {
+                            AuthState.Authenticated(uid)
+                        }
+                    )
+                }
             }
         }
     }
 
-    private fun loadUserProfile(uid: String) {
-        profileJob = viewModelScope.launch {
-            try {
-                _user.value = repo.getUserProfile(uid)
+    fun login(email: String, password: String){
+        if (_uiState.value.isLoading) return
 
+        if (email.isBlank() || password.isBlank()) {
+            _events.trySend(
+                AuthEvent.Error("Vui lòng nhập đầy đủ thông tin")
+            )
+            return
+        }
+
+        _uiState.update {
+            it.copy(operation = AuthOperation.Login)
+        }
+
+        viewModelScope.launch {
+            try {
+                val user = authRepo.login(email.trim(), password)
+
+                if(!profileRepo.exists(user.uid)){
+                    authRepo.logout()
+
+                    _events.send(AuthEvent.Error("Không tìm thấy hồ sơ người dùng"))
+                    return@launch
+                }
+
+                _uiState.update { it.copy(authState = AuthState.Authenticated(user.uid)) }
+                _events.send(AuthEvent.LoginSuccess)
             } catch (e: CancellationException) {
                 throw e
-
+            } catch (e: AuthException) {
+                authRepo.logout()
+                _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
-                _error.value = "Cannot load user's data"
+                authRepo.logout()
+                _events.send(AuthEvent.Error("Đăng nhập thất bại"))
+            } finally {
+                _uiState.update {
+                    it.copy(operation = AuthOperation.Idle, authState = if (authRepo.getCurrentUser() == null) AuthState.Unauthenticated else it.authState)
+                }
+            }
+        }
+    }
+
+    fun signup(email: String, password: String, displayName: String = "") {
+        if (_uiState.value.isLoading) return
+
+        if (email.isBlank() || password.isBlank()) {
+            _events.trySend(AuthEvent.Error("Vui lòng nhập đầy đủ thông tin"))
+            return
+        }
+        if (password.length < 6) {
+            _events.trySend(AuthEvent.Error("Mật khẩu phải dài ít nhất 6 kí tự"))
+            return
+        }
+
+        _uiState.update {
+            it.copy(operation = AuthOperation.Signup)
+        }
+
+        viewModelScope.launch {
+            var accountCreated = false
+            var user: AuthUser? = null
+
+            try {
+                user = authRepo.signup(email.trim(), password)
+                accountCreated = true
+
+                profileRepo.createProfile(
+                    UserData(
+                        uid = user.uid,
+                        email = email.trim(),
+                        displayName = displayName.trim(),
+                    )
+                )
+
+                authRepo.sendEmailVerification()
+                _events.send(AuthEvent.SignupSuccess)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AuthException) {
+                if(accountCreated){
+                    authRepo.rollbackSignup()
+                }
+
+                _events.send(AuthEvent.Error(e.toUserMessage()))
+            } catch (e: Exception) {
+                if(accountCreated){
+                    authRepo.rollbackSignup()
+                }
+
+                _events.send(AuthEvent.Error("Đăng ký thất bại"))
+            } finally {
+                authRepo.logout()
+
+                _uiState.update {
+                    it.copy(operation = AuthOperation.Idle, authState = if (authRepo.getCurrentUser() == null) AuthState.Unauthenticated else it.authState)
+                }
             }
         }
     }
 
     fun logout() {
-        if (_isLoading.value) return
+        if (_uiState.value.isLoading) return
 
-        profileJob?.cancel()
-        repo.logout()
-
-        _user.value = null
-        _error.value = null
-    }
-
-    override fun onCleared() {
-        repo.removeAuthListener(authListener)
-        super.onCleared()
+        authRepo.logout()
+        _events.trySend(AuthEvent.LogoutSuccess)
     }
 }

@@ -1,18 +1,26 @@
 # Triển khai giao diện PantryMate
 
+## Tích hợp PR #1 với feat/auth
+
+Giao diện mới sử dụng AuthUiState và AuthEvent của nhánh auth. Đăng ký tạo tài khoản Firebase, lưu hồ sơ có họ tên và gửi email xác minh; sau thành công quay lại đăng nhập. Đăng nhập chỉ phát trạng thái thành công sau kiểm tra hồ sơ. Khi thiếu cấu hình Firebase, các nút xác thực bị khóa và nút demo vẫn dùng được. Các Fragment/layout thử nghiệm cũ đã được thay thế bằng bộ màn hình UI mới.
+
+Kiểm tra tích hợp ngày 15/12/2026: assembleDebug và 6 unit test đạt; lintDebug có 0 lỗi, 56 cảnh báo. Chạy AndroidJUnitRunner trực tiếp trên emulator API 36 ghi nhận 6 test, 0 thất bại, 0 bỏ qua, gồm test hồi quy thiếu cấu hình Firebase. Runner gặp DeadObjectException lúc ngắt UiAutomation sau khi test hoàn tất; tác vụ Gradle connectedDebugAndroidTest ghi 0 test nên không dùng báo cáo đó làm bằng chứng test đạt. Log runner thiết bị được lưu trong app/build/merge-device-runner.log. Chưa kiểm thử dịch vụ Firebase thật do thiếu google-services.json.
+
+Các phần kết quả kiểm thử UI ban đầu bên dưới được giữ làm lịch sử triển khai.
+
 ## Phạm vi triển khai và các phần được giữ nguyên
 
 Dự án hiện có 12 màn hình Fragment dùng XML, 4 bottom sheet Material, các bố cục phần tử danh sách dùng chung, hệ thống thiết kế Material 3 và cấu trúc một Activity với `MainActivity`/`NavHostFragment`. Toàn bộ giao diện mới sử dụng Android Views và ViewBinding. Các thư viện Compose và file giao diện Compose cũ chưa được sử dụng vẫn được giữ lại để tránh thay đổi cấu hình build ngoài phạm vi công việc.
 
-`AuthRepo`, `AuthViewModel`, `AuthState`, các mô hình người dùng và cách hoạt động hiện có của Firestore được giữ nguyên. Lệnh đăng xuất vô điều kiện khi khởi động trong Activity cũ đã được bỏ để người dùng có thể duy trì trạng thái đăng nhập. Thay đổi chưa commit có sẵn trong `.idea/gradle.xml` không bị chỉnh sửa. Không thực hiện commit, push, merge, thay đổi cấu trúc dữ liệu hay quy tắc bảo mật.
+`AuthRepo`, `AuthViewModel`, `AuthState`, các mô hình người dùng và cách hoạt động hiện có của Firestore được giữ nguyên. Lệnh đăng xuất vô điều kiện khi khởi động trong Activity cũ đã được bỏ để người dùng có thể duy trì trạng thái đăng nhập. Thay đổi chưa commit có sẵn trong `.idea/gradle.xml` không bị chỉnh sửa. Phần tích hợp PR #1 ghép nhánh UI với feat/auth; không đổi quy tắc bảo mật Firestore.
 
 ## Các màn hình
 
 | Màn hình | Chức năng đã triển khai |
 | --- | --- |
 | Khởi động — Splash | Logo hình bát và chiếc lá, khẩu hiệu, chỉ báo tải; điều hướng theo trạng thái xác thực hiện có, không thêm thời gian chờ giả. |
-| Đăng nhập — Login | Kiểm tra email/mật khẩu, bật/tắt hiển thị mật khẩu, trạng thái tải và thông báo lỗi bằng tiếng Anh, gọi chức năng đăng nhập hiện có, có lối vào bản demo riêng. |
-| Đăng ký — Signup | Kiểm tra họ tên, email, mật khẩu và xác nhận mật khẩu; ghi rõ đây là đăng ký tài khoản demo vì dự án chưa có chức năng đăng ký thực tế. |
+| Đăng nhập — Login | Kiểm tra email/mật khẩu, bật/tắt hiển thị mật khẩu, trạng thái tải và thông báo lỗi từ lớp xác thực, gọi chức năng đăng nhập hiện có, có lối vào bản demo riêng. |
+| Đăng ký — Signup | Kiểm tra họ tên, email, mật khẩu và xác nhận mật khẩu; gọi đăng ký Firebase, tạo hồ sơ có họ tên và gửi email xác minh; quay lại đăng nhập sau khi thành công. Nút demo riêng vẫn có sẵn. |
 | Danh sách bếp | Hai thẻ bếp kèm vai trò và số thành viên; bottom sheet tạo/tham gia bếp; trạng thái tải, trống, lỗi và thử lại. |
 | Trang chủ — Home | Chuyển bếp, tài khoản, cảnh báo, lời chào, số nguyên liệu và số sắp hết hạn, nguyên liệu nên dùng trước, lối tắt công thức, tiến độ mua sắm và thành viên. |
 | Thành viên bếp | Tên bếp, số lượng và danh sách thành viên, nhãn chủ bếp/thành viên, mã mời và sao chép mã vào bộ nhớ tạm Android. |
@@ -34,7 +42,7 @@ Bốn bottom sheet gồm `CreateKitchenBottomSheet`, `JoinKitchenBottomSheet`, `
 - Khoảng cách dùng chung 4/8/12/16/24/32dp; bán kính bo góc thẻ 16dp, nút/ô nhập 12dp; vùng chạm tối thiểu 48dp.
 - `content_screen.xml` dùng chung thanh công cụ, tiêu đề, các vùng tính năng/thống kê/tiến độ tùy chọn, bộ lọc, phần hiển thị trạng thái, danh sách và nút thao tác. Mỗi Fragment cấu hình những vùng cần dùng; kho nguyên liệu và mua sắm có nút nổi để thêm mới.
 - `item_content.xml` định nghĩa bố cục hàng thống nhất. Tám layout phần tử danh sách dùng lại bố cục này. `PantryListAdapter` sử dụng các lớp binding được sinh tương ứng và DiffUtil; sự kiện được chuyển qua callback, không phụ thuộc vào repository hay Fragment.
-- Chuỗi văn bản, thông báo số nhiều về hạn sử dụng/số lượng, mảng đơn vị/nơi bảo quản, style, kích thước, vector cục bộ và nền biểu tượng được tách thành tài nguyên dùng chung. `login_layout.xml` giữ khả năng tương thích bằng cách include layout đăng nhập mới, không tạo thêm một bộ điều khiển trùng lặp.
+- Chuỗi văn bản, thông báo số nhiều về hạn sử dụng/số lượng, mảng đơn vị/nơi bảo quản, style, kích thước, vector cục bộ và nền biểu tượng được tách thành tài nguyên dùng chung. Layout login_layout.xml và các Fragment thử nghiệm cũ được thay bằng giao diện mới trong com.pantrymate.ui.
 - Insets xử lý thanh hệ thống, vùng khuyết màn hình và bàn phím. Biểu mẫu và bottom sheet có thể cuộn để thao tác khi bàn phím mở. Binding của Fragment và bottom sheet được giải phóng trong `onDestroyView`; adapter được gỡ khỏi danh sách khi hủy view.
 
 ## Điều hướng
@@ -72,7 +80,7 @@ Thêm nguyên liệu còn thiếu của công thức vẫn giữ lịch sử cá
 
 Bản mã nguồn hiện tại chưa có `google-services.json`. Plugin Google Services hiện có vẫn được giữ; tác vụ xử lý cấu hình chỉ được bỏ qua khi không tìm thấy cấu hình ở cấp app hoặc source set. Bản demo có thể build mà không cần tạo thông tin cấu hình giả. `MainActivity.firebaseAvailable` kiểm tra trước khi khởi tạo hoặc sử dụng AuthViewModel hiện có dựa trên Firebase. Màn hình đăng nhập giải thích việc thiếu cấu hình và vẫn cho phép vào bản demo.
 
-Lập trình viên 1 cần cung cấp cấu hình Firebase hợp lệ và các chức năng đăng ký/xác minh email/hồ sơ người dùng. Nút đăng ký hiện ghi **Create demo account**, kèm thông báo rằng đăng ký và xác minh email chưa được kết nối. Dự án trước đó chưa có chức năng đăng ký hoạt động để tái sử dụng. Không hiển thị chức năng quên mật khẩu vì dự án chưa hỗ trợ.
+Nhánh feat/auth đã cung cấp đăng ký, gửi email xác minh, lưu/kiểm tra hồ sơ và ánh xạ lỗi. UI dùng AuthUiState/AuthEvent; chỉ vào ứng dụng sau LoginSuccess, sau bước kiểm tra hồ sơ. Cần cung cấp cấu hình Firebase hợp lệ để kiểm thử dịch vụ thật. Khi thiếu cấu hình, cả đăng nhập và đăng ký bị vô hiệu hóa, lối vào demo vẫn hoạt động. Không hiển thị chức năng quên mật khẩu vì dự án chưa hỗ trợ.
 
 Lập trình viên 1 tiếp tục phụ trách tích hợp bếp/kho nguyên liệu/Room/Firestore thực tế, xử lý lời mời và phân quyền. Lập trình viên 2 cần kết nối tạo công thức Gemini qua Firebase AI Logic, phân tích kết quả có cấu trúc, xử lý hủy và ánh xạ lỗi; kết nối cập nhật mua sắm cộng tác với repository đã thống nhất; bổ sung lập lịch nhắc hạn sử dụng bằng WorkManager. Hiện tại chưa gửi thông báo Android hay yêu cầu AI thực tế.
 
@@ -82,7 +90,7 @@ Lập trình viên 1 tiếp tục phụ trách tích hợp bếp/kho nguyên li�
 2. ID nguyên liệu, chuẩn hóa số lượng/đơn vị, các giá trị enum nơi bảo quản, cách xử lý múi giờ cho dữ liệu chỉ có ngày, ngưỡng cảnh báo hết hạn, cộng gộp các lô và kết quả thao tác xóa.
 3. ID mục mua sắm, UID người được phân công có thể để trống, trạng thái đã mua, quyền sửa/nhận/đánh dấu đã mua, giải quyết xung đột và bảo đảm không tạo trùng khi thêm nguyên liệu từ công thức nhiều lần.
 4. ID công thức, định lượng cần thiết, cách tính nguyên liệu có sẵn/còn thiếu, thời gian nấu/số khẩu phần/các bước, cấu trúc phản hồi được sinh và trạng thái lỗi AI.
-5. Nguồn lấy tên hiển thị/email và các chức năng đăng ký/xác minh email còn thiếu. Các hợp đồng xác thực hiện có được giữ nguyên.
+5. Họ tên đăng ký được lưu trong hồ sơ Firestore. Cần thống nhất việc đọc hồ sơ để hiển thị tên người dùng trong toàn ứng dụng.
 6. Luồng đọc nên cung cấp danh sách bất biến qua Flow/StateFlow cùng trạng thái tải/lỗi; phương thức cập nhật cần trả về kết quả có thể theo dõi. Sau khi thống nhất hợp đồng, thay thế các mô hình/adapter demo phía sau ViewModel; không coi các mô hình mẫu này là cấu trúc Firestore mới.
 
 Các mô hình mẫu được tách riêng gồm `Kitchen`, `Member`, `Ingredient`, `ShoppingItem`, `RecipeIngredient`, `Recipe`, `KitchenData` và `DemoState` trong `data/demo/DemoRepository.kt`.
@@ -100,7 +108,7 @@ Năm bài kiểm thử JVM mới cho repository kiểm tra việc tách dữ li�
 
 Kết quả kiểm tra cuối cùng và danh sách file thay đổi được trình bày bên dưới.
 
-## Kết quả kiểm tra cuối cùng
+## Kết quả kiểm tra UI trước khi tích hợp auth
 
 Đã xác minh ngày 15 tháng 12 năm 2026:
 
@@ -112,7 +120,7 @@ Kết quả kiểm tra cuối cùng và danh sách file thay đổi được tr�
 - `git diff --check`: đạt. Các file mã nguồn xác thực cần bảo toàn không có thay đổi.
 - Ảnh chụp nằm trong `docs/screenshots`, gồm 11 màn hình có thể dừng để quan sát, 4 bottom sheet và 1 trạng thái công thức sau khi tạo. Splash chuyển màn hình ngay, không thêm thời gian chờ giả chỉ để chụp ảnh.
 
-Không còn lỗi biên dịch, liên kết tài nguyên, lỗi lint hay lỗi kiểm thử thiết bị chưa được xử lý. Chưa kiểm thử đăng nhập Firebase thực tế vì bản mã nguồn này thiếu cấu hình ứng dụng Firebase. Đăng ký, dữ liệu dùng chung thực tế, Gemini và thông báo theo lịch vẫn là các hạng mục tích hợp nêu trên. Trước khi phát hành, cần mở rộng kiểm thử trên API tối thiểu và các kích thước thiết bị khác.
+Không còn lỗi biên dịch, liên kết tài nguyên, lỗi lint hay lỗi kiểm thử thiết bị chưa được xử lý. Chưa kiểm thử đăng nhập Firebase thực tế vì bản mã nguồn này thiếu cấu hình ứng dụng Firebase. Dữ liệu dùng chung thực tế, Gemini và thông báo theo lịch vẫn là các hạng mục tích hợp nêu trên. Trước khi phát hành, cần mở rộng kiểm thử trên API tối thiểu và các kích thước thiết bị khác.
 
 Sandbox Windows không khởi chạy được tiến trình do lỗi 1920, nên các lệnh trên máy chủ đã được phê duyệt được sử dụng để kiểm tra repository, chạy Gradle và trình giả lập. File và nhật ký của trình giả lập tạm nằm trong `app/build/ui-avd` và `app/build`, là các thư mục được Git bỏ qua; script tạm dùng để sinh XML đã được xóa.
 

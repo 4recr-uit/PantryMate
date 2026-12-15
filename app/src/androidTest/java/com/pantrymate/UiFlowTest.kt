@@ -44,6 +44,24 @@ class UiFlowTest {
         val directory=File(instrumentation.targetContext.getExternalFilesDir(null),"ui-screenshots").apply { mkdirs() }
         instrumentation.uiAutomation.takeScreenshot()?.let { bitmap -> File(directory,"$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }; bitmap.recycle() }
     }
+    @Test fun missingFirebaseKeepsAuthDisabledAndDemoAccessible() {
+        var firebaseAvailable = false
+        scenario.onActivity { firebaseAvailable = it.firebaseAvailable }
+        org.junit.Assume.assumeFalse(firebaseAvailable)
+        navigate(R.id.loginFragment)
+        onView(withId(R.id.submit)).check(matches(org.hamcrest.Matchers.not(isEnabled())))
+        onView(withId(R.id.error)).check(matches(withText(R.string.firebase_missing)))
+        onView(withId(R.id.alternate)).perform(scrollTo(), click())
+        onView(withId(R.id.submit)).check(matches(org.hamcrest.Matchers.not(isEnabled())))
+        onView(withId(R.id.error)).check(matches(withText(R.string.firebase_missing)))
+        onView(withId(R.id.demo)).perform(scrollTo(), click())
+        scenario.onActivity { activity ->
+            val host = activity.supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment
+            assertEquals(R.id.kitchenListFragment, host.navController.currentDestination?.id)
+            assertTrue(ViewModelProvider(activity)[PantryViewModel::class.java].state.value.demo)
+        }
+    }
+
     @Test fun screensInflateAndBottomNavigationIsScoped() {
         val screens=listOf(R.id.loginFragment to "login",R.id.signupFragment to "signup",R.id.kitchenListFragment to "kitchens",R.id.homeFragment to "home",R.id.kitchenMembersFragment to "members",R.id.inventoryFragment to "pantry",R.id.ingredientFormFragment to "ingredient",R.id.recipeFragment to "recipes",R.id.recipeDetailFragment to "recipe-detail",R.id.shoppingFragment to "shopping",R.id.notificationFragment to "notifications")
         screens.forEach { (id,name) ->

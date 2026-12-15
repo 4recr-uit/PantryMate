@@ -147,4 +147,6 @@ Expiring soon</string>
     <string name="firebase_missing">Sign-in needs the project Firebase configuration. You can explore the demo below.</string>
     <string name="my_pantry">My pantry</string>
     <string name="demo_signup">Create demo account</string>
+    <string name="signup_notice">Create an account, then check your email for a verification link.</string>
+    <string name="signup_success">Account created. Check your verification email, then sign in.</string>
 </resources>

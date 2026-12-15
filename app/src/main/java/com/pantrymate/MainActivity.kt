@@ -13,6 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.pantrymate.databinding.ActivityMainBinding
 import com.pantrymate.viewmodel.AuthState
 import com.pantrymate.viewmodel.AuthViewModel
@@ -40,12 +41,12 @@ class MainActivity : AppCompatActivity() {
         nav.addOnDestinationChangedListener { _, destination, _ -> binding.bottomNavigation.isVisible = destination.id in setOf(R.id.homeFragment,R.id.inventoryFragment,R.id.recipeFragment,R.id.shoppingFragment) }
         if(firebaseAvailable) lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { auth_view_model.authState.collect { state ->
-                    if(state is AuthState.Unauthenticated && !pantry.state.value.demo && nav.currentDestination?.id !in setOf(R.id.splashFragment,R.id.loginFragment,R.id.signupFragment)) {
+                launch { auth_view_model.uiState.collect { state ->
+                    if(state.authState is AuthState.Unauthenticated && !state.isLoading && !pantry.state.value.demo && nav.currentDestination?.id !in setOf(R.id.splashFragment,R.id.loginFragment,R.id.signupFragment)) {
                         nav.navigate(R.id.loginFragment,null,androidx.navigation.navOptions { popUpTo(R.id.nav_graph) { inclusive=true }; launchSingleTop=true })
                     }
                 } }
-                launch { auth_view_model.user.collect { user -> if(user!=null && !pantry.state.value.demo) pantry.authenticated(user.displayName,user.email) } }
+                launch { auth_view_model.uiState.collect { state -> if(state.authState is AuthState.Authenticated && !state.isLoading && !pantry.state.value.demo) { FirebaseAuth.getInstance().currentUser?.let { pantry.authenticated(it.displayName.orEmpty(),it.email.orEmpty()) } } } }
             }
         }
     }
