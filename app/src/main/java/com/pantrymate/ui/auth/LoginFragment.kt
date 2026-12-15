@@ -59,6 +59,7 @@ class LoginFragment : Fragment() {
                                 "Đăng nhập thành công",
                                 Toast.LENGTH_SHORT
                             ).show()
+                            findNavController().navigate(R.id.action_logged_in)
                         }
 
                         is AuthEvent.Error -> {

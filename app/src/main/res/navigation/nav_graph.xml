@@ -14,6 +14,10 @@
             android:id="@+id/action_login_to_signup"
             app:destination="@id/signupFragment" />
 
+        <action
+            android:id="@+id/action_logged_in"
+            app:destination="@id/homeFragment" />
+
     </fragment>
 
     <fragment
@@ -24,6 +28,16 @@
         <action
             android:id="@+id/action_signup_to_login"
             app:destination="@id/loginFragment"/>
+    </fragment>
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.pantrymate.ui.pantrymate.HomeFragment"
+        android:label="Home">
+
+        <action
+            android:id="@+id/action_logout"
+            app:destination="@id/loginFragment" />
     </fragment>
 
 </navigation>
