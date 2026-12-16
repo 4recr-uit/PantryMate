@@ -1,0 +1,63 @@
+package com.pantrymate.data.repo
+
+import com.google.firebase.firestore.FirebaseFirestore
+import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.Inventory
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+
+open class InventoryRepo {
+    private val db by lazy { FirebaseFirestore.getInstance() }
+    private val inventories by lazy { db.collection("inventories") }
+
+    open fun observe(kitchenId: String): Flow<Inventory> = callbackFlow {
+        require(kitchenId.isNotBlank())
+
+        val matches = inventories.whereEqualTo("kitchen_id", kitchenId).limit(2).get().await()
+        check(matches.size() <= 1) { "Multiple inventories for the same kitchen" }
+
+        val ref = matches.documents.firstOrNull()?.reference ?: inventories.document(kitchenId)
+
+        if (matches.isEmpty) {
+            db.runTransaction { tx ->
+                if (!tx.get(ref).exists()) {
+                    tx.set(ref, Inventory(id = ref.id, kitchen_id = kitchenId))
+                }
+            }.await()
+        }
+
+        val listener = ref.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                close(error)
+                return@addSnapshotListener
+            }
+            try {
+                val inventory = checkNotNull(snapshot?.toObject(Inventory::class.java))
+                check(inventory.kitchen_id == kitchenId)
+                trySend(inventory.copy(id = ref.id))
+            } catch (e: Exception) {
+                close(e)
+            }
+        }
+
+        awaitClose { listener.remove() }
+    }
+
+    open suspend fun addIngredient(inventory: Inventory, item: Ingredient) =
+        update(inventory) { it.save(item) }
+
+    open suspend fun deleteIngredient(inventory: Inventory, id: String) =
+        update(inventory) { it.remove(id) }
+
+    private suspend fun update(target: Inventory, change: (Inventory) -> Inventory) {
+        val ref = inventories.document(target.id)
+        db.runTransaction { tx ->
+            val current = checkNotNull(tx.get(ref).toObject(Inventory::class.java))
+            check(current.kitchen_id == target.kitchen_id)
+            tx.update(ref, "ingredients", change(current).ingredients)
+            Unit
+        }.await()
+    }
+}

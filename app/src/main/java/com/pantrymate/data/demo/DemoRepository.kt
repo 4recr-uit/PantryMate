@@ -74,6 +74,8 @@ class DemoRepository {
             s.copy(data = s.data + (s.selected to transform(s.current)))
     }
 
+    fun replaceIngredients(items: List<Ingredient>) = update { it.copy(ingredients = items) }
+
     fun saveIngredient(item: Ingredient) =
         update { it.copy(ingredients = it.ingredients.filterNot { old -> old.id == item.id } + item) }
 

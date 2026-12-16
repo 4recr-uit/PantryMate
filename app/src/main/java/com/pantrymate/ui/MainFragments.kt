@@ -62,9 +62,15 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 
         observe { vm.state.collect { render(it) } }
         if (this is KitchenListFragment || this is InventoryFragment) {
-            b.retry.setOnClickListener { vm.refresh() }
+            val inventoryScreen = this is InventoryFragment
+            val loadingState = if (inventoryScreen) vm.inventoryState else vm.loadState
+            b.retry.setOnClickListener { if (inventoryScreen) vm.loadInventory() else vm.refresh() }
             observe {
-                vm.loadState.collect { state ->
+                loadingState.collect { state ->
+                    if (inventoryScreen) {
+                        b.primary.isEnabled = state is DataLoadState.Ready
+                        FragmentInventoryBinding.bind(requireView()).fab.isEnabled = b.primary.isEnabled
+                    }
                     b.loading.isVisible = state is DataLoadState.Loading
                     b.retry.isVisible = state is DataLoadState.Error
                     b.list.isVisible = state is DataLoadState.Ready
