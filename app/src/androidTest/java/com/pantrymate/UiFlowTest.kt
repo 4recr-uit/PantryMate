@@ -62,6 +62,41 @@ class UiFlowTest {
         }
     }
 
+    @Test fun profileAndPreviouslyBrokenControlsWork() {
+        scenario.onActivity {
+            ViewModelProvider(it)[PantryViewModel::class.java]
+                .demo("Anh Tuan", "anhtuan@example.com")
+        }
+        navigate(R.id.homeFragment)
+        onView(withId(R.id.heading)).check(matches(withText("Hello, Anh Tuan")))
+        onView(withId(R.id.statTwo)).perform(click())
+        onView(withId(R.id.heading)).check(matches(withText(R.string.notifications)))
+        androidx.test.espresso.Espresso.pressBack()
+        onView(withId(R.id.secondary)).perform(scrollTo(), click())
+        onView(withId(R.id.heading)).check(matches(withText(R.string.members)))
+        onView(withText("Anh Tuan")).check(matches(isDisplayed()))
+        androidx.test.espresso.Espresso.pressBack()
+        onView(withId(R.id.statOne)).perform(scrollTo(), click())
+        onView(withId(R.id.fab)).perform(click())
+        onView(withId(R.id.title)).check(matches(withText(R.string.add_ingredient)))
+        androidx.test.espresso.Espresso.pressBack()
+        onView(withId(R.id.account)).perform(click())
+        onView(withId(R.id.name)).check(matches(withText("Anh Tuan")))
+        onView(withId(R.id.email)).check(matches(withText("anhtuan@example.com")))
+        onView(withId(R.id.cancel)).perform(scrollTo(), click())
+        scenario.recreate()
+        onView(withId(R.id.account)).perform(click())
+        onView(withId(R.id.name)).check(matches(withText("Anh Tuan")))
+    }
+
+    @Test fun authLinksNavigateInBothDirections() {
+        navigate(R.id.loginFragment)
+        onView(withId(R.id.alternate)).perform(scrollTo(), click())
+        onView(withId(R.id.title)).check(matches(withText(R.string.signup_title)))
+        onView(withId(R.id.alternate)).perform(scrollTo(), click())
+        onView(withId(R.id.title)).check(matches(withText(R.string.welcome)))
+    }
+
     @Test fun screensInflateAndBottomNavigationIsScoped() {
         val screens=listOf(R.id.loginFragment to "login",R.id.signupFragment to "signup",R.id.kitchenListFragment to "kitchens",R.id.homeFragment to "home",R.id.kitchenMembersFragment to "members",R.id.inventoryFragment to "pantry",R.id.ingredientFormFragment to "ingredient",R.id.recipeFragment to "recipes",R.id.recipeDetailFragment to "recipe-detail",R.id.shoppingFragment to "shopping",R.id.notificationFragment to "notifications")
         screens.forEach { (id,name) ->

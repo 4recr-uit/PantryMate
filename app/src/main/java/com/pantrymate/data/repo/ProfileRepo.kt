@@ -4,22 +4,21 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.pantrymate.data.model.UserData
 import kotlinx.coroutines.tasks.await
 
-class ProfileRepo {
-    private val db = FirebaseFirestore.getInstance()
+class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) : ProfileDataSource {
     private val usersCollection = db.collection("users")
 
-    suspend fun createProfile(user: UserData){
+    override suspend fun createProfile(user: UserData){
         require(user.uid.isNotBlank()) { "UID người dùng không thể rỗng" }
 
         usersCollection.document(user.uid).set(user).await()
     }
 
-    suspend fun getProfile(uid: String): UserData? {
+    override suspend fun getProfile(uid: String): UserData? {
         return usersCollection.document(uid).get()
             .await().toObject(UserData::class.java)
     }
 
-    suspend fun deleteUser(uid: String) {
+    override suspend fun deleteUser(uid: String) {
         usersCollection.document(uid).delete().await()
     }
 

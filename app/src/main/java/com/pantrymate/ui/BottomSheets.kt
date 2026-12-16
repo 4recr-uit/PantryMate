@@ -148,9 +148,12 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
 class AccountBottomSheet :
     BindingSheet<BottomSheetAccountBinding>(BottomSheetAccountBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val state = vm.state.value
-        b.name.text = state.displayName
-        b.email.text = state.email
+        observe {
+            vm.state.collect { state ->
+                b.name.text = state.displayName
+                b.email.text = state.email
+            }
+        }
         b.cancel.setOnClickListener { dismiss() }
 
         b.switchKitchen.setOnClickListener {
@@ -173,7 +176,7 @@ class AccountBottomSheet :
                 .setPositiveButton(R.string.sign_out) { _, _ ->
                     val activity = requireActivity() as MainActivity
 
-                    if (activity.firebaseAvailable) activity.auth_view_model.logout()
+                    if (activity.firebaseAvailable && !vm.state.value.demo) activity.auth_view_model.logout()
 
                     vm.endDemo()
                     val host = activity.supportFragmentManager.findFragmentById(R.id.navHost) as androidx.navigation.fragment.NavHostFragment
