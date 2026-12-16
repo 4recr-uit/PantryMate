@@ -208,7 +208,7 @@ class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
                     R.plurals.kitchen_members,
                     it.memberCount,
                     it.memberCount,
-                    it.role
+                    vm.roleIn(it)
                 ),
                 kind = RowKind.KITCHEN,
                 icon = R.drawable.ic_home

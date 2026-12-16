@@ -16,14 +16,8 @@ open class KitchenRepo {
     }
 
     open suspend fun listKitchens(uid: String): List<Kitchen> =
-        kitchens.whereEqualTo(FieldPath.of("members", uid, "id"), uid).get().await().documents.mapNotNull {
-            it.toObject(Kitchen::class.java)?.forUser(uid)
-        }
-
-    private fun Kitchen.forUser(uid: String): Kitchen? {
-        val self = members[uid] ?: return null
-        return copy(role = if (self.role == "Owners") "Owner" else self.role)
-    }
+        kitchens.whereEqualTo(FieldPath.of("members", uid, "id"), uid)
+            .get().await().toObjects(Kitchen::class.java)
 
     open suspend fun createKitchen(uid: String, name: String): Kitchen {
         require(name.isNotBlank())
@@ -33,9 +27,6 @@ open class KitchenRepo {
         kitchens.document(id).set(kitchen).await()
         return kitchen
     }
-
-    suspend fun getKitchen(id: String): Kitchen? =
-        kitchens.document(id).get().await().toObject(Kitchen::class.java)
 
     open suspend fun joinKitchen(uid: String, code: String): Kitchen? {
         val id = code.trim().lowercase()
@@ -49,10 +40,10 @@ open class KitchenRepo {
             val kitchen = transaction.get(ref).toObject(Kitchen::class.java)
                 ?: return@runTransaction null
 
-            if (uid in kitchen.members) return@runTransaction kitchen.forUser(uid)
+            if (uid in kitchen.members) return@runTransaction kitchen
 
             transaction.update(ref, FieldPath.of("members", uid), candidate)
-            kitchen.copy(members = kitchen.members + (uid to candidate)).forUser(uid)
+            kitchen.copy(members = kitchen.members + (uid to candidate))
         }.await()
     }
 }

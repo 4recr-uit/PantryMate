@@ -20,14 +20,10 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
     private var session = 0
     private val repository = DemoRepository()
     val state = repository.state
-    val members get() = if (!state.value.demo) state.value.kitchen.members.values.map {
-        if (it.id == accountId) it.copy(id = "me", role = state.value.kitchen.role) else it
-    } else repository.members.take(state.value.kitchen.memberCount).map { member ->
-        member.copy(role = when {
-            member.id=="me" -> state.value.kitchen.role
-            member.id=="sam" && state.value.kitchen.role=="Member" -> "Owner"
-            else -> "Member"
-        })
+    fun roleIn(kitchen: Kitchen) = kitchen.members[accountId ?: "me"]?.role.orEmpty()
+
+    val members get() = state.value.kitchen.members.values.map {
+        if (it.id == accountId) it.copy(id = "me") else it
     }
     var inventoryQuery = ""
     var inventoryFilter = "All"

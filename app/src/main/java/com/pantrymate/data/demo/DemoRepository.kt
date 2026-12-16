@@ -27,11 +27,11 @@ data class DemoState(
 
 /** Session-scoped mock store. Never writes to Firebase or production repositories. */
 class DemoRepository {
-    val members = listOf(
+    private val members = listOf(
         KitchenMember("me", "Alex Morgan", "Owner"),
         KitchenMember("sam", "Sam Rivera", "Member"),
         KitchenMember("mia", "Mia Chen", "Member")
-    )
+    ).associateBy { it.id }
     private val _state = MutableStateFlow(seed())
     val state = _state.asStateFlow()
     fun reset() { _state.value = seed() }
@@ -58,7 +58,7 @@ class DemoRepository {
     }
 
     fun create(name: String) {
-        val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), members = members.take(1).associateBy { it.id })
+        val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), members = members.filterKeys { it == "me" })
         _state.value = _state.value.copy(
             kitchens = _state.value.kitchens + kitchen,
             selected = kitchen.id,
@@ -164,8 +164,10 @@ class DemoRepository {
         )
         return DemoState(
             listOf(
-                Kitchen("maple", "Maple Street Kitchen", "MAPLE6", members = members.associateBy { it.id }),
-                Kitchen("loft", "The Sunday Loft", "LOFT24", "Member", members.associateBy { it.id })
+                Kitchen("maple", "Maple Street Kitchen", "MAPLE6", members),
+                Kitchen("loft", "The Sunday Loft", "LOFT24", members.mapValues { (id, member) ->
+                    member.copy(role = if (id == "sam") "Owner" else "Member")
+                })
             ),
             "maple",
             mapOf(
