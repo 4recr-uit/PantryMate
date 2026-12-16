@@ -12,7 +12,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.MainActivity
 import com.pantrymate.R
-import com.pantrymate.data.demo.*
+import com.pantrymate.data.model.ShoppingItem
+import com.pantrymate.data.model.newId
 import com.pantrymate.databinding.*
 import com.pantrymate.viewmodel.PantryViewModel
 

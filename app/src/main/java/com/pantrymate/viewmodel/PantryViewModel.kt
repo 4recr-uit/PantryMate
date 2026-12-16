@@ -3,6 +3,9 @@ package com.pantrymate.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.demo.*
+import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.Recipe
+import com.pantrymate.data.model.ShoppingItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch

@@ -1,6 +1,6 @@
 package com.pantrymate.viewmodel
 
-import com.pantrymate.data.demo.Recipe
+import com.pantrymate.data.model.Recipe
 
 sealed interface RecipeState {
     data object Initial : RecipeState

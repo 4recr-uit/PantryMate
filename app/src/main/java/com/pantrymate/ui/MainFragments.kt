@@ -17,6 +17,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.pantrymate.R
 import com.pantrymate.data.demo.*
+import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.RecipeIngredient
 import com.pantrymate.databinding.ContentScreenBinding
 import com.pantrymate.databinding.FragmentInventoryBinding
 import com.pantrymate.databinding.FragmentShoppingBinding
