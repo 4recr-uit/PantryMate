@@ -1,10 +1,8 @@
 package com.pantrymate.data.repo
 
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
 import com.pantrymate.data.model.AuthErrorMapper
 import com.pantrymate.data.model.AuthUser
-import com.pantrymate.data.model.UserData
 import com.pantrymate.data.model.toAuthUser
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow

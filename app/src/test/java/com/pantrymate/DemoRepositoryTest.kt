@@ -1,6 +1,8 @@
 package com.pantrymate
 
 import com.pantrymate.data.demo.*
+import com.pantrymate.data.model.Recipe
+import com.pantrymate.data.model.RecipeIngredient
 import org.junit.Assert.*
 import org.junit.Test
 

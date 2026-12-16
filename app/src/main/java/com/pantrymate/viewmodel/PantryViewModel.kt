@@ -12,10 +12,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import kotlin.coroutines.cancellation.CancellationException
 
-class PantryViewModel : ViewModel() {
+import com.pantrymate.data.repo.KitchenRepo
+import com.pantrymate.data.model.Kitchen
+
+class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewModel() {
+    private var refreshJob: kotlinx.coroutines.Job? = null
+    private var session = 0
     private val repository = DemoRepository()
     val state = repository.state
-    val members get() = repository.members.take(state.value.kitchen.memberCount).map { member ->
+    val members get() = if (!state.value.demo) state.value.kitchen.members.values.map {
+        if (it.id == accountId) it.copy(id = "me", role = state.value.kitchen.role) else it
+    } else repository.members.take(state.value.kitchen.memberCount).map { member ->
         member.copy(role = when {
             member.id=="me" -> state.value.kitchen.role
             member.id=="sam" && state.value.kitchen.role=="Member" -> "Owner"
@@ -35,11 +42,12 @@ class PantryViewModel : ViewModel() {
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _loadState.value=DataLoadState.Loading
             try {
                 yield()
-                state.value.current
+                accountId?.let { repository.replaceKitchens(remote.listKitchens(it)) }
                 _loadState.value = DataLoadState.Ready
             }
             catch(e: CancellationException) {
@@ -60,6 +68,9 @@ class PantryViewModel : ViewModel() {
     }
 
     private fun clearSession() {
+        session++
+        refreshJob?.cancel()
+        _loadState.value = DataLoadState.Ready
         accountId = null
         repository.reset()
         inventoryQuery = ""
@@ -71,10 +82,15 @@ class PantryViewModel : ViewModel() {
     fun endDemo() { clearSession() }
 
     fun authenticated(name: String, email: String, uid: String = email) {
-        if (accountId != uid || state.value.demo) clearSession()
+        val changed = accountId != uid || state.value.demo
+        if (changed) {
+            clearSession()
+            repository.replaceKitchens(emptyList())
+        }
         accountId = uid
         repository.demo(false)
         repository.profile(name, email)
+        if (changed) refresh()
     }
     fun selectKitchen(id: String) {
         repository.select(id)
@@ -84,13 +100,44 @@ class PantryViewModel : ViewModel() {
         shoppingFilter = "All"
     }
 
-    fun createKitchen(name: String) {
-        repository.create(name)
-        _recipes.value = RecipeState.Initial
+    fun createKitchen(name: String, done: (Boolean?) -> Unit = {}) {
+        if (state.value.demo) {
+            repository.create(name)
+            selectKitchen(state.value.selected)
+            done(true)
+        } else changeKitchen(done) { remote.createKitchen(it, name) }
     }
 
-    fun joinKitchen(code: String): Boolean = repository.join(code).also {
-        if(it) _recipes.value=RecipeState.Initial
+    fun joinKitchen(code: String, done: (Boolean?) -> Unit) {
+        if (state.value.demo) {
+            val joined = repository.join(code)
+            if (joined) selectKitchen(state.value.selected)
+            done(joined)
+        } else changeKitchen(done) { remote.joinKitchen(it, code) }
+    }
+
+    // false indicates an invalid code, null a failed request.
+    private fun changeKitchen(done: (Boolean?) -> Unit, request: suspend (String) -> Kitchen?) {
+        val uid = accountId ?: return done(null)
+        val started = session
+        viewModelScope.launch {
+            val kitchen = try {
+                request(uid)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (session == started) done(null)
+                return@launch
+            }
+            if (session != started) return@launch
+            if (kitchen != null) {
+                refreshJob?.cancel()
+                repository.replaceKitchens(state.value.kitchens.filterNot { it.id == kitchen.id } + kitchen, kitchen.id)
+                selectKitchen(kitchen.id)
+                refresh()
+            }
+            done(kitchen != null)
+        }
     }
 
     fun inventory(): List<Ingredient> = state.value.current.ingredients.filter {

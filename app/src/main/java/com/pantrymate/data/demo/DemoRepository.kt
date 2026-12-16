@@ -21,8 +21,8 @@ data class DemoState(
     val displayName: String = "Alex Morgan",
     val email: String = "alex@example.com"
 ) {
-    val kitchen: Kitchen get() = kitchens.first { it.id == selected }
-    val current: KitchenData get() = data.getValue(selected)
+    val kitchen: Kitchen get() = kitchens.firstOrNull { it.id == selected } ?: Kitchen()
+    val current: KitchenData get() = data[selected] ?: KitchenData(emptyList(), emptyList())
 }
 
 /** Session-scoped mock store. Never writes to Firebase or production repositories. */
@@ -44,12 +44,21 @@ class DemoRepository {
         _state.value = _state.value.copy(demo = enabled)
     }
 
+    fun replaceKitchens(kitchens: List<Kitchen>, preferred: String = state.value.selected) {
+        val old = state.value
+        _state.value = old.copy(
+            kitchens = kitchens,
+            selected = kitchens.find { it.id == preferred }?.id ?: kitchens.firstOrNull()?.id.orEmpty(),
+            data = kitchens.associate { it.id to (old.data[it.id] ?: KitchenData(emptyList(), emptyList())) }
+        )
+    }
+
     fun select(id: String) {
         if (_state.value.data.containsKey(id)) _state.value = _state.value.copy(selected = id)
     }
 
     fun create(name: String) {
-        val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), memberCount = 1)
+        val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), members = members.take(1).associateBy { it.id })
         _state.value = _state.value.copy(
             kitchens = _state.value.kitchens + kitchen,
             selected = kitchen.id,
@@ -155,8 +164,8 @@ class DemoRepository {
         )
         return DemoState(
             listOf(
-                Kitchen("maple", "Maple Street Kitchen", "MAPLE6"),
-                Kitchen("loft", "The Sunday Loft", "LOFT24", "Member")
+                Kitchen("maple", "Maple Street Kitchen", "MAPLE6", members = members.associateBy { it.id }),
+                Kitchen("loft", "The Sunday Loft", "LOFT24", "Member", members.associateBy { it.id })
             ),
             "maple",
             mapOf(

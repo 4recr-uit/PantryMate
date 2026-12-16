@@ -85,10 +85,19 @@ class AuthProfileTest {
     }
 
     @Test fun changingAccountClearsLocalEditsAndNeverFallsBackToAlex() = runTest(dispatcher) {
-        val vm = PantryViewModel()
+        val vm = PantryViewModel(
+            object : com.pantrymate.data.repo.KitchenRepo() {
+                val kitchens = mutableMapOf<String, com.pantrymate.data.model.Kitchen>()
+                override suspend fun listKitchens(uid: String) = listOfNotNull(kitchens[uid])
+                override suspend fun createKitchen(uid: String, name: String) =
+                    com.pantrymate.data.model.Kitchen("id", name, "id").also { kitchens[uid] = it }
+                override suspend fun joinKitchen(uid: String, code: String) = kitchens[uid]
+            }
+        )
         store.put("pantry", vm)
         vm.authenticated("Anh Tuan", anhTuan.email, anhTuan.uid)
         vm.createKitchen("Private kitchen")
+        runCurrent()
         vm.authenticated("Anh Tuan", anhTuan.email, anhTuan.uid)
         assertTrue(vm.state.value.kitchens.any { it.name == "Private kitchen" })
         vm.authenticated("", "second@example.com", "user-2")

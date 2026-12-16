@@ -83,7 +83,7 @@
     <string name="password_short">Use at least 6 characters.</string>
     <string name="password_mismatch">Passwords do not match.</string>
     <string name="invalid_quantity">Enter a quantity greater than zero.</string>
-    <string name="invalid_code">Use a valid demo code: MAPLE6 or LOFT24.</string>
+    <string name="invalid_code">Check the invitation code and try again.</string>
     <string name="auth_error">Unable to sign in. Check your credentials and connection.</string>
     <string name="loading">Loading your kitchen…</string>
     <string name="generating">Finding something delicious…</string>

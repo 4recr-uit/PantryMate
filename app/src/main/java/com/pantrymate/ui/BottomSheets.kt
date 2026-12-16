@@ -50,8 +50,13 @@ class CreateKitchenBottomSheet :
             b.nameLayout.error = if (name.isBlank()) getString(R.string.required) else null
 
             if (name.isNotBlank()) {
-                vm.createKitchen(name)
-                dismiss()
+                b.save.isEnabled = false
+                vm.createKitchen(name) { success ->
+                    if (this.view !== view) return@createKitchen
+                    b.save.isEnabled = true
+                    if (success == true) dismissAllowingStateLoss()
+                    else b.nameLayout.error = getString(R.string.error_title)
+                }
             }
         }
     }
@@ -61,9 +66,16 @@ class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(Botto
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
-            if (vm.joinKitchen(b.code.text.toString())) dismiss() else b.codeLayout.setError(
-                getString(R.string.invalid_code)
-            )
+            b.save.isEnabled = false
+            vm.joinKitchen(b.code.text.toString()) { success ->
+                if (this.view !== view) return@joinKitchen
+                b.save.isEnabled = true
+                when (success) {
+                    true -> dismissAllowingStateLoss()
+                    false -> b.codeLayout.error = getString(R.string.invalid_code)
+                    null -> b.codeLayout.error = getString(R.string.error_title)
+                }
+            }
         }
     }
 }
