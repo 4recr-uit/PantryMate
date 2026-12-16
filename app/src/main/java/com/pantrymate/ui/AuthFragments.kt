@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import com.google.firebase.auth.FirebaseAuth
 import com.pantrymate.MainActivity
 import com.pantrymate.R
 import com.pantrymate.databinding.*
@@ -28,8 +27,8 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
             auth.uiState.collect { state ->
                 if (!state.isLoading) when (state.authState) {
                     is AuthState.Authenticated -> {
-                        val user = FirebaseAuth.getInstance().currentUser
-                        vm.authenticated(user?.displayName.orEmpty(), user?.email.orEmpty())
+                        val profile = requireNotNull(auth.uiState.value.profile)
+                        vm.authenticated(profile.displayName, profile.email, profile.uid)
                         resetTo(R.id.kitchenListFragment)
                     }
 
@@ -91,8 +90,8 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                 auth.events.collect { event ->
                     when (event) {
                         AuthEvent.LoginSuccess -> {
-                            val user = FirebaseAuth.getInstance().currentUser
-                            vm.authenticated(user?.displayName.orEmpty(), user?.email.orEmpty())
+                            val profile = requireNotNull(auth.uiState.value.profile)
+                            vm.authenticated(profile.displayName, profile.email, profile.uid)
                             resetTo(R.id.kitchenListFragment)
                         }
 

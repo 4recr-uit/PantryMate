@@ -12,10 +12,9 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlin.coroutines.cancellation.CancellationException
 
-class AuthRepo {
-    private val auth = FirebaseAuth.getInstance()
+class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : AuthDataSource {
 
-    fun observeAuthState(): Flow<String?> = callbackFlow {
+    override fun observeAuthState(): Flow<String?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener {
             trySend(it.currentUser?.uid)
         }
@@ -27,7 +26,7 @@ class AuthRepo {
         }
     }
 
-    suspend fun login(email: String, password: String): AuthUser {
+    override suspend fun login(email: String, password: String): AuthUser {
         try {
             val result = auth
                 .signInWithEmailAndPassword(email, password)
@@ -43,11 +42,11 @@ class AuthRepo {
         }
     }
 
-    fun logout() {
+    override fun logout() {
         auth.signOut()
     }
 
-    suspend fun signup(email: String, password: String): AuthUser {
+    override suspend fun signup(email: String, password: String): AuthUser {
         try {
             val result = auth
                 .createUserWithEmailAndPassword(email, password)
@@ -61,15 +60,15 @@ class AuthRepo {
         }
     }
 
-    suspend fun sendEmailVerification(){
+    override suspend fun sendEmailVerification(){
         auth.currentUser?.sendEmailVerification()?.await()
     }
 
-    suspend fun rollbackSignup() {
+    override suspend fun rollbackSignup() {
         auth.currentUser?.delete()?.await()
     }
 
-    fun getCurrentUser(): AuthUser? {
+    override fun getCurrentUser(): AuthUser? {
         return auth.currentUser?.toAuthUser()
     }
 }

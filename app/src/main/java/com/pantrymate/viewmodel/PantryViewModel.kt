@@ -51,20 +51,31 @@ class PantryViewModel : ViewModel() {
         }
     }
 
+    private var accountId: String? = null
+
     fun demo(name: String = "Alex Morgan", email: String = "alex@example.com") {
+        if (!state.value.demo) clearSession()
         repository.demo(true)
         repository.profile(name,email)
     }
 
-    fun endDemo() {
-        repository.demo(false)
+    private fun clearSession() {
+        accountId = null
+        repository.reset()
+        inventoryQuery = ""
+        inventoryFilter = "All"
+        shoppingFilter = "All"
+        _recipes.value = RecipeState.Initial
     }
 
-    fun authenticated(name: String, email: String) {
-        repository.demo(false)
-        repository.profile(name,email)
-    }
+    fun endDemo() { clearSession() }
 
+    fun authenticated(name: String, email: String, uid: String = email) {
+        if (accountId != uid || state.value.demo) clearSession()
+        accountId = uid
+        repository.demo(false)
+        repository.profile(name, email)
+    }
     fun selectKitchen(id: String) {
         repository.select(id)
         _recipes.value = RecipeState.Initial

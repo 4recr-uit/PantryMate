@@ -34,9 +34,10 @@ class DemoRepository {
     )
     private val _state = MutableStateFlow(seed())
     val state = _state.asStateFlow()
+    fun reset() { _state.value = seed() }
     fun profile(name: String, email: String) {
         _state.value =
-            _state.value.copy(displayName = name.ifBlank { "Alex Morgan" }, email = email)
+            _state.value.copy(displayName = name.trim().ifBlank { email.substringBefore("@").ifBlank { "PantryMate" } }, email = email)
     }
 
     fun demo(enabled: Boolean) {

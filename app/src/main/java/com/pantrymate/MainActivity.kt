@@ -13,7 +13,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.firebase.FirebaseApp
-import com.google.firebase.auth.FirebaseAuth
 import com.pantrymate.databinding.ActivityMainBinding
 import com.pantrymate.viewmodel.AuthState
 import com.pantrymate.viewmodel.AuthViewModel
@@ -63,6 +62,7 @@ class MainActivity : AppCompatActivity() {
                                 R.id.signupFragment
                             )
                         ) {
+                            pantry.endDemo()
                             nav.navigate(
                                 R.id.loginFragment,
                                 null,
@@ -78,10 +78,11 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     auth_view_model.uiState.collect { state ->
                         if (state.authState is AuthState.Authenticated && !state.isLoading && !pantry.state.value.demo) {
-                            FirebaseAuth.getInstance().currentUser?.let {
+                            state.profile?.let {
                                 pantry.authenticated(
                                     it.displayName.orEmpty(),
-                                    it.email.orEmpty()
+                                    it.email.orEmpty(),
+                                    it.uid
                                 )
                             }
                         }

@@ -45,7 +45,8 @@ fun Fragment.observe(block: suspend CoroutineScope.() -> Unit) =
 
 fun Fragment.go(destination: Int, args: Bundle? = null) {
     if (findNavController().currentDestination?.id == destination)
-        return findNavController().navigate(destination, args, navOptions { launchSingleTop = true })
+        return
+    findNavController().navigate(destination, args, navOptions { launchSingleTop = true })
 }
 
 fun Fragment.resetTo(destination: Int) = findNavController().navigate(

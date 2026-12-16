@@ -250,7 +250,7 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
 
     override fun render(state: DemoState) {
         b.toolbar.title = state.kitchen.name
-        b.heading.text = getString(R.string.greeting, state.displayName.substringBefore(" "))
+        b.heading.text = getString(R.string.greeting, state.displayName)
         b.statOne.text = getString(R.string.total_count, state.current.ingredients.size)
         b.statTwo.text = getString(R.string.soon_count,
                 state.current.ingredients.count { it.days in 0..3 })

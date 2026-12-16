@@ -1,0 +1,21 @@
+package com.pantrymate.data.repo
+
+import com.pantrymate.data.model.AuthUser
+import com.pantrymate.data.model.UserData
+import kotlinx.coroutines.flow.Flow
+
+interface AuthDataSource {
+    fun observeAuthState(): Flow<String?>
+    suspend fun login(email: String, password: String): AuthUser
+    suspend fun signup(email: String, password: String): AuthUser
+    suspend fun sendEmailVerification()
+    suspend fun rollbackSignup()
+    fun logout()
+    fun getCurrentUser(): AuthUser?
+}
+
+interface ProfileDataSource {
+    suspend fun createProfile(user: UserData)
+    suspend fun getProfile(uid: String): UserData?
+    suspend fun deleteUser(uid: String)
+}
