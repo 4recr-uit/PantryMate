@@ -88,6 +88,9 @@ class AuthProfileTest {
         val vm = PantryViewModel(
             object : com.pantrymate.data.repo.KitchenRepo() {
                 val kitchens = mutableMapOf<String, com.pantrymate.data.model.Kitchen>()
+                override fun observeKitchens(uid: String) = kotlinx.coroutines.flow.flow {
+                    emit(listKitchens(uid))
+                }
                 override suspend fun listKitchens(uid: String) = listOfNotNull(kitchens[uid])
                 override suspend fun createKitchen(uid: String, name: String) =
                     com.pantrymate.data.model.Kitchen("id", name, "id").also { kitchens[uid] = it }

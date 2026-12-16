@@ -52,6 +52,29 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        // A kitchen deleted by its owner must also close on the other members' devices.
+        var previousKitchen = pantry.state.value.selected
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                pantry.state.collect { state ->
+                    val removed = previousKitchen.isNotBlank()
+                        && state.kitchens.none { it.id == previousKitchen }
+                    previousKitchen = state.selected
+                    if (removed && nav.currentDestination?.id in setOf(
+                            R.id.homeFragment, R.id.inventoryFragment, R.id.recipeFragment,
+                            R.id.shoppingFragment, R.id.kitchenMembersFragment,
+                            R.id.ingredientFormFragment, R.id.recipeDetailFragment,
+                            R.id.notificationFragment
+                        )
+                    ) {
+                        nav.navigate(R.id.kitchenListFragment, null, androidx.navigation.navOptions {
+                            popUpTo(R.id.nav_graph) { inclusive = true }
+                            launchSingleTop = true
+                        })
+                    }
+                }
+            }
+        }
         if (firebaseAvailable) lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 authViewModel.uiState.collect { state ->

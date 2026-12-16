@@ -60,7 +60,12 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 
         configure()
 
-        observe { vm.state.collect { render(it) } }
+        observe {
+            vm.state.collect {
+                b.eyebrow.setText(if (it.demo) R.string.demo_label else R.string.shared_kitchen_label)
+                render(it)
+            }
+        }
         if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment) {
             val loadingState = when (this) {
                 is ShoppingFragment -> vm.shoppingState
@@ -211,6 +216,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
     override fun configure() {
         title(R.string.kitchens, R.string.kitchens_desc)
+        observe { vm.deletingKitchens.collect { render(vm.state.value) } }
         action(R.string.create_kitchen) {
             CreateKitchenBottomSheet().show(
                 parentFragmentManager,
@@ -237,14 +243,33 @@ class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
                     vm.roleIn(it)
                 ),
                 kind = RowKind.KITCHEN,
-                icon = R.drawable.ic_home
+                icon = R.drawable.ic_home,
+                hasMenu = vm.canDeleteKitchen(it.id),
+                menuEnabled = it.id !in vm.deletingKitchens.value
             )
         })
 
         empty(state.kitchens.isEmpty(), R.string.empty_kitchens)
     }
 
+    override fun onMenu(row: UiRow, anchor: View) {
+        if (!vm.canDeleteKitchen(row.id) || row.id in vm.deletingKitchens.value) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.delete_kitchen)
+            .setMessage(getString(R.string.delete_kitchen_message, row.title))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                vm.deleteKitchen(row.id) { success ->
+                    if (view != null) Snackbar.make(
+                        b.root,
+                        if (success) R.string.kitchen_deleted else R.string.delete_kitchen_failed,
+                        Snackbar.LENGTH_LONG
+                    ).show()
+                }
+            }.show()
+    }
     override fun onRow(row: UiRow) {
+        if (row.id in vm.deletingKitchens.value) return
         vm.selectKitchen(row.id)
         resetTo(R.id.homeFragment)
     }

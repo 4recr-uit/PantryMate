@@ -25,6 +25,11 @@ class PantryViewModel(
     private val inventories: InventoryRepo = InventoryRepo(),
     private val shoppingRepo: ShoppingRepo = ShoppingRepo()
 ) : ViewModel() {
+    private val _deletingKitchens = MutableStateFlow<Set<String>>(emptySet())
+    val deletingKitchens = _deletingKitchens.asStateFlow()
+    fun canDeleteKitchen(id: String) =
+        state.value.kitchens.find { it.id == id }?.let { roleIn(it) == "Owner" } == true
+
     private var shoppingJob: Job? = null
     private val _shoppingState = MutableStateFlow<DataLoadState>(DataLoadState.Ready)
     val shoppingState = _shoppingState.asStateFlow()
@@ -55,25 +60,32 @@ class PantryViewModel(
 
     fun refresh() {
         refreshJob?.cancel()
+        val uid = accountId
+        val started = session
         refreshJob = viewModelScope.launch {
-            _loadState.value=DataLoadState.Loading
-            try {
-                yield()
-                accountId?.let {
-                    repository.replaceKitchens(remote.listKitchens(it))
-                    if (observedKitchen != state.value.selected) loadKitchenData()
-                }
+            if (uid == null) {
                 _loadState.value = DataLoadState.Ready
+                return@launch
             }
-            catch(e: CancellationException) {
+            _loadState.value = DataLoadState.Loading
+            try {
+                remote.observeKitchens(uid).collect { kitchens ->
+                    if (session != started || accountId != uid) return@collect
+                    val previousKitchen = state.value.selected
+                    repository.replaceKitchens(kitchens)
+                    if (previousKitchen != state.value.selected) resetKitchenView()
+                    if (observedKitchen != state.value.selected) loadKitchenData()
+                    _loadState.value = DataLoadState.Ready
+                }
+            } catch (e: CancellationException) {
                 throw e
-            }
-            catch(_: Exception) {
-                _loadState.value=DataLoadState.Error
+            } catch (_: Exception) {
+                if (session == started && accountId == uid) {
+                    _loadState.value = DataLoadState.Error
+                }
             }
         }
     }
-
     private var accountId: String? = null
 
     fun demo(name: String = "Alex Morgan", email: String = "alex@example.com") {
@@ -84,6 +96,7 @@ class PantryViewModel(
 
     private fun clearSession() {
         session++
+        _deletingKitchens.value = emptySet()
         refreshJob?.cancel()
         inventoryJob?.cancel()
         shoppingJob?.cancel()
@@ -194,6 +207,32 @@ class PantryViewModel(
         } else changeKitchen(done) { remote.joinKitchen(it, code) }
     }
 
+    fun deleteKitchen(id: String, done: (Boolean) -> Unit) {
+        if (!canDeleteKitchen(id) || id in _deletingKitchens.value) return done(false)
+        val started = session
+        val uid = accountId
+        val demo = state.value.demo
+        _deletingKitchens.value = _deletingKitchens.value + id
+        viewModelScope.launch {
+            val success = try {
+                if (!demo) remote.deleteKitchen(checkNotNull(uid), id)
+                if (session == started) {
+                    val previous = state.value.selected
+                    repository.replaceKitchens(state.value.kitchens.filterNot { it.id == id })
+                    if (previous != state.value.selected) resetKitchenView()
+                    if (observedKitchen != state.value.selected) loadKitchenData()
+                }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            } finally {
+                if (session == started) _deletingKitchens.value = _deletingKitchens.value - id
+            }
+            if (session == started) done(success)
+        }
+    }
     // false indicates an invalid code, null a failed request.
     private fun changeKitchen(done: (Boolean?) -> Unit, request: suspend (String) -> Kitchen?) {
         val uid = accountId ?: return done(null)
@@ -209,10 +248,13 @@ class PantryViewModel(
             }
             if (session != started) return@launch
             if (kitchen != null) {
-                repository.replaceKitchens(state.value.kitchens.filterNot { it.id == kitchen.id } + kitchen, kitchen.id)
+                // A listener may already have received a newer version of this kitchen.
+                val current = state.value.kitchens
+                val updated = if (current.any { it.id == kitchen.id }) current else current + kitchen
+                repository.replaceKitchens(updated, kitchen.id)
                 resetKitchenView()
-                loadKitchenData()
-                refresh()
+                if (observedKitchen != state.value.selected) loadKitchenData()
+                if (refreshJob?.isActive != true) refresh()
             }
             done(kitchen != null)
         }

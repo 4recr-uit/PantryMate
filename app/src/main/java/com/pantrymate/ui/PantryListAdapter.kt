@@ -22,7 +22,9 @@ data class UiRow(
     val kind: RowKind,
     val icon: Int = R.drawable.ic_leaf,
     val tone: Int = R.color.primary,
-    val purchased: Boolean = false
+    val purchased: Boolean = false,
+    val hasMenu: Boolean = false,
+    val menuEnabled: Boolean = true
 )
 
 /** Typed XML item bindings; all events are delegated to the caller. */
@@ -114,7 +116,8 @@ class PantryListAdapter(
             toggle(row)
         }
 
-        b.more.isVisible = row.kind == RowKind.SHOPPING
+        b.more.isVisible = row.kind == RowKind.SHOPPING || row.hasMenu
+        b.more.isEnabled = row.menuEnabled
         b.more.setOnClickListener { menu(row, it) }
         b.more.contentDescription = context.getString(R.string.more) + ": " + row.title
 

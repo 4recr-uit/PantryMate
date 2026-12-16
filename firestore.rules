@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberOf(kitchenId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/kitchens/$(kitchenId))
+          .data.members[request.auth.uid].id == request.auth.uid;
+    }
+
+    function ownerOf(kitchenId) {
+      return memberOf(kitchenId)
+        && get(/databases/$(database)/documents/kitchens/$(kitchenId))
+          .data.members[request.auth.uid].role == 'Owner';
+    }
+
+    function validMember(member, role) {
+      return member is map
+        && member.keys().hasOnly(['id', 'name', 'role'])
+        && member.id == request.auth.uid
+        && member.name is string
+        && member.role == role;
+    }
+
+    match /users/{uid} {
+      function validProfile() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'email', 'displayName'])
+          && d.uid == uid
+          && d.email is string
+          && d.displayName is string;
+      }
+
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid && validProfile();
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /kitchens/{kitchenId} {
+      // Required by the current client-side join-by-code transaction.
+      allow get: if signedIn();
+      allow list: if signedIn()
+        && resource.data.members[request.auth.uid].id == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['id', 'name', 'code', 'members'])
+        && request.resource.data.id == kitchenId
+        && request.resource.data.code == kitchenId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.members is map
+        && request.resource.data.members.size() == 1
+        && validMember(request.resource.data.members[request.auth.uid], 'Owner');
+
+      // A new user may add only themselves, with the Member role.
+      allow update: if signedIn()
+        && !(request.auth.uid in resource.data.members)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members is map
+        && request.resource.data.members.diff(resource.data.members)
+          .affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.members.size() == resource.data.members.size() + 1
+        && validMember(request.resource.data.members[request.auth.uid], 'Member');
+
+      allow delete: if signedIn()
+        && resource.data.members[request.auth.uid].id == request.auth.uid
+        && resource.data.members[request.auth.uid].role == 'Owner';
+    }
+
+    match /inventories/{inventoryId} {
+      function validInventory() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['id', 'kitchen_id', 'ingredients'])
+          && d.id == inventoryId
+          && d.kitchen_id is string
+          && d.ingredients is list;
+      }
+
+      // Legacy inventories may have a different document ID from kitchen_id.
+      allow get: if signedIn() && (
+        exists(/databases/$(database)/documents/inventories/$(inventoryId))
+          ? memberOf(resource.data.kitchen_id)
+          : memberOf(inventoryId)
+      );
+      allow list: if memberOf(resource.data.kitchen_id);
+      allow create: if validInventory()
+        && request.resource.data.kitchen_id == inventoryId
+        && memberOf(inventoryId);
+      allow update: if memberOf(resource.data.kitchen_id)
+        && validInventory()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['ingredients']);
+      allow delete: if ownerOf(resource.data.kitchen_id);
+    }
+
+    match /shopping/{kitchenId} {
+      function validShopping() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['id', 'kitchen_id', 'items'])
+          && d.id == kitchenId
+          && d.kitchen_id == kitchenId
+          && d.items is list;
+      }
+
+      allow get: if memberOf(kitchenId);
+      allow list: if false;
+      allow create: if memberOf(kitchenId) && validShopping();
+      allow update: if memberOf(kitchenId) && validShopping()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['items']);
+      allow delete: if ownerOf(kitchenId);
+    }
+  }
+}
