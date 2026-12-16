@@ -12,7 +12,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.MainActivity
 import com.pantrymate.R
-import com.pantrymate.data.demo.*
+import com.pantrymate.data.model.ShoppingItem
+import com.pantrymate.data.model.newId
 import com.pantrymate.databinding.*
 import com.pantrymate.viewmodel.PantryViewModel
 
@@ -49,8 +50,13 @@ class CreateKitchenBottomSheet :
             b.nameLayout.error = if (name.isBlank()) getString(R.string.required) else null
 
             if (name.isNotBlank()) {
-                vm.createKitchen(name)
-                dismiss()
+                b.save.isEnabled = false
+                vm.createKitchen(name) { success ->
+                    if (this.view !== view) return@createKitchen
+                    b.save.isEnabled = true
+                    if (success == true) dismissAllowingStateLoss()
+                    else b.nameLayout.error = getString(R.string.error_title)
+                }
             }
         }
     }
@@ -60,9 +66,16 @@ class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(Botto
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
-            if (vm.joinKitchen(b.code.text.toString())) dismiss() else b.codeLayout.setError(
-                getString(R.string.invalid_code)
-            )
+            b.save.isEnabled = false
+            vm.joinKitchen(b.code.text.toString()) { success ->
+                if (this.view !== view) return@joinKitchen
+                b.save.isEnabled = true
+                when (success) {
+                    true -> dismissAllowingStateLoss()
+                    false -> b.codeLayout.error = getString(R.string.invalid_code)
+                    null -> b.codeLayout.error = getString(R.string.error_title)
+                }
+            }
         }
     }
 }
@@ -148,9 +161,12 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
 class AccountBottomSheet :
     BindingSheet<BottomSheetAccountBinding>(BottomSheetAccountBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val state = vm.state.value
-        b.name.text = state.displayName
-        b.email.text = state.email
+        observe {
+            vm.state.collect { state ->
+                b.name.text = state.displayName
+                b.email.text = state.email
+            }
+        }
         b.cancel.setOnClickListener { dismiss() }
 
         b.switchKitchen.setOnClickListener {
@@ -173,7 +189,7 @@ class AccountBottomSheet :
                 .setPositiveButton(R.string.sign_out) { _, _ ->
                     val activity = requireActivity() as MainActivity
 
-                    if (activity.firebaseAvailable) activity.auth_view_model.logout()
+                    if (activity.firebaseAvailable && !vm.state.value.demo) activity.authViewModel.logout()
 
                     vm.endDemo()
                     val host = activity.supportFragmentManager.findFragmentById(R.id.navHost) as androidx.navigation.fragment.NavHostFragment

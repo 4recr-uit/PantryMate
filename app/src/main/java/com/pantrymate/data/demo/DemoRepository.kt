@@ -1,63 +1,18 @@
 package com.pantrymate.data.demo
 
+import com.pantrymate.data.model.DAY
+import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.Kitchen
+import com.pantrymate.data.model.KitchenData
+import com.pantrymate.data.model.KitchenMember
+import com.pantrymate.data.model.Recipe
+import com.pantrymate.data.model.RecipeIngredient
+import com.pantrymate.data.model.ShoppingItem
+import com.pantrymate.data.model.newId
+import com.pantrymate.data.model.today
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.UUID
 
-const val DAY = 86_400_000L
-fun today(): Long {
-    val local = java.util.Calendar.getInstance()
-    return java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
-        clear(); set(
-        local.get(java.util.Calendar.YEAR),
-        local.get(java.util.Calendar.MONTH),
-        local.get(java.util.Calendar.DAY_OF_MONTH)
-    )
-    }.timeInMillis
-}
-
-fun newId(): String = UUID.randomUUID().toString()
-data class Kitchen(
-    val id: String,
-    val name: String,
-    val code: String,
-    val role: String = "Owner",
-    val memberCount: Int = 3
-)
-
-data class Member(val id: String, val name: String, val role: String)
-data class Ingredient(
-    val id: String = newId(),
-    val name: String,
-    val quantity: Double,
-    val unit: String,
-    val location: String,
-    val expiry: Long
-) {
-    val days: Int get() = ((expiry - today()) / DAY).toInt()
-}
-
-data class ShoppingItem(
-    val id: String = newId(),
-    val name: String,
-    val quantity: Double,
-    val unit: String,
-    val assigned: String? = null,
-    val purchased: Boolean = false
-)
-
-data class RecipeIngredient(val name: String, val quantity: Double, val unit: String)
-data class Recipe(
-    val id: String,
-    val name: String,
-    val description: String,
-    val minutes: Int,
-    val servings: Int,
-    val ingredients: List<RecipeIngredient>,
-    val steps: List<String>
-)
-
-data class KitchenData(val ingredients: List<Ingredient>, val shopping: List<ShoppingItem>)
 data class DemoState(
     val kitchens: List<Kitchen>,
     val selected: String,
@@ -66,26 +21,36 @@ data class DemoState(
     val displayName: String = "Alex Morgan",
     val email: String = "alex@example.com"
 ) {
-    val kitchen: Kitchen get() = kitchens.first { it.id == selected }
-    val current: KitchenData get() = data.getValue(selected)
+    val kitchen: Kitchen get() = kitchens.firstOrNull { it.id == selected } ?: Kitchen()
+    val current: KitchenData get() = data[selected] ?: KitchenData(emptyList(), emptyList())
 }
 
 /** Session-scoped mock store. Never writes to Firebase or production repositories. */
 class DemoRepository {
-    val members = listOf(
-        Member("me", "Alex Morgan", "Owner"),
-        Member("sam", "Sam Rivera", "Member"),
-        Member("mia", "Mia Chen", "Member")
-    )
+    private val members = listOf(
+        KitchenMember("me", "Alex Morgan", "Owner"),
+        KitchenMember("sam", "Sam Rivera", "Member"),
+        KitchenMember("mia", "Mia Chen", "Member")
+    ).associateBy { it.id }
     private val _state = MutableStateFlow(seed())
     val state = _state.asStateFlow()
+    fun reset() { _state.value = seed() }
     fun profile(name: String, email: String) {
         _state.value =
-            _state.value.copy(displayName = name.ifBlank { "Alex Morgan" }, email = email)
+            _state.value.copy(displayName = name.trim().ifBlank { email.substringBefore("@").ifBlank { "PantryMate" } }, email = email)
     }
 
     fun demo(enabled: Boolean) {
         _state.value = _state.value.copy(demo = enabled)
+    }
+
+    fun replaceKitchens(kitchens: List<Kitchen>, preferred: String = state.value.selected) {
+        val old = state.value
+        _state.value = old.copy(
+            kitchens = kitchens,
+            selected = kitchens.find { it.id == preferred }?.id ?: kitchens.firstOrNull()?.id.orEmpty(),
+            data = kitchens.associate { it.id to (old.data[it.id] ?: KitchenData(emptyList(), emptyList())) }
+        )
     }
 
     fun select(id: String) {
@@ -93,17 +58,15 @@ class DemoRepository {
     }
 
     fun create(name: String) {
-        val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), memberCount = 1)
-        _state.value = _state.value.copy(
-            kitchens = _state.value.kitchens + kitchen,
-            selected = kitchen.id,
-            data = _state.value.data + (kitchen.id to KitchenData(emptyList(), emptyList()))
-        )
+        val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), members = members.filterKeys { it == "me" })
+        replaceKitchens(state.value.kitchens + kitchen, kitchen.id)
     }
 
     fun join(code: String): Boolean {
         val kitchen = _state.value.kitchens.find { it.code.equals(code.trim(), true) }
-            ?: return false; select(kitchen.id); return true
+            ?: return false
+        select(kitchen.id)
+        return true
     }
 
     private fun update(transform: (KitchenData) -> KitchenData) {
@@ -124,16 +87,8 @@ class DemoRepository {
         update { it.copy(shopping = it.shopping.filterNot { old -> old.id == id }) }
 
     fun addMissing(recipe: Recipe) = update { data ->
-        val missing = missing(
-            recipe,
-            data.ingredients
-        ).filterNot { ingredient ->
-            data.shopping.any {
-                it.name.equals(
-                    ingredient.name,
-                    true
-                ) && !it.purchased
-            }
+        val missing = missing(recipe, data.ingredients).filterNot { ingredient ->
+            data.shopping.any { !it.purchased && it.name.equals(ingredient.name, ignoreCase = true) }
         }
         data.copy(shopping = data.shopping + missing.map {
             ShoppingItem(
@@ -199,8 +154,10 @@ class DemoRepository {
         )
         return DemoState(
             listOf(
-                Kitchen("maple", "Maple Street Kitchen", "MAPLE6"),
-                Kitchen("loft", "The Sunday Loft", "LOFT24", "Member")
+                Kitchen("maple", "Maple Street Kitchen", "MAPLE6", members),
+                Kitchen("loft", "The Sunday Loft", "LOFT24", members.mapValues { (id, member) ->
+                    member.copy(role = if (id == "sam") "Owner" else "Member")
+                })
             ),
             "maple",
             mapOf(

@@ -9,6 +9,8 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.R
 import com.pantrymate.data.demo.*
+import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.newId
 import com.pantrymate.databinding.FragmentIngredientFormBinding
 import java.text.DateFormat
 import java.util.Date
