@@ -8,6 +8,7 @@ import com.pantrymate.data.model.KitchenMember
 import com.pantrymate.data.model.Recipe
 import com.pantrymate.data.model.RecipeIngredient
 import com.pantrymate.data.model.ShoppingItem
+import com.pantrymate.data.model.Shopping
 import com.pantrymate.data.model.newId
 import com.pantrymate.data.model.today
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,6 +83,8 @@ class DemoRepository {
     fun deleteIngredient(id: String) =
         update { it.copy(ingredients = it.ingredients.filterNot { old -> old.id == id }) }
 
+    fun replaceShopping(items: List<ShoppingItem>) = update { it.copy(shopping = items) }
+
     fun saveShopping(item: ShoppingItem) =
         update { it.copy(shopping = it.shopping.filterNot { old -> old.id == item.id } + item) }
 
@@ -89,16 +92,8 @@ class DemoRepository {
         update { it.copy(shopping = it.shopping.filterNot { old -> old.id == id }) }
 
     fun addMissing(recipe: Recipe) = update { data ->
-        val missing = missing(recipe, data.ingredients).filterNot { ingredient ->
-            data.shopping.any { !it.purchased && it.name.equals(ingredient.name, ignoreCase = true) }
-        }
-        data.copy(shopping = data.shopping + missing.map {
-            ShoppingItem(
-                name = it.name,
-                quantity = it.quantity,
-                unit = it.unit
-            )
-        })
+        val list = Shopping(items = data.shopping)
+        data.copy(shopping = list.addMissing(missing(recipe, data.ingredients)).items)
     }
 
     fun missing(recipe: Recipe, stock: List<Ingredient>): List<RecipeIngredient> =

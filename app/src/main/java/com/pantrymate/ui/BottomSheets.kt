@@ -82,11 +82,25 @@ class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(Botto
 
 class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(BottomSheetShoppingItemBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val item =
-            vm.state.value.current.shopping.find { it.id == arguments?.getString("shoppingId") }
+        val editId = arguments?.getString("shoppingId")
+        val item = vm.state.value.current.shopping.find { it.id == editId }
+        if (editId != null && item == null) return dismissAllowingStateLoss()
+        val kitchenId = vm.state.value.selected
+        fun busy(value: Boolean) {
+            b.save.isEnabled = !value
+            b.delete.isEnabled = !value
+        }
+        fun complete(success: Boolean) {
+            if (this.view !== view) return
+            busy(false)
+            if (success) dismissAllowingStateLoss()
+            else b.nameLayout.error = getString(R.string.error_title)
+        }
         val members = vm.members
-        val labels =
-            listOf(getString(R.string.unassigned)) + members.map { if (it.id == "me") vm.state.value.displayName else it.name }
+        val names = members.map { if (it.id == vm.currentMemberId) vm.state.value.displayName else it.name }
+        val labels = listOf(getString(R.string.unassigned)) + names.mapIndexed { index, name ->
+            if (names.count { it == name } > 1) "$name (#${index + 1})" else name
+        }
 
         b.unit.setAdapter(
             ArrayAdapter(
@@ -131,7 +145,9 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
             if (b.nameLayout.error != null || b.quantityLayout.error != null)
                 return@setOnClickListener
 
+            if (kitchenId != vm.state.value.selected) return@setOnClickListener complete(false)
             val assigned = members.getOrNull(labels.indexOf(b.member.text.toString()) - 1)?.id
+            busy(true)
 
             vm.save(
                 ShoppingItem(
@@ -141,17 +157,19 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
                     b.unit.text.toString(),
                     assigned,
                     item?.purchased ?: false
-                )
+                ),
+                item,
+                ::complete
             )
-
-            dismiss()
         }
         b.delete.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.delete_title)
-                .setMessage(R.string.delete_message).setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.delete) {
-                    _, _ -> item?.let { vm.deleteShopping(it.id) }
-                    dismiss()
+                .setMessage(item?.name).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    if (item != null && kitchenId == vm.state.value.selected) {
+                        busy(true)
+                        vm.deleteShopping(item.id, ::complete)
+                    }
                 }
                 .show()
         }

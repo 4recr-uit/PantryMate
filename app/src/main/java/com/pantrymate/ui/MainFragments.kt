@@ -34,7 +34,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         reference = ContentScreenBinding.bind(view.findViewById(R.id.content))
-        rows = PantryListAdapter(::onRow, ::onMenu) { vm.togglePurchased(it.id) }
+        rows = PantryListAdapter(::onRow, ::onMenu) { vm.togglePurchased(it.id, ::shoppingResult) }
 
         b.list.layoutManager = LinearLayoutManager(requireContext())
         b.list.adapter = rows
@@ -61,15 +61,29 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
         configure()
 
         observe { vm.state.collect { render(it) } }
-        if (this is KitchenListFragment || this is InventoryFragment) {
-            val inventoryScreen = this is InventoryFragment
-            val loadingState = if (inventoryScreen) vm.inventoryState else vm.loadState
-            b.retry.setOnClickListener { if (inventoryScreen) vm.loadInventory() else vm.refresh() }
+        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment) {
+            val loadingState = when (this) {
+                is ShoppingFragment -> vm.shoppingState
+                is InventoryFragment -> vm.inventoryState
+                else -> vm.loadState
+            }
+            b.retry.setOnClickListener {
+                when (this) {
+                    is ShoppingFragment -> vm.loadShopping()
+                    is InventoryFragment -> vm.loadInventory()
+                    else -> vm.refresh()
+                }
+            }
+            val fab = when (this) {
+                is ShoppingFragment -> FragmentShoppingBinding.bind(view).fab
+                is InventoryFragment -> FragmentInventoryBinding.bind(view).fab
+                else -> null
+            }
             observe {
                 loadingState.collect { state ->
-                    if (inventoryScreen) {
+                    if (fab != null) {
                         b.primary.isEnabled = state is DataLoadState.Ready
-                        FragmentInventoryBinding.bind(requireView()).fab.isEnabled = b.primary.isEnabled
+                        fab.isEnabled = b.primary.isEnabled
                     }
                     b.loading.isVisible = state is DataLoadState.Loading
                     b.retry.isVisible = state is DataLoadState.Error
@@ -88,6 +102,12 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                     }
                 }
             }
+        }
+    }
+
+    protected fun shoppingResult(success: Boolean) {
+        if (!success && view != null) {
+            Snackbar.make(b.root, R.string.error_title, Snackbar.LENGTH_LONG).show()
         }
     }
 
@@ -317,7 +337,7 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
         rows.submitList(vm.members.map {
             UiRow(
                 it.id,
-                if (it.id == "me") state.displayName else it.name,
+                if (it.id == vm.currentMemberId) state.displayName else it.name,
                 it.role,
                 kind = RowKind.MEMBER,
                 icon = R.drawable.ic_account
@@ -482,14 +502,12 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
                 .joinToString("\n\n")
 
         action(R.string.add_missing) {
-            vm.addMissing(recipe)
-            Snackbar.make(
-                b.root,
-                R.string.added_missing,
-                Snackbar.LENGTH_LONG
-            ).setAction(R.string.shopping) {
-                mainTab(R.id.shoppingFragment)
-            }.show()
+            vm.addMissing(recipe) { success ->
+                if (view == null) return@addMissing
+                if (!success) return@addMissing shoppingResult(false)
+                Snackbar.make(b.root, R.string.added_missing, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.shopping) { mainTab(R.id.shoppingFragment) }.show()
+            }
         }
         b.primary.isEnabled = missing.isNotEmpty()
     }
@@ -542,7 +560,7 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
 
         rows.submitList(list.map { item ->
             val assigned =
-                item.assigned?.let { id -> if (id == "me") state.displayName else vm.members.find { it.id == id }?.name }
+                item.assigned?.let { id -> if (id == vm.currentMemberId) state.displayName else state.kitchen.members[id]?.name }
 
             val assignment = assigned?.let {
                 getString(R.string.assigned_to, it)
@@ -574,11 +592,11 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
         val item = vm.state.value.current.shopping.find { it.id == row.id } ?: return
         val popup = PopupMenu(requireContext(), anchor)
 
-        if (item.assigned == null || item.assigned == "me") popup.menu.add(
+        if (item.assigned == null || item.assigned == vm.currentMemberId) popup.menu.add(
             0,
             1,
             0,
-            if (item.assigned == "me") R.string.unclaim else R.string.claim
+            if (item.assigned == vm.currentMemberId) R.string.unclaim else R.string.claim
         )
 
         popup.menu.add(0, 2, 1,
@@ -589,14 +607,14 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
 
         popup.setOnMenuItemClickListener {
             when (it.itemId) {
-                1 -> vm.claim(row.id)
-                2 -> vm.togglePurchased(row.id)
+                1 -> vm.claim(row.id, ::shoppingResult)
+                2 -> vm.togglePurchased(row.id, ::shoppingResult)
                 3 -> onRow(row)
                 4 -> MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.delete_title).setMessage(R.string.delete_message)
+                    .setTitle(R.string.delete_title).setMessage(item.name)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.delete) { _, _ ->
-                        vm.deleteShopping(row.id)
+                        vm.deleteShopping(row.id, ::shoppingResult)
                     }.show()
             }
 
