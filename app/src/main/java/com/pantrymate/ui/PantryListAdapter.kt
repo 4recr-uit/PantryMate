@@ -42,31 +42,30 @@ class PantryListAdapter(
     override fun getItemViewType(position: Int) = getItem(position).kind.ordinal
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val i = LayoutInflater.from(parent.context)
-        val pair = when (RowKind.entries[viewType]) {
+        return when (RowKind.entries[viewType]) {
             RowKind.KITCHEN -> ItemKitchenBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
             RowKind.MEMBER -> ItemMemberBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
             RowKind.INGREDIENT -> ItemIngredientBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
             RowKind.EXPIRING -> ItemExpiringIngredientBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
             RowKind.RECIPE -> ItemRecipeBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
             RowKind.RECIPE_INGREDIENT -> ItemRecipeIngredientBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
             RowKind.SHOPPING -> ItemShoppingBinding.inflate(i, parent, false)
-                .let { it.root to it.content }
+                .let { Holder(it.root, it.content) }
 
-            else -> ItemNotificationBinding.inflate(i, parent, false).let { it.root to it.content }
+            RowKind.NOTIFICATION, RowKind.HEADER -> ItemNotificationBinding.inflate(i, parent, false).let { Holder(it.root, it.content) }
         }
-        return Holder(pair.first, pair.second)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {

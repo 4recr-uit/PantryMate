@@ -3,7 +3,6 @@ package com.pantrymate.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.model.AuthException
-import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.model.UserData
 import com.pantrymate.data.model.toUserMessage
 import com.pantrymate.data.repo.AuthDataSource
@@ -58,15 +57,24 @@ class AuthViewModel(
             }
         }
     }
-    fun login(email: String, password: String){
-        if (_uiState.value.isLoading) return
 
-        if (email.isBlank() || password.isBlank()) {
-            _events.trySend(
-                AuthEvent.Error("Vui lòng nhập đầy đủ thông tin")
-            )
-            return
+    private fun validCredentials(email: String, password: String): Boolean {
+        if (_uiState.value.isLoading) return false
+        if (email.isNotBlank() && password.isNotBlank()) return true
+        _events.trySend(AuthEvent.Error("Vui lòng nhập đầy đủ thông tin"))
+        return false
+    }
+
+    private fun finishOperation() {
+        val signedOut = authRepo.getCurrentUser() == null
+        _uiState.update {
+            if (signedOut) AuthUiState(authState = AuthState.Unauthenticated)
+            else it.copy(operation = AuthOperation.Idle)
         }
+    }
+
+    fun login(email: String, password: String) {
+        if (!validCredentials(email, password)) return
 
         _uiState.update {
             it.copy(operation = AuthOperation.Login)
@@ -96,24 +104,13 @@ class AuthViewModel(
                 authRepo.logout()
                 _events.send(AuthEvent.Error("Đăng nhập thất bại"))
             } finally {
-                _uiState.update {
-                    it.copy(
-                        operation = AuthOperation.Idle,
-                        authState = if (authRepo.getCurrentUser() == null) AuthState.Unauthenticated else it.authState,
-                        profile = if (authRepo.getCurrentUser() == null) null else it.profile
-                    )
-                }
+                finishOperation()
             }
         }
     }
 
     fun signup(email: String, password: String, displayName: String = "") {
-        if (_uiState.value.isLoading) return
-
-        if (email.isBlank() || password.isBlank()) {
-            _events.trySend(AuthEvent.Error("Vui lòng nhập đầy đủ thông tin"))
-            return
-        }
+        if (!validCredentials(email, password)) return
         if (password.length < 6) {
             _events.trySend(AuthEvent.Error("Mật khẩu phải dài ít nhất 6 kí tự"))
             return
@@ -125,10 +122,9 @@ class AuthViewModel(
 
         viewModelScope.launch {
             var accountCreated = false
-            var user: AuthUser? = null
 
             try {
-                user = authRepo.signup(email.trim(), password)
+                val user = authRepo.signup(email.trim(), password)
                 accountCreated = true
 
                 profileRepo.createProfile(
@@ -143,28 +139,14 @@ class AuthViewModel(
                 _events.send(AuthEvent.SignupSuccess)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: AuthException) {
-                if(accountCreated){
-                    authRepo.rollbackSignup()
-                }
-
-                _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
-                if(accountCreated){
-                    authRepo.rollbackSignup()
-                }
-
-                _events.send(AuthEvent.Error("Đăng ký thất bại"))
+                if (accountCreated) authRepo.rollbackSignup()
+                val message = if (e is AuthException) e.toUserMessage() else "Đăng ký thất bại"
+                _events.send(AuthEvent.Error(message))
             } finally {
                 authRepo.logout()
 
-                _uiState.update {
-                    it.copy(
-                        operation = AuthOperation.Idle,
-                        authState = if (authRepo.getCurrentUser() == null) AuthState.Unauthenticated else it.authState,
-                        profile = if (authRepo.getCurrentUser() == null) null else it.profile
-                    )
-                }
+                finishOperation()
             }
         }
     }

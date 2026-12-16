@@ -59,16 +59,14 @@ class DemoRepository {
 
     fun create(name: String) {
         val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), members = members.filterKeys { it == "me" })
-        _state.value = _state.value.copy(
-            kitchens = _state.value.kitchens + kitchen,
-            selected = kitchen.id,
-            data = _state.value.data + (kitchen.id to KitchenData(emptyList(), emptyList()))
-        )
+        replaceKitchens(state.value.kitchens + kitchen, kitchen.id)
     }
 
     fun join(code: String): Boolean {
         val kitchen = _state.value.kitchens.find { it.code.equals(code.trim(), true) }
-            ?: return false; select(kitchen.id); return true
+            ?: return false
+        select(kitchen.id)
+        return true
     }
 
     private fun update(transform: (KitchenData) -> KitchenData) {
@@ -89,16 +87,8 @@ class DemoRepository {
         update { it.copy(shopping = it.shopping.filterNot { old -> old.id == id }) }
 
     fun addMissing(recipe: Recipe) = update { data ->
-        val missing = missing(
-            recipe,
-            data.ingredients
-        ).filterNot { ingredient ->
-            data.shopping.any {
-                it.name.equals(
-                    ingredient.name,
-                    true
-                ) && !it.purchased
-            }
+        val missing = missing(recipe, data.ingredients).filterNot { ingredient ->
+            data.shopping.any { !it.purchased && it.name.equals(ingredient.name, ignoreCase = true) }
         }
         data.copy(shopping = data.shopping + missing.map {
             ShoppingItem(

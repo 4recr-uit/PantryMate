@@ -60,7 +60,7 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
     fun demo(name: String = "Alex Morgan", email: String = "alex@example.com") {
         if (!state.value.demo) clearSession()
         repository.demo(true)
-        repository.profile(name,email)
+        repository.profile(name, email)
     }
 
     private fun clearSession() {
@@ -69,15 +69,12 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
         _loadState.value = DataLoadState.Ready
         accountId = null
         repository.reset()
-        inventoryQuery = ""
-        inventoryFilter = "All"
-        shoppingFilter = "All"
-        _recipes.value = RecipeState.Initial
+        resetKitchenView()
     }
 
     fun endDemo() { clearSession() }
 
-    fun authenticated(name: String, email: String, uid: String = email) {
+    fun authenticated(name: String, email: String, uid: String) {
         val changed = accountId != uid || state.value.demo
         if (changed) {
             clearSession()
@@ -90,6 +87,10 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
     }
     fun selectKitchen(id: String) {
         repository.select(id)
+        resetKitchenView()
+    }
+
+    private fun resetKitchenView() {
         _recipes.value = RecipeState.Initial
         inventoryQuery = ""
         inventoryFilter = "All"
@@ -99,7 +100,7 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
     fun createKitchen(name: String, done: (Boolean?) -> Unit = {}) {
         if (state.value.demo) {
             repository.create(name)
-            selectKitchen(state.value.selected)
+            resetKitchenView()
             done(true)
         } else changeKitchen(done) { remote.createKitchen(it, name) }
     }
@@ -107,7 +108,7 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
     fun joinKitchen(code: String, done: (Boolean?) -> Unit) {
         if (state.value.demo) {
             val joined = repository.join(code)
-            if (joined) selectKitchen(state.value.selected)
+            if (joined) resetKitchenView()
             done(joined)
         } else changeKitchen(done) { remote.joinKitchen(it, code) }
     }
@@ -127,25 +128,32 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
             }
             if (session != started) return@launch
             if (kitchen != null) {
-                refreshJob?.cancel()
                 repository.replaceKitchens(state.value.kitchens.filterNot { it.id == kitchen.id } + kitchen, kitchen.id)
-                selectKitchen(kitchen.id)
+                resetKitchenView()
                 refresh()
             }
             done(kitchen != null)
         }
     }
 
-    fun inventory(): List<Ingredient> = state.value.current.ingredients.filter {
-        (inventoryFilter == "All" || it.location == inventoryFilter) &&
-                it.name.contains(inventoryQuery,true) }.sortedBy { it.expiry }
-    fun shopping(): List<ShoppingItem> = state.value.current.shopping.filter {
-        when(shoppingFilter) {
-            "To Buy" -> !it.purchased
-            "My Items" -> it.assigned == "me"
-            "Purchased" -> it.purchased
-            else -> true
-        }}.sortedBy { it.purchased }
+    fun inventory(): List<Ingredient> = state.value.current.ingredients
+        .filter {
+            (inventoryFilter == "All" || it.location == inventoryFilter) &&
+                it.name.contains(inventoryQuery, ignoreCase = true)
+        }
+        .sortedBy { it.expiry }
+
+    fun shopping(): List<ShoppingItem> = state.value.current.shopping
+        .filter {
+            when (shoppingFilter) {
+                "To Buy" -> !it.purchased
+                "My Items" -> it.assigned == "me"
+                "Purchased" -> it.purchased
+                else -> true
+            }
+        }
+        .sortedBy { it.purchased }
+
     fun save(item: Ingredient) = repository.saveIngredient(item)
     fun save(item: ShoppingItem) = repository.saveShopping(item)
     fun deleteIngredient(id: String) = repository.deleteIngredient(id)
@@ -163,9 +171,16 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
         if(_recipes.value is RecipeState.Loading) return
         viewModelScope.launch {
             _recipes.value = RecipeState.Loading
-            try { yield(); _recipes.value = if(state.value.current.ingredients.none { it.days>=0 }) RecipeState.Empty else RecipeState.Success(DemoRepository.recipes) }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { _recipes.value = RecipeState.Error }
+            try {
+                yield()
+                _recipes.value = if (state.value.current.ingredients.any { it.days >= 0 }) {
+                    RecipeState.Success(DemoRepository.recipes)
+                } else RecipeState.Empty
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _recipes.value = RecipeState.Error
+            }
         }
     }
 }

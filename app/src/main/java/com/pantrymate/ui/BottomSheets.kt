@@ -189,7 +189,7 @@ class AccountBottomSheet :
                 .setPositiveButton(R.string.sign_out) { _, _ ->
                     val activity = requireActivity() as MainActivity
 
-                    if (activity.firebaseAvailable && !vm.state.value.demo) activity.auth_view_model.logout()
+                    if (activity.firebaseAvailable && !vm.state.value.demo) activity.authViewModel.logout()
 
                     vm.endDemo()
                     val host = activity.supportFragmentManager.findFragmentById(R.id.navHost) as androidx.navigation.fragment.NavHostFragment

@@ -20,7 +20,7 @@ import com.pantrymate.viewmodel.PantryViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    val auth_view_model: AuthViewModel by viewModels()
+    val authViewModel: AuthViewModel by viewModels()
     private val pantry: PantryViewModel by viewModels()
     val firebaseAvailable get() = FirebaseApp.getApps(this).isNotEmpty()
 
@@ -54,37 +54,22 @@ class MainActivity : AppCompatActivity() {
 
         if (firebaseAvailable) lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    auth_view_model.uiState.collect { state ->
-                        if (state.authState is AuthState.Unauthenticated && !state.isLoading && !pantry.state.value.demo && nav.currentDestination?.id !in setOf(
-                                R.id.splashFragment,
-                                R.id.loginFragment,
-                                R.id.signupFragment
-                            )
-                        ) {
-                            pantry.endDemo()
-                            nav.navigate(
-                                R.id.loginFragment,
-                                null,
-                                androidx.navigation.navOptions {
-                                    popUpTo(R.id.nav_graph) {
-                                        inclusive = true
-                                    }; launchSingleTop = true
-                                })
+                authViewModel.uiState.collect { state ->
+                    if (state.isLoading || pantry.state.value.demo) return@collect
+                    when (state.authState) {
+                        AuthState.Initializing -> Unit
+                        is AuthState.Authenticated -> state.profile?.let {
+                            pantry.authenticated(it.displayName, it.email, it.uid)
                         }
-                    }
-                }
-
-                launch {
-                    auth_view_model.uiState.collect { state ->
-                        if (state.authState is AuthState.Authenticated && !state.isLoading && !pantry.state.value.demo) {
-                            state.profile?.let {
-                                pantry.authenticated(
-                                    it.displayName.orEmpty(),
-                                    it.email.orEmpty(),
-                                    it.uid
-                                )
+                        AuthState.Unauthenticated -> {
+                            when (nav.currentDestination?.id) {
+                                R.id.splashFragment, R.id.loginFragment, R.id.signupFragment -> return@collect
                             }
+                            pantry.endDemo()
+                            nav.navigate(R.id.loginFragment, null, androidx.navigation.navOptions {
+                                popUpTo(R.id.nav_graph) { inclusive = true }
+                                launchSingleTop = true
+                            })
                         }
                     }
                 }

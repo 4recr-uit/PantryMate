@@ -24,39 +24,24 @@ class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : Au
         }
     }
 
-    override suspend fun login(email: String, password: String): AuthUser {
+    override suspend fun login(email: String, password: String) = authenticate {
+        auth.signInWithEmailAndPassword(email, password).await().user
+    }
+
+    override suspend fun signup(email: String, password: String) = authenticate {
+        auth.createUserWithEmailAndPassword(email, password).await().user
+    }
+
+    private suspend fun authenticate(request: suspend () -> com.google.firebase.auth.FirebaseUser?): AuthUser =
         try {
-            val result = auth
-                .signInWithEmailAndPassword(email, password)
-                .await()
-
-            val user = requireNotNull(result.user)
-
-            return user.toAuthUser()
+            requireNotNull(request()).toAuthUser()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             throw AuthErrorMapper.map(e)
         }
-    }
 
-    override fun logout() {
-        auth.signOut()
-    }
-
-    override suspend fun signup(email: String, password: String): AuthUser {
-        try {
-            val result = auth
-                .createUserWithEmailAndPassword(email, password)
-                .await()
-
-            return requireNotNull(result.user).toAuthUser()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            throw AuthErrorMapper.map(e)
-        }
-    }
+    override fun logout() = auth.signOut()
 
     override suspend fun sendEmailVerification(){
         auth.currentUser?.sendEmailVerification()?.await()

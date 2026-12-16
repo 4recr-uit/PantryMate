@@ -27,7 +27,7 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
             auth.uiState.collect { state ->
                 if (!state.isLoading) when (state.authState) {
                     is AuthState.Authenticated -> {
-                        val profile = requireNotNull(auth.uiState.value.profile)
+                        val profile = requireNotNull(state.profile)
                         vm.authenticated(profile.displayName, profile.email, profile.uid)
                         resetTo(R.id.kitchenListFragment)
                     }
@@ -49,7 +49,8 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
         }
 
         binding.demo.setOnClickListener {
-            vm.demo(); resetTo(R.id.kitchenListFragment)
+            vm.demo()
+            resetTo(R.id.kitchenListFragment)
         }
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
@@ -64,10 +65,8 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
 
-            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email)
-                    .matches()
-            ) null
-            else getString(R.string.invalid_email)
+            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) null
+                else getString(R.string.invalid_email)
 
             binding.passwordLayout.error = if (password.length >= 6) null else getString(R.string.password_short)
 
@@ -140,9 +139,8 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
             binding.nameLayout.error = if (name.isNotBlank()) null else getString(R.string.required)
-            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email)
-                    .matches()
-            ) null else getString(R.string.invalid_email)
+            binding.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) null
+                else getString(R.string.invalid_email)
 
             binding.passwordLayout.error = if (password.length >= 6) null else getString(R.string.password_short)
             binding.confirmLayout.error =

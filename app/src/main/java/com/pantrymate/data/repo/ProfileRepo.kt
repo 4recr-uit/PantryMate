@@ -21,9 +21,4 @@ class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     override suspend fun deleteUser(uid: String) {
         usersCollection.document(uid).delete().await()
     }
-
-    suspend fun exists(uid: String): Boolean {
-        return usersCollection.document(uid).get()
-            .await().exists()
-    }
 }
