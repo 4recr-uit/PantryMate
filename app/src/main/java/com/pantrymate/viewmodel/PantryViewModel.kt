@@ -9,18 +9,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import kotlin.coroutines.cancellation.CancellationException
 
-sealed interface RecipeState {
-    data object Initial : RecipeState
-    data object Loading : RecipeState
-    data class Success(val recipes: List<Recipe>) : RecipeState
-    data object Empty : RecipeState
-    data object Error : RecipeState
-}
-sealed interface DataLoadState {
-    data object Loading : DataLoadState
-    data object Ready : DataLoadState
-    data object Error : DataLoadState
-}
 class PantryViewModel : ViewModel() {
     private val repository = DemoRepository()
     val state = repository.state
