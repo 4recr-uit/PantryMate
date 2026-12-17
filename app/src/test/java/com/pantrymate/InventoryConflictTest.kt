@@ -75,6 +75,19 @@ class InventoryConflictTest {
         assertEquals(2.0, result.quantity, 0.0)
     }
 
+    @Test fun ownershipChangesIncrementRevisionAndRejectStaleSaveOrDelete() {
+        val changed = inventory.save(milk.copy(assigned = "member"), milk)
+        val latest = changed.ingredients.first()
+        assertEquals("member", latest.assigned)
+        assertEquals(1L, latest.revision)
+        assertThrows(IngredientConflictException::class.java) {
+            changed.save(milk.copy(quantity = 2.0), milk)
+        }
+        assertThrows(IngredientConflictException::class.java) { changed.remove(milk) }
+        val shared = changed.save(latest.copy(assigned = null), latest).ingredients.first()
+        assertNull(shared.assigned)
+        assertEquals(2L, shared.revision)
+    }
     @Test fun demoViewModelReportsConflictAndKeepsStoredData() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()

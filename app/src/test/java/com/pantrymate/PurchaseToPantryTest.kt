@@ -69,6 +69,13 @@ class PurchaseToPantryTest {
         assertTrue(result.ingredients.isEmpty())
         assertTrue(result.shopping.isEmpty())
     }
+    @Test fun pantryOwnershipIsChosenSeparatelyFromShoppingBuyer() {
+        val shared = data().addPurchase(item, ingredient)
+        assertNull(shared.ingredients.single().assigned)
+        val personal = data().addPurchase(item, ingredient.copy(assigned = "owner"))
+        assertEquals("owner", personal.ingredients.single().assigned)
+        assertTrue(personal.shopping.isEmpty())
+    }
     @Test fun demoUsesSameTransferLogicAndBlocksWrongKitchen() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()

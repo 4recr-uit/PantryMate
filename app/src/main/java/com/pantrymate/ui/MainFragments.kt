@@ -59,9 +59,11 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
         }
 
         if (this is InventoryFragment || this is ShoppingFragment) {
-            b.root.setPadding(
-                b.root.paddingLeft, b.root.paddingTop, b.root.paddingRight,
-                resources.getDimensionPixelSize(R.dimen.touch) +
+            // Scroll the FAB clearance with the content instead of clipping the viewport.
+            val content = b.root.getChildAt(0)
+            content.setPadding(
+                content.paddingLeft, content.paddingTop, content.paddingRight,
+                content.paddingBottom + resources.getDimensionPixelSize(R.dimen.touch) +
                     resources.getDimensionPixelSize(R.dimen.space_32)
             )
         }
@@ -197,12 +199,17 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 item.days
             ) to R.color.primary
         }
+        val owner = item.assigned?.let { uid ->
+            val name = if (uid == vm.currentMemberId) vm.state.value.displayName
+                else vm.state.value.kitchen.members[uid]?.name ?: getString(R.string.former_member)
+            getString(R.string.personal_ingredient, name)
+        } ?: getString(R.string.shared_ingredient)
         val badge =  if (item.days < 0) status else getString(if (item.days <= 3) R.string.soon else R.string.fresh) + " · " + status
 
         return UiRow(
             item.id,
             item.name,
-            getString(R.string.ingredient_summary, number(item.quantity), item.unit, item.location),
+            getString(R.string.ingredient_summary, number(item.quantity), item.unit, item.location) + " · " + owner,
             badge,
             kind,
             if (item.days < 0 || kind == RowKind.NOTIFICATION) R.drawable.ic_warning else R.drawable.ic_leaf,

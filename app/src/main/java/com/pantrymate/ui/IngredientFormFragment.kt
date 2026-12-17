@@ -23,17 +23,39 @@ class IngredientFormFragment :
     private var expiry: Long? = null
     private var originalIngredient: Ingredient? = null
     private var editingExisting = false
+    private var selectedOwnerId: String? = null
+    private var ownerIds: List<String?> = emptyList()
+
+    private fun setOwner(uid: String?) {
+        selectedOwnerId = uid
+        val members = vm.members
+        val ids = members.map { it.id }.toMutableList()
+        val names = members.map {
+            if (it.id == vm.currentMemberId) vm.state.value.displayName else it.name
+        }.toMutableList()
+        if (uid != null && uid !in ids) {
+            ids.add(uid)
+            names.add(getString(R.string.former_member))
+        }
+        ownerIds = listOf(null) + ids
+        val labels = listOf(getString(R.string.shared_ingredient)) + names.mapIndexed { index, name ->
+            if (names.count { it == name } > 1) name + " (#" + (index + 1) + ")" else name
+        }
+        binding.owner.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, labels))
+        binding.owner.setText(labels[ownerIds.indexOf(uid).coerceAtLeast(0)], false)
+        binding.ownerLayout.error = null
+    }
 
     private fun Ingredient.snapshot() = Bundle().apply {
         putString("id", id); putString("name", name); putDouble("quantity", quantity)
         putString("unit", unit); putString("location", location)
-        putLong("expiry", expiry); putLong("revision", revision)
+        putLong("expiry", expiry); putLong("revision", revision); putString("assigned", assigned)
     }
 
     private fun Bundle.ingredient() = Ingredient(
         getString("id").orEmpty(), getString("name").orEmpty(), getDouble("quantity"),
         getString("unit").orEmpty(), getString("location").orEmpty(),
-        getLong("expiry"), getLong("revision")
+        getLong("expiry"), getLong("revision"), getString("assigned")
     )
 
     private fun loadLatest(item: Ingredient) {
@@ -45,6 +67,7 @@ class IngredientFormFragment :
         binding.quantity.setText(number(item.quantity))
         binding.unit.setText(item.unit, false)
         binding.location.setText(item.location, false)
+        setOwner(item.assigned)
         binding.expiry.setText(formatter.format(Date(item.expiry)))
         listOf(binding.nameLayout, binding.quantityLayout, binding.expiryLayout).forEach { it.error = null }
         binding.title.setText(R.string.edit_ingredient)
@@ -148,6 +171,13 @@ class IngredientFormFragment :
             )
         )
 
+        binding.owner.isSaveEnabled = false
+        setOwner(if (savedInstanceState?.containsKey("ownerId") == true)
+            savedInstanceState.getString("ownerId") else originalIngredient?.assigned)
+        binding.owner.setOnItemClickListener { _, _, position, _ ->
+            selectedOwnerId = ownerIds[position]
+            binding.ownerLayout.error = null
+        }
         if (savedInstanceState == null) {
             binding.name.setText(existing?.name ?: source?.name.orEmpty())
             binding.quantity.setText(
@@ -202,10 +232,15 @@ class IngredientFormFragment :
             if (binding.nameLayout.error != null || binding.quantityLayout.error != null || binding.expiryLayout.error != null) return@setOnClickListener
 
             if (kitchenId != vm.state.value.selected) return@setOnClickListener complete(false)
+            if (selectedOwnerId != null && vm.members.none { it.id == selectedOwnerId }
+                && selectedOwnerId != originalIngredient?.assigned) {
+                binding.ownerLayout.error = getString(R.string.ingredient_owner_unavailable)
+                return@setOnClickListener
+            }
             setBusy(true)
             val ingredient = Ingredient(
                 requireNotNull(formItemId), name, requireNotNull(quantity), binding.unit.text.toString(),
-                binding.location.text.toString(), requireNotNull(expiry)
+                binding.location.text.toString(), requireNotNull(expiry), assigned = selectedOwnerId
             )
             if (source == null) {
                 if (editingExisting && originalIngredient == null) {
@@ -233,6 +268,7 @@ class IngredientFormFragment :
 
     override fun onSaveInstanceState(outState: Bundle) {
         expiry?.let { outState.putLong("expiry", it) }
+        outState.putString("ownerId", selectedOwnerId)
         outState.putBundle("original", originalIngredient?.snapshot())
         outState.putBoolean("editingExisting", editingExisting)
         outState.putString("itemId", formItemId)

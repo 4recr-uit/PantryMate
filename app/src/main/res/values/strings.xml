@@ -167,4 +167,10 @@ Expiring soon</string>
     <string name="load_latest">Load latest</string>
     <string name="save_as_new">Save as new</string>
     <string name="close">Close</string>
+    <string name="ingredient_owner">Belongs to</string>
+    <string name="ingredient_owner_help">Choose Shared for everyone, or a member for personal groceries.</string>
+    <string name="shared_ingredient">Shared</string>
+    <string name="personal_ingredient">For %1$s</string>
+    <string name="former_member">Former member</string>
+    <string name="ingredient_owner_unavailable">This member is no longer in the kitchen. Choose another member or Shared.</string>
 </resources>
