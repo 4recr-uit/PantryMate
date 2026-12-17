@@ -371,6 +371,15 @@ class PantryViewModel(
         }
     }
 
+    fun consumeIngredient(kitchenId: String, original: Ingredient, amount: Double, done: (IngredientWriteResult) -> Unit) {
+        if (kitchenId != state.value.selected) return done(IngredientWriteResult.Error)
+        val demo = state.value.demo
+        writeInventory(done) {
+            if (demo) repository.consumeIngredient(original, amount)
+            else inventories.consumeIngredient(it, original, amount)
+        }
+    }
+
     private fun writeInventory(done: (IngredientWriteResult) -> Unit, write: suspend (Inventory) -> Unit) {
         val kitchenId = state.value.selected
         val target = if (state.value.demo) Inventory(kitchen_id = kitchenId) else inventory

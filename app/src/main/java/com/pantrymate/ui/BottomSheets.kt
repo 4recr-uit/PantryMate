@@ -64,6 +64,7 @@ class CreateKitchenBottomSheet :
 
 class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(BottomSheetJoinKitchenBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.description.setText(if (vm.state.value.demo) R.string.demo_join_help else R.string.join_help)
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
             b.save.isEnabled = false

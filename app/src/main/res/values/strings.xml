@@ -19,7 +19,6 @@
     <string name="to_signup">New here? Create an account</string>
     <string name="to_login">Already a member? Sign in</string>
     <string name="demo">Explore demo kitchen</string>
-    <string name="demo_notice">Demo account only. Registration and email verification are not connected yet.</string>
     <string name="kitchens">My kitchens</string>
     <string name="kitchens_desc">Good food starts with a shared space.</string>
     <string name="create_kitchen">Create kitchen</string>
@@ -49,11 +48,11 @@
     <string name="expiry">Expiry date</string>
     <string name="add_ingredient">Add ingredient</string>
     <string name="edit_ingredient">Edit ingredient</string>
-    <string name="generate">Generate Recipes</string>
+    <string name="generate">Browse recipes</string>
     <string name="cook">What can I cook?</string>
-    <string name="recipe_title">AI Recipes</string>
+    <string name="recipe_title">Recipes</string>
     <string name="recipe_intro">Cook with what you have</string>
-    <string name="recipe_desc">Turn the ingredients already in your kitchen into something delicious. Use a little more. Waste a little less.</string>
+    <string name="recipe_desc">Browse recipes and check what you can make with shared ingredients and your own.</string>
     <string name="available_summary">%1$d ingredients ready to inspire your next meal</string>
     <string name="use_first">Use these first</string>
     <string name="view_pantry">View pantry</string>
@@ -67,7 +66,8 @@
     <string name="create_title">A kitchen to call yours</string>
     <string name="kitchen_name">Kitchen name</string>
     <string name="join_title">Make yourself at home</string>
-    <string name="join_help">Demo codes: MAPLE6 or LOFT24. Real invitations are not connected.</string>
+    <string name="join_help">Ask a kitchen member for an invitation code and paste it here.</string>
+    <string name="demo_join_help">Try MAPLE6 or LOFT24 to explore another demo kitchen.</string>
     <string name="invite_code">Invitation code</string>
     <string name="item_name">Item name</string>
     <string name="assigned">Assigned member (optional)</string>
@@ -77,7 +77,7 @@
     <string name="sign_out_title">Sign out of PantryMate?</string>
     <string name="sign_out_message">You can sign in again whenever you are ready.</string>
     <string name="delete_title">Delete this item?</string>
-    <string name="delete_message">This removes the item from this demo kitchen.</string>
+    <string name="delete_message">This removes the item from this kitchen.</string>
     <string name="required">Please fill in this field.</string>
     <string name="invalid_email">Enter a valid email address.</string>
     <string name="password_short">Use at least 6 characters.</string>
@@ -86,14 +86,14 @@
     <string name="invalid_code">Check the invitation code and try again.</string>
     <string name="auth_error">Unable to sign in. Check your credentials and connection.</string>
     <string name="loading">Loading your kitchen…</string>
-    <string name="generating">Finding something delicious…</string>
+    <string name="generating">Loading recipes…</string>
     <string name="retry">Try again</string>
     <string name="empty">Nothing here yet</string>
     <string name="empty_pantry">Your pantry is ready for its first ingredient.</string>
     <string name="empty_search">No ingredients match these filters.</string>
     <string name="empty_shopping">All clear. Add something for your next grocery run.</string>
     <string name="empty_kitchens">Create a kitchen or join one with an invitation code.</string>
-    <string name="empty_recipe">Add ingredients to your pantry, then generate recipes.</string>
+    <string name="empty_recipe">Add shared ingredients or your own unexpired ingredients to browse recipes.</string>
     <string name="empty_notifications">Everything looks fresh. No expiry alerts today.</string>
     <string name="recipe_error">Recipes could not be loaded. Please try again.</string>
     <string name="fresh">Fresh</string>
@@ -111,9 +111,8 @@ Ingredients</string>
     <string name="soon_count">%1$d
 Expiring soon</string>
     <string name="home_ai_title">Your pantry. Your next great meal.</string>
-    <string name="home_ai_desc">Find a new favorite with ingredients you already have.</string>
+    <string name="home_ai_desc">Browse recipes and add missing ingredients to your shopping list.</string>
     <string name="progress_title">Next grocery run</string>
-    <string name="member_summary">%1$d people, one shared kitchen</string>
     <string name="available">Available ingredients</string>
     <string name="missing">Missing ingredients</string>
     <string name="instructions">Let’s make it</string>
@@ -130,8 +129,6 @@ Expiring soon</string>
     <string name="owner">Owner</string>
     <string name="member">Member</string>
     <string name="you">You</string>
-    <string name="demo_name">Alex Morgan</string>
-    <string name="demo_email">alex@example.com</string>
     <string name="demo_label">Demo kitchen · changes stay on this device session</string>
     <string name="done">Done</string>
     <string name="no_item">This item is no longer available.</string>
@@ -146,7 +143,6 @@ Expiring soon</string>
     <string name="join">Join kitchen</string>
     <string name="firebase_missing">Sign-in needs the project Firebase configuration. You can explore the demo below.</string>
     <string name="my_pantry">My pantry</string>
-    <string name="demo_signup">Create demo account</string>
     <string name="signup_notice">Create an account, then check your email for a verification link.</string>
     <string name="signup_success">Account created. Check your verification email, then sign in.</string>
     <string name="shared_kitchen_label">Shared kitchen</string>
@@ -205,4 +201,15 @@ Expiring soon</string>
     <string name="enable_expiry_reminders">Enable expiry reminders</string>
     <string name="expiry_wrong_account">This reminder belongs to another account. Sign in with that account to view its kitchen.</string>
     <string name="expiry_kitchen_unavailable">This kitchen was deleted or you are no longer a member.</string>
+    <string name="record_usage">Record usage</string>
+    <string name="used_quantity">Amount used</string>
+    <string name="use_all">Use all</string>
+    <string name="usage_available">Available: %1$s %2$s</string>
+    <string name="usage_remaining">Remaining: %1$s %2$s</string>
+    <string name="usage_removes_item">This ingredient will be removed because none remains.</string>
+    <string name="invalid_used_quantity">Enter an amount greater than zero, up to %1$s %2$s.</string>
+    <string name="usage_saved">Pantry quantity updated</string>
+    <string name="usage_failed">Could not update the pantry. Check your connection and try again.</string>
+    <string name="usage_changed">This ingredient changed. Latest: %1$s · %2$s %3$s. Load the latest version and enter the amount used again.</string>
+    <string name="usage_deleted">This ingredient was removed by another member. No usage was saved.</string>
 </resources>

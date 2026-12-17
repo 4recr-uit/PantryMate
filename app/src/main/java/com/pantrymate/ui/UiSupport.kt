@@ -14,6 +14,7 @@ import androidx.navigation.navOptions
 import androidx.viewbinding.ViewBinding
 import com.pantrymate.R
 import com.pantrymate.viewmodel.PantryViewModel
+import com.pantrymate.data.model.Ingredient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -71,3 +72,15 @@ fun Fragment.mainTab(destination: Int) {
 }
 
 fun number(value: Double): String = java.text.DecimalFormat("0.##").format(value)
+
+internal fun Ingredient.snapshot() = Bundle().apply {
+    putString("id", id); putString("name", name); putDouble("quantity", quantity)
+    putString("unit", unit); putString("location", location)
+    putLong("expiry", expiry); putLong("revision", revision); putString("assigned", assigned)
+}
+
+internal fun Bundle.ingredient() = Ingredient(
+    getString("id").orEmpty(), getString("name").orEmpty(), getDouble("quantity"),
+    getString("unit").orEmpty(), getString("location").orEmpty(),
+    getLong("expiry"), getLong("revision"), getString("assigned")
+)

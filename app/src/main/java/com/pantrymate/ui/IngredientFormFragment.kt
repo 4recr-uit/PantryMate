@@ -46,18 +46,6 @@ class IngredientFormFragment :
         binding.ownerLayout.error = null
     }
 
-    private fun Ingredient.snapshot() = Bundle().apply {
-        putString("id", id); putString("name", name); putDouble("quantity", quantity)
-        putString("unit", unit); putString("location", location)
-        putLong("expiry", expiry); putLong("revision", revision); putString("assigned", assigned)
-    }
-
-    private fun Bundle.ingredient() = Ingredient(
-        getString("id").orEmpty(), getString("name").orEmpty(), getDouble("quantity"),
-        getString("unit").orEmpty(), getString("location").orEmpty(),
-        getLong("expiry"), getLong("revision"), getString("assigned")
-    )
-
     private fun loadLatest(item: Ingredient) {
         originalIngredient = item
         editingExisting = true

@@ -52,6 +52,9 @@ open class InventoryRepo {
     open suspend fun deleteIngredient(inventory: Inventory, original: Ingredient) =
         update(inventory) { it.remove(original) }
 
+    open suspend fun consumeIngredient(inventory: Inventory, original: Ingredient, amount: Double) =
+        update(inventory) { it.consume(original, amount) }
+
     private suspend fun update(target: Inventory, assignedTo: String? = null, change: (Inventory) -> Inventory) {
         val ref = inventories.document(target.id)
         db.runTransaction { tx ->

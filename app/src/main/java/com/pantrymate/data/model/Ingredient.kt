@@ -10,6 +10,15 @@ data class Ingredient(
     val revision: Long = 0L,
     val assigned: String? = null
 ) {
+    fun remainingAfterUse(amount: Double): Double {
+        require(quantity.isFinite() && quantity > 0 && amount.isFinite() && amount > 0)
+        val remaining = java.math.BigDecimal.valueOf(quantity)
+            .subtract(java.math.BigDecimal.valueOf(amount)).toDouble()
+        val tolerance = Math.ulp(quantity) * 2
+        require(remaining >= -tolerance) { "Cannot use more than the available quantity" }
+        return if (kotlin.math.abs(remaining) <= tolerance) 0.0 else remaining
+    }
+
     @get:com.google.firebase.firestore.Exclude
     val days: Int get() = ((expiry - today()) / DAY).toInt()
 }

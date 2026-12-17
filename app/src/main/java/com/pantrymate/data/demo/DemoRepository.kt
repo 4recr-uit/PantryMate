@@ -102,6 +102,9 @@ class DemoRepository {
 
     fun deleteIngredient(original: Ingredient) =
         update { it.copy(ingredients = Inventory(ingredients = it.ingredients).remove(original).ingredients) }
+
+    fun consumeIngredient(original: Ingredient, amount: Double) =
+        update { it.copy(ingredients = Inventory(ingredients = it.ingredients).consume(original, amount).ingredients) }
     fun replaceShopping(items: List<ShoppingItem>) = update { it.copy(shopping = items) }
 
     fun saveShopping(item: ShoppingItem) =

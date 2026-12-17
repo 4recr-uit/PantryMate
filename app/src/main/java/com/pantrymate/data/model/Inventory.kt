@@ -32,4 +32,12 @@ data class Inventory(
         if (current != original) throw IngredientConflictException(current)
         return copy(ingredients = ingredients.filterNot { it.id == original.id })
     }
+
+    fun consume(original: Ingredient, amount: Double): Inventory {
+        val current = ingredients.find { it.id == original.id }
+        if (current != original) throw IngredientConflictException(current)
+        val remaining = original.remainingAfterUse(amount)
+        return if (remaining == 0.0) remove(original)
+            else save(original.copy(quantity = remaining), original)
+    }
 }

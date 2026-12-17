@@ -79,16 +79,16 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 render(it)
             }
         }
-        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment || this is NotificationFragment) {
+        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment || this is NotificationFragment || this is HomeFragment) {
             val loadingState = when (this) {
                 is ShoppingFragment -> vm.shoppingState
-                is InventoryFragment, is NotificationFragment -> vm.inventoryState
+                is InventoryFragment, is NotificationFragment, is HomeFragment -> vm.inventoryState
                 else -> vm.loadState
             }
             b.retry.setOnClickListener {
                 when (this) {
                     is ShoppingFragment -> vm.loadShopping()
-                    is InventoryFragment, is NotificationFragment -> vm.loadInventory()
+                    is InventoryFragment, is NotificationFragment, is HomeFragment -> vm.loadInventory()
                     else -> vm.refresh()
                 }
             }
@@ -133,7 +133,30 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
     protected abstract fun render(state: DemoState)
     protected open fun onToggle(row: UiRow) { vm.togglePurchased(row.id, ::shoppingResult) }
     protected open fun onRow(row: UiRow) {}
-    protected open fun onMenu(row: UiRow, anchor: View) {}
+    protected open fun onMenu(row: UiRow, anchor: View) {
+        if (row.kind !in setOf(RowKind.INGREDIENT, RowKind.EXPIRING, RowKind.NOTIFICATION) ||
+            vm.inventoryState.value != DataLoadState.Ready) return
+        val item = vm.state.value.current.ingredients.find { it.id == row.id } ?: return
+        val kitchenId = vm.state.value.selected
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(0, 1, 0, R.string.record_usage)
+            menu.add(0, 2, 1, R.string.edit)
+            setOnMenuItemClickListener {
+                if (it.itemId == 1) {
+                    if (parentFragmentManager.findFragmentByTag("consumeIngredient") == null) {
+                        ConsumeIngredientBottomSheet().apply {
+                            arguments = Bundle().apply {
+                                putString("kitchenId", kitchenId)
+                                putBundle("original", item.snapshot())
+                            }
+                        }.show(parentFragmentManager, "consumeIngredient")
+                    }
+                } else editIngredient(item.id)
+                true
+            }
+            show()
+        }
+    }
     protected fun back() {
         b.toolbar.setNavigationIcon(R.drawable.ic_back)
         b.toolbar.setNavigationContentDescription(R.string.back)
@@ -218,7 +241,9 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
             badge,
             kind,
             if (item.days < 0 || kind == RowKind.NOTIFICATION) R.drawable.ic_warning else R.drawable.ic_leaf,
-            tone
+            tone,
+            hasMenu = true,
+            menuEnabled = vm.inventoryState.value == DataLoadState.Ready
         )
     }
 
@@ -344,7 +369,7 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
             shopping.count { it.purchased },
             shopping.size
         )
-        b.secondary.text = getString(R.string.member_summary, state.kitchen.memberCount)
+        b.secondary.text = resources.getQuantityString(R.plurals.member_summary, state.kitchen.memberCount, state.kitchen.memberCount)
     }
 
     override fun onRow(row: UiRow) = editIngredient(row.id)
@@ -389,7 +414,7 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
 
     override fun render(state: DemoState) {
         b.toolbar.title = state.kitchen.name
-        b.subtitle.text = getString(R.string.member_summary, state.kitchen.memberCount)
+        b.subtitle.text = resources.getQuantityString(R.plurals.member_summary, state.kitchen.memberCount, state.kitchen.memberCount)
         b.featureBody.text = state.kitchen.code
         val busy = kitchenId in vm.changingMembers.value
         b.primary.isEnabled = !busy

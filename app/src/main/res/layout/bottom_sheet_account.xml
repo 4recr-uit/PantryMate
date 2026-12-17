@@ -33,7 +33,7 @@
             android:id="@+id/name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/demo_name"
+            tools:text="Display name"
             android:textAppearance="@style/Text.PantryMate.Title"
             android:layout_marginBottom="@dimen/space_12" />
 
@@ -41,7 +41,7 @@
             android:id="@+id/email"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/demo_email"
+            tools:text="name@example.com"
             android:textAppearance="@style/Text.PantryMate.Body"
             android:layout_marginBottom="@dimen/space_12" />
 
