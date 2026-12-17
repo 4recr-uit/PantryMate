@@ -32,7 +32,7 @@ data class Shopping(
         missing.forEach { required ->
             val matching = updated.indices.filter { index ->
                 val item = updated[index]
-                !item.purchased && item.name.trim().equals(required.name.trim(), true) &&
+                !item.purchased && item.name.trim().equals(required.stockName.trim(), true) &&
                     quantityIn(1.0, item.unit, required.unit) > 0
             }
             val pending = matching.sumOf { index ->
@@ -43,7 +43,7 @@ data class Shopping(
             if (extra > 1e-9) {
                 val index = matching.firstOrNull()
                 if (index == null) {
-                    updated += ShoppingItem(name = required.name, quantity = extra, unit = required.unit)
+                    updated += ShoppingItem(name = required.stockName, quantity = extra, unit = required.unit)
                 } else {
                     val item = updated[index]
                     updated[index] = item.copy(

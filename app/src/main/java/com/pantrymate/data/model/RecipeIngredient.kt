@@ -3,8 +3,11 @@ package com.pantrymate.data.model
 data class RecipeIngredient(
     val name: String,
     val quantity: Double,
-    val unit: String
-)
+    val unit: String,
+    val pantryName: String? = null
+) {
+    val stockName get() = pantryName ?: name
+}
 
 // Only convert compatible units; pieces and packs need an explicit quantity.
 fun quantityIn(quantity: Double, from: String, to: String): Double {

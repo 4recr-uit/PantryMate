@@ -12,7 +12,7 @@ import com.pantrymate.data.model.ShoppingItem
 import com.pantrymate.data.model.Shopping
 import com.pantrymate.data.model.newId
 import com.pantrymate.data.model.today
-import com.pantrymate.data.model.quantityIn
+import com.pantrymate.data.model.assess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -119,14 +119,7 @@ class DemoRepository {
         data.copy(shopping = list.addMissing(missing(recipe, stock)).items)
     }
 
-    fun missing(recipe: Recipe, stock: List<Ingredient>): List<RecipeIngredient> =
-        recipe.ingredients.mapNotNull { required ->
-            val available = stock.filter {
-                it.name.trim().equals(required.name.trim(), true) && it.days >= 0
-            }.sumOf { quantityIn(it.quantity, it.unit, required.unit) }
-            val shortage = required.quantity - available
-            if (shortage > 1e-9) required.copy(quantity = shortage) else null
-        }
+    fun missing(recipe: Recipe, stock: List<Ingredient>): List<RecipeIngredient> = recipe.assess(stock).missing
 
     private fun seed(): DemoState {
         fun ingredient(name: String, quantity: Double, unit: String, location: String, days: Int) =
@@ -244,7 +237,7 @@ class DemoRepository {
                 listOf(
                     "Halve tomatoes and warm in an oiled skillet for 3 minutes.",
                     "Add spinach and stir until just wilted.",
-                    "Make four small wells and crack an egg into each. Cover and cook until whites and yolks are firm.",
+                    "Make one small well per egg and crack an egg into each. Cover and cook until whites and yolks are firm.",
                     "Season to taste and serve with toasted bread."
                 )
             )

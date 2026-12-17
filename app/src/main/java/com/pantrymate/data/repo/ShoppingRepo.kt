@@ -75,4 +75,19 @@ open class ShoppingRepo {
             Unit
         }.await()
     }
+
+    open suspend fun addRecipeMissing(target: Inventory, recipe: Recipe, uid: String) {
+        val inventoryRef = db.collection("inventories").document(target.id)
+        val shoppingRef = shopping.document(target.kitchen_id)
+        db.runTransaction { tx ->
+            val current = checkNotNull(tx.get(inventoryRef).toObject(Inventory::class.java))
+            val list = checkNotNull(tx.get(shoppingRef).toObject(Shopping::class.java))
+            check(current.kitchen_id == target.kitchen_id && list.kitchen_id == target.kitchen_id)
+            val stock = current.ingredients.filter { it.assigned == null || it.assigned == uid }
+            val updated = list.addMissing(recipe.assess(stock).missing)
+            check(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.let { it.uid == uid && it.isEmailVerified } == true)
+            if (updated.items != list.items) tx.update(shoppingRef, "items", updated.items)
+            Unit
+        }.await()
+    }
 }

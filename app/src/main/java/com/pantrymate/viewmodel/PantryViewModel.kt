@@ -10,13 +10,22 @@ import com.pantrymate.data.model.Inventory
 import com.pantrymate.data.repo.InventoryRepo
 import kotlinx.coroutines.Job
 import com.pantrymate.data.model.Recipe
+import com.pantrymate.data.model.suggest
+import com.pantrymate.data.model.assess
+import com.pantrymate.data.model.RecipeFailure
+import com.pantrymate.data.repo.GeminiRecipeRepo
+import com.pantrymate.data.repo.RecipeGenerationException
+import com.google.firebase.auth.FirebaseAuth
 import com.pantrymate.data.model.ShoppingItem
 import com.pantrymate.data.model.Shopping
 import com.pantrymate.data.repo.ShoppingRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 import kotlin.coroutines.cancellation.CancellationException
 
 import com.pantrymate.data.repo.KitchenRepo
@@ -25,7 +34,8 @@ import com.pantrymate.data.model.Kitchen
 class PantryViewModel(
     private val remote: KitchenRepo = KitchenRepo(),
     private val inventories: InventoryRepo = InventoryRepo(),
-    private val shoppingRepo: ShoppingRepo = ShoppingRepo()
+    private val shoppingRepo: ShoppingRepo = ShoppingRepo(),
+    private val recipeRepo: GeminiRecipeRepo = GeminiRecipeRepo()
 ) : ViewModel() {
     private val _changingMembers = MutableStateFlow<Set<String>>(emptySet())
     val changingMembers = _changingMembers.asStateFlow()
@@ -98,8 +108,36 @@ class PantryViewModel(
     var inventoryFilter = "All"
     var inventoryOwnerFilter = "All"
     var shoppingFilter = "All"
-    private val _recipes = MutableStateFlow<RecipeState>(RecipeState.Initial)
-    val recipes = _recipes.asStateFlow()
+    private var recipeJob: Job? = null
+    val isGeneratingRecipes get() = recipeJob?.isActive == true
+
+    fun cancelRecipeGeneration() {
+        recipeJob?.cancel()
+        recipeJob = null
+        recipeResult.value = RecipeState.Initial
+    }
+    var recipeServings = 1
+        private set
+    var recipeAllowExtras = true
+        private set
+    private val recipeResult = MutableStateFlow<RecipeState>(RecipeState.Initial)
+    val recipes: StateFlow<RecipeState> = combine(state, inventoryState, recipeResult) { current, load, result ->
+        when {
+            load == DataLoadState.Loading -> RecipeState.Loading
+            load == DataLoadState.Error -> RecipeState.Error(RecipeFailure.INVENTORY)
+            result is RecipeState.Success -> {
+                val stock = recipeIngredients(current)
+                val suggestions = result.suggestions.map { it.recipe }.suggest(stock)
+                    .filter { result.allowExtras || it.readyToCook }
+                when {
+                    stock.isEmpty() -> RecipeState.Empty
+                    suggestions.isEmpty() -> RecipeState.NoMatches
+                    else -> result.copy(suggestions = suggestions)
+                }
+            }
+            else -> result
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeState.Initial)
     private val _loadState = MutableStateFlow<DataLoadState>(DataLoadState.Loading)
     val loadState = _loadState.asStateFlow()
 
@@ -145,6 +183,8 @@ class PantryViewModel(
 
     private fun clearSession() {
         session++
+        recipeServings = 1
+        recipeAllowExtras = true
         _changingMembers.value = emptySet()
         _deletingKitchens.value = emptySet()
         refreshJob?.cancel()
@@ -235,7 +275,9 @@ class PantryViewModel(
     }
 
     private fun resetKitchenView() {
-        _recipes.value = RecipeState.Initial
+        recipeJob?.cancel()
+        recipeJob = null
+        recipeResult.value = RecipeState.Initial
         inventoryQuery = ""
         inventoryFilter = "All"
         inventoryOwnerFilter = "All"
@@ -442,29 +484,86 @@ class PantryViewModel(
             }
         }
     }
-    fun recipe(id: String?) = DemoRepository.recipes.find { it.id == id }
-    fun recipeIngredients() = state.value.current.ingredients.filter {
-        it.assigned == null || it.assigned == currentMemberId
+    fun recipe(id: String?) = (recipeResult.value as? RecipeState.Success)?.suggestions?.find { it.recipe.id == id }?.recipe
+
+    fun setRecipeOptions(servings: Int, allowExtras: Boolean) {
+        require(servings in 1..12)
+        if (recipeServings == servings && recipeAllowExtras == allowExtras) return
+        recipeServings = servings
+        recipeAllowExtras = allowExtras
+        recipeJob?.cancel()
+        recipeJob = null
+        recipeResult.value = RecipeState.Initial
     }
+
+    fun refreshRecipeMatches() {
+        val result = recipeResult.value as? RecipeState.Success ?: return
+        recipeResult.value = result.copy(suggestions = result.suggestions.map { it.recipe.assess(recipeIngredients()) })
+    }
+    private fun recipeIngredients(current: DemoState) = current.current.ingredients.filter {
+        (it.assigned == null || it.assigned == currentMemberId) &&
+            it.name.isNotBlank() && it.unit.isNotBlank() &&
+            it.quantity.isFinite() && it.quantity > 0 && it.expiry > 0 && it.days >= 0
+    }
+    fun recipeIngredients() = recipeIngredients(state.value)
     fun missing(recipe: Recipe) = repository.missing(recipe, recipeIngredients())
     fun addMissing(recipe: Recipe, done: (Boolean) -> Unit) {
-        if (inventoryState.value != DataLoadState.Ready) return done(false)
-        val ingredients = missing(recipe)
-        writeShopping(done) { it.addMissing(ingredients) }
-    }
-    fun generate() {
-        if(_recipes.value is RecipeState.Loading) return
+        if (!recipeAllowExtras || this.recipe(recipe.id) != recipe || inventoryState.value != DataLoadState.Ready ||
+            shoppingState.value != DataLoadState.Ready) return done(false)
+        val kitchenId = state.value.selected
+        val started = session
+        val demo = state.value.demo
+        val target = inventory
+        val uid = accountId
+        if (!demo && (target?.kitchen_id != kitchenId || uid == null)) return done(false)
         viewModelScope.launch {
-            _recipes.value = RecipeState.Loading
-            try {
-                yield()
-                _recipes.value = if (recipeIngredients().any { it.days >= 0 }) {
-                    RecipeState.Success(DemoRepository.recipes)
-                } else RecipeState.Empty
+            val success = try {
+                if (demo) repository.addMissing(recipe)
+                else shoppingRepo.addRecipeMissing(checkNotNull(target), recipe, checkNotNull(uid))
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _recipes.value = RecipeState.Error
+                false
+            }
+            if (started == session && kitchenId == state.value.selected) done(success)
+        }
+    }
+
+    fun generate() {
+        if (recipeJob?.isActive == true) return
+        if (inventoryState.value == DataLoadState.Error) { loadInventory(); return }
+        if (inventoryState.value != DataLoadState.Ready) return
+        val stock = recipeIngredients()
+        if (stock.isEmpty()) { recipeResult.value = RecipeState.Empty; return }
+        val demo = state.value.demo
+        if (!demo && FirebaseAuth.getInstance().currentUser?.let { it.uid == accountId && it.isEmailVerified } != true) {
+            recipeResult.value = RecipeState.Error(RecipeFailure.AUTH)
+            return
+        }
+        val started = session
+        val kitchenId = state.value.selected
+        val servings = recipeServings
+        val allowExtras = recipeAllowExtras
+        recipeResult.value = RecipeState.Loading
+        recipeJob = viewModelScope.launch {
+            try {
+                val generated = if (demo) DemoRepository.recipes.map { recipe ->
+                    recipe.copy(servings = servings, ingredients = recipe.ingredients.map {
+                        it.copy(quantity = it.quantity * servings / recipe.servings)
+                    })
+                } else recipeRepo.generate(stock, servings, allowExtras)
+                if (started == session && kitchenId == state.value.selected && recipeServings == servings && recipeAllowExtras == allowExtras) {
+                    recipeResult.value = if (generated.isEmpty()) RecipeState.NoMatches
+                        else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras, servings)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (started == session && kitchenId == state.value.selected) {
+                    recipeResult.value = RecipeState.Error((e as? RecipeGenerationException)?.reason ?: RecipeFailure.GENERAL,
+                        (e as? RecipeGenerationException)?.diagnostic)
+                }
             }
         }
     }

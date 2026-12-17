@@ -12,6 +12,7 @@ class PantryMateApp : Application() {
     override fun onCreate() {
         super.onCreate()
         if (FirebaseApp.initializeApp(this) != null) {
+            installAppCheck()
             FirebaseFirestore.getInstance().firestoreSettings = FirebaseFirestoreSettings.Builder()
                 .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
                 .build()
