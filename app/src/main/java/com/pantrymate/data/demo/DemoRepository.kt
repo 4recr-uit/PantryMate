@@ -60,6 +60,21 @@ class DemoRepository {
         if (_state.value.data.containsKey(id)) _state.value = _state.value.copy(selected = id)
     }
 
+    fun removeMember(kitchenId: String, target: String, deleteIngredients: Boolean) {
+        val s = state.value
+        val kitchen = s.kitchens.first { it.id == kitchenId }.removeMember("me", target)
+        _state.value = s.copy(
+            kitchens = s.kitchens.map { if (it.id == kitchenId) kitchen else it },
+            data = s.data + (kitchenId to s.data.getValue(kitchenId).removeMemberItems(target, deleteIngredients))
+        )
+    }
+
+    fun transferOwnership(kitchenId: String, target: String) {
+        val s = state.value
+        val kitchen = s.kitchens.first { it.id == kitchenId }.transferOwnership("me", target)
+        _state.value = s.copy(kitchens = s.kitchens.map { if (it.id == kitchenId) kitchen else it })
+    }
+
     fun create(name: String) {
         val kitchen = Kitchen(newId(), name.trim(), newId().take(6).uppercase(), members = members.filterKeys { it == "me" })
         replaceKitchens(state.value.kitchens + kitchen, kitchen.id)

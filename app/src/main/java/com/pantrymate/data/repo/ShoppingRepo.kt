@@ -46,6 +46,11 @@ open class ShoppingRepo {
             val current = KitchenData(inventory.ingredients, list.items)
             val updated = current.addPurchase(original, ingredient)
             if (updated != current) {
+                if (ingredient.assigned != null) {
+                    val kitchen = checkNotNull(tx.get(db.collection("kitchens").document(target.kitchen_id))
+                        .toObject(Kitchen::class.java))
+                    check(ingredient.assigned in kitchen.members) { "This member left the kitchen" }
+                }
                 tx.update(inventoryRef, "ingredients", updated.ingredients)
                 tx.update(shoppingRef, "items", updated.shopping)
             }
@@ -58,6 +63,14 @@ open class ShoppingRepo {
             val current = checkNotNull(tx.get(ref).toObject(Shopping::class.java))
             check(current.kitchen_id == kitchenId)
             val updated = change(current)
+            val assigned = updated.items.filter { item ->
+                item.assigned != null && current.items.find { it.id == item.id }?.assigned != item.assigned
+            }
+            if (assigned.isNotEmpty()) {
+                val kitchen = checkNotNull(tx.get(db.collection("kitchens").document(kitchenId))
+                    .toObject(Kitchen::class.java))
+                check(assigned.all { it.assigned in kitchen.members }) { "This member left the kitchen" }
+            }
             if (updated.items != current.items) tx.update(ref, "items", updated.items)
             Unit
         }.await()

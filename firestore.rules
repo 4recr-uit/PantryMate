@@ -48,14 +48,61 @@ service cloud.firestore {
         && resource.data.members[request.auth.uid].id == request.auth.uid;
 
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['id', 'name', 'code', 'members'])
+        && request.resource.data.keys().hasOnly(['id', 'name', 'code', 'members', 'ownerId'])
         && request.resource.data.id == kitchenId
         && request.resource.data.code == kitchenId
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.members is map
         && request.resource.data.members.size() == 1
+        && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == request.auth.uid)
         && validMember(request.resource.data.members[request.auth.uid], 'Owner');
+
+      function onlyMembersChanged() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+          && request.resource.data.members is map;
+      }
+
+      function removingOneMember() {
+        let diff = request.resource.data.members.diff(resource.data.members);
+        return onlyMembersChanged()
+          && diff.addedKeys().size() == 0
+          && diff.changedKeys().size() == 0
+          && diff.removedKeys().size() == 1
+          && request.resource.data.members.size() > 0;
+      }
+
+      function leaving() {
+        return resource.data.members[request.auth.uid].role == 'Member'
+          && removingOneMember()
+          && request.resource.data.members.diff(resource.data.members)
+            .removedKeys().hasOnly([request.auth.uid]);
+      }
+
+      function kicking() {
+        return resource.data.members[request.auth.uid].role == 'Owner'
+          && removingOneMember()
+          && request.resource.data.members[request.auth.uid] == resource.data.members[request.auth.uid];
+      }
+
+      function transferring() {
+        let next = request.resource.data.ownerId;
+        let before = resource.data.members;
+        let after = request.resource.data.members;
+        return before[request.auth.uid].role == 'Owner'
+          && next is string && next != request.auth.uid
+          && before[next].role == 'Member'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'ownerId'])
+          && after.diff(before).addedKeys().size() == 0
+          && after.diff(before).removedKeys().size() == 0
+          && after.diff(before).affectedKeys().hasOnly([request.auth.uid, next])
+          && after[request.auth.uid].role == 'Member'
+          && after[next].role == 'Owner'
+          && after[request.auth.uid].diff(before[request.auth.uid]).affectedKeys().hasOnly(['role'])
+          && after[next].diff(before[next]).affectedKeys().hasOnly(['role']);
+      }
+
+      allow update: if signedIn() && (leaving() || kicking() || transferring());
 
       // A new user may add only themselves, with the Member role.
       allow update: if signedIn()

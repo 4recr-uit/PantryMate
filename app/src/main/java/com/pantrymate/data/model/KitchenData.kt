@@ -4,6 +4,17 @@ data class KitchenData(
     val ingredients: List<Ingredient>,
     val shopping: List<ShoppingItem>
 ) {
+    fun removeMemberItems(uid: String, deleteIngredients: Boolean): KitchenData = copy(
+        ingredients = ingredients.mapNotNull {
+            when {
+                it.assigned != uid -> it
+                deleteIngredients -> null
+                else -> it.copy(assigned = null, revision = it.revision + 1)
+            }
+        },
+        shopping = shopping.map { if (it.assigned == uid) it.copy(assigned = null) else it }
+    )
+
     fun addPurchase(original: ShoppingItem, ingredient: Ingredient): KitchenData {
         val current = shopping.find { it.id == original.id }
         if (current == null) {

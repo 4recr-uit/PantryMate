@@ -175,4 +175,16 @@ Expiring soon</string>
     <string name="ingredient_owner_unavailable">This member is no longer in the kitchen. Choose another member or Shared.</string>
     <string name="all_owners">Everyone</string>
     <string name="other_members_items">Others</string>
+    <string name="leave_kitchen">Leave kitchen</string>
+    <string name="confirm">Confirm</string>
+    <string name="owner_leave_help">Transfer ownership to another member before leaving. If you are the only member, you can delete this kitchen from My kitchens.</string>
+    <string name="leave_kitchen_confirm">Leave this kitchen, %1$s?</string>
+    <string name="kick_member">Remove member</string>
+    <string name="kick_member_confirm">Remove %1$s from this kitchen?</string>
+    <string name="keep_member_items">Keep their pantry items as Shared</string>
+    <string name="delete_member_items">Delete their personal pantry items</string>
+    <string name="transfer_ownership">Transfer ownership</string>
+    <string name="transfer_ownership_message">Make %1$s the owner? You will become a member and lose owner permissions.</string>
+    <string name="member_updated">Kitchen membership updated</string>
+    <string name="member_change_failed">Could not update membership. Check your connection and permissions, then reopen this screen.</string>
 </resources>

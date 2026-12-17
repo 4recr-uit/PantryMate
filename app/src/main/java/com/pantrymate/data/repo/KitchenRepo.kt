@@ -44,7 +44,7 @@ open class KitchenRepo {
     open suspend fun createKitchen(uid: String, name: String): Kitchen {
         require(name.isNotBlank())
         val id = newId()
-        val kitchen = Kitchen(id, name.trim(), id, members = mapOf(uid to member(uid, "Owner")))
+        val kitchen = Kitchen(id, name.trim(), id, members = mapOf(uid to member(uid, "Owner")), ownerId = uid)
 
         kitchens.document(id).set(kitchen).await()
         return kitchen
@@ -76,6 +76,50 @@ open class KitchenRepo {
             inventorySnapshots.filter { it.exists() }.forEach { tx.delete(it.reference) }
             if (shoppingSnapshot.exists()) tx.delete(shoppingRef)
             tx.delete(kitchenRef)
+            Unit
+        }.await()
+    }
+
+    open suspend fun transferOwnership(uid: String, kitchenId: String, target: String) {
+        val ref = kitchens.document(kitchenId)
+        db.runTransaction { tx ->
+            val kitchen = checkNotNull(tx.get(ref).toObject(Kitchen::class.java))
+            val updated = kitchen.transferOwnership(uid, target)
+            tx.update(ref, mapOf("members" to updated.members, "ownerId" to updated.ownerId))
+            Unit
+        }.await()
+    }
+
+    open suspend fun removeMember(uid: String, kitchenId: String, target: String, deleteIngredients: Boolean) {
+        val kitchenRef = kitchens.document(kitchenId)
+        // Include the canonical ID and any legacy inventory document.
+        val inventoryRefs = (
+            db.collection("inventories").whereEqualTo("kitchen_id", kitchenId)
+                .get(Source.SERVER).await().documents.map { it.reference } +
+                db.collection("inventories").document(kitchenId)
+            ).distinctBy { it.path }
+        check(inventoryRefs.size <= 450) { "Too many inventory documents" }
+        val shoppingRef = db.collection("shopping").document(kitchenId)
+        db.runTransaction { tx ->
+            val kitchen = checkNotNull(tx.get(kitchenRef).toObject(Kitchen::class.java))
+            val updated = kitchen.removeMember(uid, target)
+            val inventories = inventoryRefs.map { tx.get(it) }
+            val shoppingSnapshot = tx.get(shoppingRef)
+            // All reads precede writes. Membership and belongings change together.
+            inventories.filter { it.exists() }.forEach { snapshot ->
+                val inventory = checkNotNull(snapshot.toObject(Inventory::class.java))
+                check(inventory.kitchen_id == kitchenId)
+                val items = KitchenData(inventory.ingredients, emptyList())
+                    .removeMemberItems(target, deleteIngredients).ingredients
+                if (items != inventory.ingredients) tx.update(snapshot.reference, "ingredients", items)
+            }
+            if (shoppingSnapshot.exists()) {
+                val shopping = checkNotNull(shoppingSnapshot.toObject(Shopping::class.java))
+                check(shopping.kitchen_id == kitchenId)
+                val items = KitchenData(emptyList(), shopping.items).removeMemberItems(target, deleteIngredients).shopping
+                if (items != shopping.items) tx.update(shoppingRef, "items", items)
+            }
+            tx.update(kitchenRef, "members", updated.members)
             Unit
         }.await()
     }

@@ -349,7 +349,10 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
 }
 
 class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members) {
+    private var kitchenId = ""
+
     override fun configure() {
+        kitchenId = vm.state.value.selected
         back()
         title(R.string.members, R.string.members_help)
 
@@ -369,12 +372,25 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             )
             Snackbar.make(b.root, R.string.copied, Snackbar.LENGTH_SHORT).show()
         }
+
+        action(R.string.leave_kitchen) {
+            if (vm.canDeleteKitchen(kitchenId)) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.leave_kitchen)
+                    .setMessage(R.string.owner_leave_help)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } else confirmRemoval(vm.currentMemberId, vm.state.value.displayName)
+        }
+        observe { vm.changingMembers.collect { render(vm.state.value) } }
     }
 
     override fun render(state: DemoState) {
         b.toolbar.title = state.kitchen.name
         b.subtitle.text = getString(R.string.member_summary, state.kitchen.memberCount)
         b.featureBody.text = state.kitchen.code
+        val busy = kitchenId in vm.changingMembers.value
+        b.primary.isEnabled = !busy
 
         rows.submitList(vm.members.map {
             UiRow(
@@ -382,9 +398,52 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
                 if (it.id == vm.currentMemberId) state.displayName else it.name,
                 it.role,
                 kind = RowKind.MEMBER,
-                icon = R.drawable.ic_account
+                icon = R.drawable.ic_account,
+                hasMenu = vm.canDeleteKitchen(kitchenId) && it.id != vm.currentMemberId && it.role == "Member",
+                menuEnabled = !busy
             )
         })
+    }
+
+    private fun memberResult(success: Boolean) {
+        if (view == null) return
+        Snackbar.make(b.root, if (success) R.string.member_updated else R.string.member_change_failed,
+            Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun confirmRemoval(uid: String, name: String) {
+        var deleteIngredients = false
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(if (uid == vm.currentMemberId) R.string.leave_kitchen_confirm else R.string.kick_member_confirm, name))
+            .setSingleChoiceItems(arrayOf(getString(R.string.keep_member_items), getString(R.string.delete_member_items)), 0) { _, which ->
+                deleteIngredients = which == 1
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.confirm) { _, _ ->
+                vm.removeMember(kitchenId, uid, deleteIngredients, ::memberResult)
+            }
+            .show()
+    }
+
+    override fun onMenu(row: UiRow, anchor: View) {
+        if (!vm.canDeleteKitchen(kitchenId) || kitchenId in vm.changingMembers.value) return
+        val member = vm.members.find { it.id == row.id && it.role == "Member" } ?: return
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(0, 1, 0, R.string.kick_member)
+            menu.add(0, 2, 1, R.string.transfer_ownership)
+            setOnMenuItemClickListener {
+                if (it.itemId == 1) confirmRemoval(member.id, member.name)
+                else MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.transfer_ownership)
+                    .setMessage(getString(R.string.transfer_ownership_message, member.name))
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.confirm) { _, _ ->
+                        vm.transferOwnership(kitchenId, member.id, ::memberResult)
+                    }.show()
+                true
+            }
+            show()
+        }
     }
 }
 

@@ -27,6 +27,52 @@ class PantryViewModel(
     private val inventories: InventoryRepo = InventoryRepo(),
     private val shoppingRepo: ShoppingRepo = ShoppingRepo()
 ) : ViewModel() {
+    private val _changingMembers = MutableStateFlow<Set<String>>(emptySet())
+    val changingMembers = _changingMembers.asStateFlow()
+
+    fun removeMember(kitchenId: String, target: String, deleteIngredients: Boolean, done: (Boolean) -> Unit) =
+        changeMembers(kitchenId, target == currentMemberId, done) { uid, demo ->
+            if (demo) repository.removeMember(kitchenId, target, deleteIngredients)
+            else remote.removeMember(uid, kitchenId, target, deleteIngredients)
+        }
+
+    fun transferOwnership(kitchenId: String, target: String, done: (Boolean) -> Unit) =
+        changeMembers(kitchenId, false, done) { uid, demo ->
+            if (demo) repository.transferOwnership(kitchenId, target)
+            else remote.transferOwnership(uid, kitchenId, target)
+        }
+
+    private fun changeMembers(
+        kitchenId: String, leaving: Boolean, done: (Boolean) -> Unit,
+        change: suspend (String, Boolean) -> Unit
+    ) {
+        if (kitchenId.isBlank() || kitchenId in _changingMembers.value ||
+            kitchenId in _deletingKitchens.value) return done(false)
+        val started = session
+        val uid = currentMemberId
+        val demo = state.value.demo
+        _changingMembers.value += kitchenId
+        viewModelScope.launch {
+            val success = try {
+                change(uid, demo)
+                if (started == session && leaving) {
+                    val previous = state.value.selected
+                    repository.replaceKitchens(state.value.kitchens.filterNot { it.id == kitchenId })
+                    if (previous != state.value.selected) resetKitchenView()
+                    if (observedKitchen != state.value.selected) loadKitchenData()
+                }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            } finally {
+                if (started == session) _changingMembers.value -= kitchenId
+            }
+            if (started == session) done(success)
+        }
+    }
+
     private val _deletingKitchens = MutableStateFlow<Set<String>>(emptySet())
     val deletingKitchens = _deletingKitchens.asStateFlow()
     fun canDeleteKitchen(id: String) =
@@ -99,6 +145,7 @@ class PantryViewModel(
 
     private fun clearSession() {
         session++
+        _changingMembers.value = emptySet()
         _deletingKitchens.value = emptySet()
         refreshJob?.cancel()
         inventoryJob?.cancel()
@@ -212,7 +259,7 @@ class PantryViewModel(
     }
 
     fun deleteKitchen(id: String, done: (Boolean) -> Unit) {
-        if (!canDeleteKitchen(id) || id in _deletingKitchens.value) return done(false)
+        if (!canDeleteKitchen(id) || id in _deletingKitchens.value || id in _changingMembers.value) return done(false)
         val started = session
         val uid = accountId
         val demo = state.value.demo

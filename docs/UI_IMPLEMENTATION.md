@@ -97,14 +97,13 @@ Các mô hình mẫu được tách riêng gồm `Kitchen`, `Member`, `Ingredien
 
 ## Kiểm tra và kiểm thử
 
-Các lệnh build/kiểm thử sử dụng JDK đi kèm Android Studio đã cài, thông qua `JAVA_HOME`:
+Lệnh build sử dụng JDK đi kèm Android Studio đã cài, thông qua `JAVA_HOME`:
 
 ```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest --console=plain
-.\gradlew.bat connectedDebugAndroidTest --console=plain
+.\gradlew.bat assembleDebug --console=plain
 ```
 
-Năm bài kiểm thử JVM mới cho repository kiểm tra việc tách dữ liệu giữa các bếp, nguyên liệu hết hạn/không đủ số lượng, tránh thêm trùng từ công thức, cập nhật trạng thái mua sắm dùng chung và kiểm tra tạo/tham gia bếp. `UiFlowTest` kiểm tra việc khởi tạo giao diện và phạm vi hiển thị thanh điều hướng dưới, kiểm tra dữ liệu/chọn ngày/lưu nguyên liệu, thêm từ công thức sang mua sắm, bottom sheet/lưu mục mua sắm, điều hướng/quay lại/chuyển bếp qua các nút trên giao diện. Ảnh chụp được lưu trong thư mục `ui-screenshots` thuộc vùng external-files của ứng dụng trên thiết bị kiểm thử.
+Mã kiểm thử tự động và dependency dành cho test đã được xóa theo yêu cầu. Kết quả kiểm tra bên dưới được giữ lại làm lịch sử của bản UI trước khi tích hợp auth.
 
 Kết quả kiểm tra cuối cùng và danh sách file thay đổi được trình bày bên dưới.
 
@@ -138,7 +137,6 @@ Thay đổi có sẵn trong `.idea/gradle.xml` không thuộc lần triển khai
 
 ### Các file mã nguồn, tài nguyên, kiểm thử và tài liệu đã tạo
 
-- `app/src/androidTest/java/com/pantrymate/UiFlowTest.kt`
 - `app/src/main/java/com/pantrymate/data/demo/DemoRepository.kt`
 - `app/src/main/java/com/pantrymate/ui/AuthFragments.kt`
 - `app/src/main/java/com/pantrymate/ui/BottomSheets.kt`

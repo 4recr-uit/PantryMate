@@ -47,17 +47,23 @@ open class InventoryRepo {
     }
 
     open suspend fun addIngredient(inventory: Inventory, item: Ingredient, original: Ingredient?) =
-        update(inventory) { it.save(item, original) }
+        update(inventory, item.assigned) { it.save(item, original) }
 
     open suspend fun deleteIngredient(inventory: Inventory, original: Ingredient) =
         update(inventory) { it.remove(original) }
 
-    private suspend fun update(target: Inventory, change: (Inventory) -> Inventory) {
+    private suspend fun update(target: Inventory, assignedTo: String? = null, change: (Inventory) -> Inventory) {
         val ref = inventories.document(target.id)
         db.runTransaction { tx ->
             val current = checkNotNull(tx.get(ref).toObject(Inventory::class.java))
             check(current.kitchen_id == target.kitchen_id)
-            tx.update(ref, "ingredients", change(current).ingredients)
+            val updated = change(current)
+            if (assignedTo != null) {
+                val kitchen = checkNotNull(tx.get(db.collection("kitchens").document(target.kitchen_id))
+                    .toObject(com.pantrymate.data.model.Kitchen::class.java))
+                check(assignedTo in kitchen.members) { "This member left the kitchen" }
+            }
+            tx.update(ref, "ingredients", updated.ingredients)
             Unit
         }.await()
     }
