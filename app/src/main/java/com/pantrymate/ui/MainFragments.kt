@@ -20,6 +20,9 @@ import com.pantrymate.R
 import com.pantrymate.data.demo.*
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.RecipeIngredient
+import com.pantrymate.data.model.expiryAlerts
+import com.pantrymate.notifications.ExpiryNotifications
+import com.pantrymate.MainActivity
 import com.pantrymate.databinding.ContentScreenBinding
 import com.pantrymate.databinding.FragmentInventoryBinding
 import com.pantrymate.databinding.FragmentShoppingBinding
@@ -76,16 +79,16 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 render(it)
             }
         }
-        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment) {
+        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment || this is NotificationFragment) {
             val loadingState = when (this) {
                 is ShoppingFragment -> vm.shoppingState
-                is InventoryFragment -> vm.inventoryState
+                is InventoryFragment, is NotificationFragment -> vm.inventoryState
                 else -> vm.loadState
             }
             b.retry.setOnClickListener {
                 when (this) {
                     is ShoppingFragment -> vm.loadShopping()
-                    is InventoryFragment -> vm.loadInventory()
+                    is InventoryFragment, is NotificationFragment -> vm.loadInventory()
                     else -> vm.refresh()
                 }
             }
@@ -321,11 +324,10 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
         b.heading.text = getString(R.string.greeting, state.displayName)
         b.statOne.text = getString(R.string.total_count, state.current.ingredients.size)
         b.statTwo.text = getString(R.string.soon_count,
-                state.current.ingredients.count { it.days in 0..3 })
+                state.current.ingredients.expiryAlerts(vm.currentMemberId).count { it.days >= 0 })
 
-        val urgent = state.current.ingredients.filter {
-            it.days in 0..3
-        }.sortedBy { it.expiry }.take(3)
+        val urgent = state.current.ingredients.expiryAlerts(vm.currentMemberId)
+            .filter { it.days >= 0 }.take(3)
 
         rows.submitList(urgent.map { ingredientRow(it, RowKind.EXPIRING) })
 
@@ -768,10 +770,19 @@ class NotificationFragment : ScreenFragment(R.layout.fragment_notification) {
     override fun configure() {
         back()
         title(R.string.notifications, R.string.alert_sections)
+        secondary(R.string.enable_expiry_reminders) {
+            (requireActivity() as MainActivity).enableExpiryReminders()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (vm.inventoryState.value == DataLoadState.Ready) render(vm.state.value)
     }
 
     override fun render(state: DemoState) {
-        val alerts = state.current.ingredients.filter { it.days <= 3 }.sortedBy { it.days }
+        b.secondary.isVisible = !state.demo && !ExpiryNotifications.canNotify(requireContext())
+        val alerts = state.current.ingredients.expiryAlerts(vm.currentMemberId)
         val list = mutableListOf<UiRow>()
         val expired = alerts.filter { it.days < 0 }
         val soon = alerts.filter { it.days >= 0 }

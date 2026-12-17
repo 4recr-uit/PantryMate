@@ -1,15 +1,23 @@
 package com.pantrymate
 
 import android.os.Bundle
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -20,9 +28,64 @@ import com.pantrymate.databinding.ActivityMainBinding
 import com.pantrymate.viewmodel.AuthState
 import com.pantrymate.viewmodel.AuthViewModel
 import com.pantrymate.viewmodel.PantryViewModel
+import com.pantrymate.viewmodel.DataLoadState
+import com.pantrymate.data.model.Ingredient
+import com.pantrymate.notifications.ExpiryNotifications
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+    private var lastReminderStock: Pair<String, List<Ingredient>>? = null
+    private var lastReminderKitchens: Pair<String, Set<String>>? = null
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) ExpiryNotifications.checkSoon(this)
+    }
+
+    fun enableExpiryReminders() {
+        if (ExpiryNotifications.canNotify(this)) {
+            ExpiryNotifications.checkSoon(this)
+        } else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            (!ExpiryNotifications.permissionAsked(this) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            ExpiryNotifications.markPermissionAsked(this)
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openExpiryNotification()
+    }
+
+    private fun openExpiryNotification() {
+        val kitchenId = intent.getStringExtra(ExpiryNotifications.EXTRA_KITCHEN) ?: return
+        val uid = intent.getStringExtra(ExpiryNotifications.EXTRA_UID) ?: return
+        val auth = authViewModel.uiState.value
+        if (auth.isLoading || auth.authState !is AuthState.Authenticated || pantry.state.value.demo ||
+            pantry.loadState.value != DataLoadState.Ready || supportFragmentManager.isStateSaved) return
+        val nav = (supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
+        if (nav.currentDestination?.id in setOf(R.id.splashFragment, R.id.loginFragment, R.id.signupFragment)) return
+        intent.removeExtra(ExpiryNotifications.EXTRA_KITCHEN)
+        intent.removeExtra(ExpiryNotifications.EXTRA_UID)
+        if (auth.profile?.uid != uid) {
+            Toast.makeText(this, R.string.expiry_wrong_account, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (pantry.state.value.kitchens.none { it.id == kitchenId }) {
+            Toast.makeText(this, R.string.expiry_kitchen_unavailable, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (pantry.state.value.selected != kitchenId) pantry.selectKitchen(kitchenId)
+        nav.navigate(R.id.homeFragment, null, androidx.navigation.navOptions {
+            popUpTo(R.id.nav_graph) { inclusive = true }
+            launchSingleTop = true
+        })
+        nav.navigate(R.id.notificationFragment)
+    }
+
     private lateinit var binding: ActivityMainBinding
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -60,6 +123,8 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         connectivity.registerDefaultNetworkCallback(networkCallback)
         checkConnection()
+        if (firebaseAvailable && authViewModel.uiState.value.authState is AuthState.Authenticated &&
+            !pantry.state.value.demo) ExpiryNotifications.checkSoon(this)
     }
 
     override fun onStop() {
@@ -99,13 +164,18 @@ class MainActivity : AppCompatActivity() {
                 R.id.recipeFragment,
                 R.id.shoppingFragment
             )
+            if (intent.hasExtra(ExpiryNotifications.EXTRA_KITCHEN)) binding.root.post {
+                if (!isDestroyed && !isFinishing) openExpiryNotification()
+            }
         }
 
         // A kitchen deleted by its owner must also close on the other members' devices.
         var previousKitchen = pantry.state.value.selected
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                pantry.state.collect { state ->
+                combine(pantry.state, pantry.loadState, pantry.inventoryState) { state, load, inventory ->
+                    Triple(state, load, inventory)
+                }.collect { (state, load, inventory) ->
                     val removed = previousKitchen.isNotBlank()
                         && state.kitchens.none { it.id == previousKitchen }
                     previousKitchen = state.selected
@@ -121,6 +191,26 @@ class MainActivity : AppCompatActivity() {
                             launchSingleTop = true
                         })
                     }
+                    if (firebaseAvailable && !state.demo) {
+                        val auth = authViewModel.uiState.value
+                        val uid = auth.profile?.uid
+                        if (!auth.isLoading && auth.authState is AuthState.Authenticated && uid != null && load == DataLoadState.Ready) {
+                            val kitchens = uid to state.kitchens.map { it.id }.toSet()
+                            ExpiryNotifications.retainKitchens(this@MainActivity, uid, kitchens.second)
+                            if (lastReminderKitchens != kitchens) {
+                                lastReminderKitchens = kitchens
+                                ExpiryNotifications.checkSoon(this@MainActivity)
+                            }
+                            if (inventory == DataLoadState.Ready && state.selected.isNotBlank()) {
+                                val stock = "$uid:${state.selected}" to state.current.ingredients
+                                if (lastReminderStock != stock) {
+                                    lastReminderStock = stock
+                                    ExpiryNotifications.checkSoon(this@MainActivity)
+                                }
+                            }
+                            openExpiryNotification()
+                        }
+                    }
                 }
             }
         }
@@ -131,9 +221,18 @@ class MainActivity : AppCompatActivity() {
                     when (state.authState) {
                         AuthState.Initializing -> Unit
                         is AuthState.Authenticated -> state.profile?.let {
+                            ExpiryNotifications.start(this@MainActivity, it.uid)
                             pantry.authenticated(it.displayName, it.email, it.uid)
+                            if (Build.VERSION.SDK_INT >= 33 && !ExpiryNotifications.permissionAsked(this@MainActivity) &&
+                                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                enableExpiryReminders()
+                            }
+                            openExpiryNotification()
                         }
                         AuthState.Unauthenticated -> {
+                            ExpiryNotifications.stop(this@MainActivity)
+                            lastReminderStock = null
+                            lastReminderKitchens = null
                             when (nav.currentDestination?.id) {
                                 R.id.splashFragment, R.id.loginFragment, R.id.signupFragment -> return@collect
                             }

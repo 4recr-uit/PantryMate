@@ -198,4 +198,11 @@ Expiring soon</string>
     <string name="resend_verification">Resend verification email</string>
     <string name="verification_sent">Verification email sent. Check your inbox and spam folder.</string>
     <string name="use_another_account">Use another account</string>
+    <string name="expiry_channel">Ingredient expiry reminders</string>
+    <string name="expiry_channel_description">Daily reminders for shared ingredients and your personal ingredients that expire within 3 days or have expired.</string>
+    <string name="expiry_notification_title">%1$s · expiry reminder</string>
+    <string name="expiry_notification_summary">%1$d expired · %2$d expiring soon</string>
+    <string name="enable_expiry_reminders">Enable expiry reminders</string>
+    <string name="expiry_wrong_account">This reminder belongs to another account. Sign in with that account to view its kitchen.</string>
+    <string name="expiry_kitchen_unavailable">This kitchen was deleted or you are no longer a member.</string>
 </resources>

@@ -13,3 +13,7 @@ data class Ingredient(
     @get:com.google.firebase.firestore.Exclude
     val days: Int get() = ((expiry - today()) / DAY).toInt()
 }
+
+fun List<Ingredient>.expiryAlerts(memberId: String): List<Ingredient> = filter {
+    (it.assigned == null || it.assigned == memberId) && it.quantity > 0 && it.expiry > 0 && it.days <= 3
+}.sortedBy { it.expiry }
