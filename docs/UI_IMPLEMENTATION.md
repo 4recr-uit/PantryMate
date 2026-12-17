@@ -41,7 +41,7 @@ Bốn bottom sheet gồm `CreateKitchenBottomSheet`, `JoinKitchenBottomSheet`, `
 - Phông sans/Roboto hệ thống; tiêu đề màn hình 24sp, tiêu đề mục 18sp, nội dung 16sp, chú thích 12sp.
 - Khoảng cách dùng chung 4/8/12/16/24/32dp; bán kính bo góc thẻ 16dp, nút/ô nhập 12dp; vùng chạm tối thiểu 48dp.
 - `content_screen.xml` dùng chung thanh công cụ, tiêu đề, các vùng tính năng/thống kê/tiến độ tùy chọn, bộ lọc, phần hiển thị trạng thái, danh sách và nút thao tác. Mỗi Fragment cấu hình những vùng cần dùng; kho nguyên liệu và mua sắm có nút nổi để thêm mới.
-- `item_content.xml` định nghĩa bố cục hàng thống nhất. Tám layout phần tử danh sách dùng lại bố cục này. `PantryListAdapter` sử dụng các lớp binding được sinh tương ứng và DiffUtil; sự kiện được chuyển qua callback, không phụ thuộc vào repository hay Fragment.
+- `PantryListAdapter` dùng `item_content.xml` và `ItemContentBinding` cho mọi dòng danh sách. Adapter dùng `RowKind` để điều chỉnh cách hiển thị, DiffUtil để cập nhật danh sách và callback để chuyển tiếp sự kiện.
 - Chuỗi văn bản, thông báo số nhiều về hạn sử dụng/số lượng, mảng đơn vị/nơi bảo quản, style, kích thước, vector cục bộ và nền biểu tượng được tách thành tài nguyên dùng chung. Layout login_layout.xml và các Fragment thử nghiệm cũ được thay bằng giao diện mới trong com.pantrymate.ui.
 - Insets xử lý thanh hệ thống, vùng khuyết màn hình và bàn phím. Biểu mẫu và bottom sheet có thể cuộn để thao tác khi bàn phím mở. Binding của Fragment và bottom sheet được giải phóng trong `onDestroyView`; adapter được gỡ khỏi danh sách khi hủy view.
 
@@ -184,14 +184,6 @@ Thay đổi có sẵn trong `.idea/gradle.xml` không thuộc lần triển khai
 - `app/src/main/res/layout/fragment_signup.xml`
 - `app/src/main/res/layout/fragment_splash.xml`
 - `app/src/main/res/layout/item_content.xml`
-- `app/src/main/res/layout/item_expiring_ingredient.xml`
-- `app/src/main/res/layout/item_ingredient.xml`
-- `app/src/main/res/layout/item_kitchen.xml`
-- `app/src/main/res/layout/item_member.xml`
-- `app/src/main/res/layout/item_notification.xml`
-- `app/src/main/res/layout/item_recipe.xml`
-- `app/src/main/res/layout/item_recipe_ingredient.xml`
-- `app/src/main/res/layout/item_shopping.xml`
 - `app/src/main/res/menu/bottom_navigation.xml`
 - `app/src/main/res/menu/screen_actions.xml`
 - `app/src/main/res/navigation/nav_graph.xml`

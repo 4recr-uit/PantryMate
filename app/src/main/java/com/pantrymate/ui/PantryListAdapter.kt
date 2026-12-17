@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.pantrymate.R
-import com.pantrymate.databinding.*
+import com.pantrymate.databinding.ItemContentBinding
 
 enum class RowKind { KITCHEN, MEMBER, INGREDIENT, EXPIRING, RECIPE, RECIPE_INGREDIENT, SHOPPING, NOTIFICATION, HEADER }
 data class UiRow(
@@ -39,35 +39,11 @@ class PantryListAdapter(
 
     override fun areContentsTheSame(oldItem: UiRow, newItem: UiRow) = oldItem == newItem
 }) {
-    class Holder(val outer: View, val binding: ItemContentBinding) : RecyclerView.ViewHolder(outer)
+    class Holder(val binding: ItemContentBinding) : RecyclerView.ViewHolder(binding.root)
 
-    override fun getItemViewType(position: Int) = getItem(position).kind.ordinal
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val i = LayoutInflater.from(parent.context)
-        return when (RowKind.entries[viewType]) {
-            RowKind.KITCHEN -> ItemKitchenBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.MEMBER -> ItemMemberBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.INGREDIENT -> ItemIngredientBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.EXPIRING -> ItemExpiringIngredientBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.RECIPE -> ItemRecipeBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.RECIPE_INGREDIENT -> ItemRecipeIngredientBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.SHOPPING -> ItemShoppingBinding.inflate(i, parent, false)
-                .let { Holder(it.root, it.content) }
-
-            RowKind.NOTIFICATION, RowKind.HEADER -> ItemNotificationBinding.inflate(i, parent, false).let { Holder(it.root, it.content) }
-        }
+        val inflater = LayoutInflater.from(parent.context)
+        return Holder(ItemContentBinding.inflate(inflater, parent, false))
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -117,8 +93,11 @@ class PantryListAdapter(
 
         b.more.isVisible = row.kind == RowKind.SHOPPING || row.hasMenu
         b.more.isEnabled = row.menuEnabled
+        val isKitchen = row.kind == RowKind.KITCHEN
+        b.more.setImageResource(if (isKitchen) R.drawable.ic_delete else R.drawable.ic_more)
         b.more.setOnClickListener { menu(row, it) }
-        b.more.contentDescription = context.getString(R.string.more) + ": " + row.title
+        b.more.contentDescription =
+            context.getString(if (isKitchen) R.string.delete_kitchen else R.string.more) + ": " + row.title
 
         b.root.setOnClickListener { click(row) }
         b.root.isClickable =
