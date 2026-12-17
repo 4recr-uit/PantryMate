@@ -50,6 +50,7 @@ class PantryViewModel(
     val members get() = state.value.kitchen.members.values.toList()
     var inventoryQuery = ""
     var inventoryFilter = "All"
+    var inventoryOwnerFilter = "All"
     var shoppingFilter = "All"
     private val _recipes = MutableStateFlow<RecipeState>(RecipeState.Initial)
     val recipes = _recipes.asStateFlow()
@@ -190,6 +191,7 @@ class PantryViewModel(
         _recipes.value = RecipeState.Initial
         inventoryQuery = ""
         inventoryFilter = "All"
+        inventoryOwnerFilter = "All"
         shoppingFilter = "All"
     }
 
@@ -265,6 +267,12 @@ class PantryViewModel(
     fun inventory(): List<Ingredient> = state.value.current.ingredients
         .filter {
             (inventoryFilter == "All" || it.location == inventoryFilter) &&
+                when (inventoryOwnerFilter) {
+                    "Shared" -> it.assigned == null
+                    "Mine" -> it.assigned == currentMemberId
+                    "Others" -> it.assigned != null && it.assigned != currentMemberId
+                    else -> true
+                } &&
                 it.name.contains(inventoryQuery, ignoreCase = true)
         }
         .sortedBy { it.expiry }
@@ -379,7 +387,10 @@ class PantryViewModel(
         }
     }
     fun recipe(id: String?) = DemoRepository.recipes.find { it.id == id }
-    fun missing(recipe: Recipe) = repository.missing(recipe,state.value.current.ingredients)
+    fun recipeIngredients() = state.value.current.ingredients.filter {
+        it.assigned == null || it.assigned == currentMemberId
+    }
+    fun missing(recipe: Recipe) = repository.missing(recipe, recipeIngredients())
     fun addMissing(recipe: Recipe, done: (Boolean) -> Unit) {
         if (inventoryState.value != DataLoadState.Ready) return done(false)
         val ingredients = missing(recipe)
@@ -391,7 +402,7 @@ class PantryViewModel(
             _recipes.value = RecipeState.Loading
             try {
                 yield()
-                _recipes.value = if (state.value.current.ingredients.any { it.days >= 0 }) {
+                _recipes.value = if (recipeIngredients().any { it.days >= 0 }) {
                     RecipeState.Success(DemoRepository.recipes)
                 } else RecipeState.Empty
             } catch (e: CancellationException) {

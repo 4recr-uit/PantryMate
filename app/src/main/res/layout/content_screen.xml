@@ -154,6 +154,22 @@
                 app:singleLine="true" />
         </HorizontalScrollView>
 
+        <HorizontalScrollView
+            android:id="@+id/ownerFilterScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/ownerFilters"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleSelection="true"
+                app:selectionRequired="true"
+                app:singleLine="true" />
+        </HorizontalScrollView>
+
         <TextView
             android:id="@+id/section"
             android:layout_width="match_parent"

@@ -173,4 +173,6 @@ Expiring soon</string>
     <string name="personal_ingredient">For %1$s</string>
     <string name="former_member">Former member</string>
     <string name="ingredient_owner_unavailable">This member is no longer in the kitchen. Choose another member or Shared.</string>
+    <string name="all_owners">Everyone</string>
+    <string name="other_members_items">Others</string>
 </resources>

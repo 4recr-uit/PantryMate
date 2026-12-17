@@ -13,6 +13,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.pantrymate.R
@@ -163,9 +164,10 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
     protected fun filters(
         labels: List<Pair<String, Int>>,
         selected: String,
+        group: ChipGroup = b.filters,
         changed: (String) -> Unit
     ) {
-        b.filters.isVisible = true
+        group.isVisible = true
         labels.forEach { (key, label) ->
             val chip = Chip(requireContext()).apply {
                 id = View.generateViewId()
@@ -175,7 +177,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 key == selected
                 minHeight = resources.getDimensionPixelSize(R.dimen.touch)
             }
-            b.filters.addView(chip)
+            group.addView(chip)
             chip.setOnCheckedChangeListener { _, checked -> if (checked) changed(key) }
         }
     }
@@ -410,6 +412,19 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
             render(vm.state.value)
         }
 
+        b.ownerFilterScroll.isVisible = true
+        filters(
+            listOf(
+                "All" to R.string.all_owners,
+                "Shared" to R.string.shared_ingredient,
+                "Mine" to R.string.my_items,
+                "Others" to R.string.other_members_items
+            ), vm.inventoryOwnerFilter, b.ownerFilters
+        ) {
+            vm.inventoryOwnerFilter = it
+            render(vm.state.value)
+        }
+
         action(R.string.add_ingredient) {
             go(R.id.ingredientFormFragment)
         }
@@ -450,7 +465,7 @@ class RecipeFragment : ScreenFragment(R.layout.fragment_recipe) {
     override fun render(state: DemoState) {
         b.featureBody.text = getString(
             R.string.available_summary,
-            state.current.ingredients.count { it.days >= 0 })
+            vm.recipeIngredients().count { it.days >= 0 })
         renderRecipes(vm.recipes.value)
     }
 
