@@ -1,5 +1,6 @@
 package com.pantrymate.data.repo
 
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.FirebaseFirestore
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.Inventory
@@ -15,7 +16,7 @@ open class InventoryRepo {
     open fun observe(kitchenId: String): Flow<Inventory> = callbackFlow {
         require(kitchenId.isNotBlank())
 
-        val matches = inventories.whereEqualTo("kitchen_id", kitchenId).limit(2).get().await()
+        val matches = inventories.whereEqualTo("kitchen_id", kitchenId).limit(2).get(Source.SERVER).await()
         check(matches.size() <= 1) { "Multiple inventories for the same kitchen" }
 
         val ref = matches.documents.firstOrNull()?.reference ?: inventories.document(kitchenId)

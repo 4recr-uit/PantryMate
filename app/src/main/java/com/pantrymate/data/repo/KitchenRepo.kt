@@ -1,5 +1,6 @@
 package com.pantrymate.data.repo
 
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldPath
 import com.pantrymate.data.model.*
@@ -38,7 +39,7 @@ open class KitchenRepo {
 
     open suspend fun listKitchens(uid: String): List<Kitchen> =
         kitchens.whereEqualTo(FieldPath.of("members", uid, "id"), uid)
-            .get().await().toObjects(Kitchen::class.java)
+            .get(Source.SERVER).await().toObjects(Kitchen::class.java)
 
     open suspend fun createKitchen(uid: String, name: String): Kitchen {
         require(name.isNotBlank())
@@ -54,7 +55,7 @@ open class KitchenRepo {
         val kitchenRef = kitchens.document(kitchenId)
         val inventoryRefs = (
             db.collection("inventories").whereEqualTo("kitchen_id", kitchenId)
-                .get().await().documents.map { it.reference }
+                .get(Source.SERVER).await().documents.map { it.reference }
                 + db.collection("inventories").document(kitchenId)
             ).distinctBy { it.path }
         check(inventoryRefs.size <= 450) { "Too many inventory documents" }

@@ -1,6 +1,9 @@
 package com.pantrymate
 
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +23,50 @@ import com.pantrymate.viewmodel.PantryViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = checkConnectionOnMain()
+        override fun onLost(network: Network) = checkConnectionOnMain()
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = checkConnectionOnMain()
+    }
+
+    private fun checkConnectionOnMain() = runOnUiThread {
+        if (!isFinishing && !isDestroyed) checkConnection()
+    }
+
+    private fun checkConnection(retry: Boolean = false) {
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+        val online = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        val wasOffline = binding.networkRequired.isVisible
+        binding.networkRequired.isVisible = !online
+        binding.appContent.isVisible = online
+        if (!online && !wasOffline) {
+            val host = supportFragmentManager.findFragmentById(R.id.navHost) as? NavHostFragment
+            host?.childFragmentManager?.fragments
+                ?.filterIsInstance<androidx.fragment.app.DialogFragment>()
+                ?.forEach { it.dismissAllowingStateLoss() }
+        }
+        if (online && (wasOffline || retry)) {
+            if (firebaseAvailable) authViewModel.retrySession()
+            pantry.refresh()
+            pantry.loadInventory()
+            pantry.loadShopping()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        connectivity.registerDefaultNetworkCallback(networkCallback)
+        checkConnection()
+    }
+
+    override fun onStop() {
+        connectivity.unregisterNetworkCallback(networkCallback)
+        super.onStop()
+    }
+
     val authViewModel: AuthViewModel by viewModels()
     private val pantry: PantryViewModel by viewModels()
     val firebaseAvailable get() = FirebaseApp.getApps(this).isNotEmpty()
@@ -27,8 +74,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val binding = ActivityMainBinding.inflate(layoutInflater)
+        binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.networkRetry.setOnClickListener { checkConnection(retry = true) }
+        checkConnection()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val bars =

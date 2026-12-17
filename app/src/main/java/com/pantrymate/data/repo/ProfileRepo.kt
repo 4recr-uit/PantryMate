@@ -1,5 +1,6 @@
 package com.pantrymate.data.repo
 
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.FirebaseFirestore
 import com.pantrymate.data.model.UserData
 import kotlinx.coroutines.tasks.await
@@ -14,7 +15,7 @@ class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     }
 
     override suspend fun getProfile(uid: String): UserData? {
-        return usersCollection.document(uid).get()
+        return usersCollection.document(uid).get(Source.SERVER)
             .await().toObject(UserData::class.java)
     }
 

@@ -157,4 +157,6 @@ Expiring soon</string>
     <string name="add_to_pantry">Add to pantry</string>
     <string name="added_to_pantry">Added to pantry</string>
     <string name="transfer_failed">Could not add to pantry. Check your connection, or reopen the form if this item changed or was deleted.</string>
+    <string name="internet_required">Internet connection required</string>
+    <string name="internet_required_message">Connect to Wi-Fi or mobile data to continue, then tap Retry.</string>
 </resources>

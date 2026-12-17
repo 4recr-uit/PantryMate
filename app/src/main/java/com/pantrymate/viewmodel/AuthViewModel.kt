@@ -9,6 +9,8 @@ import com.pantrymate.data.repo.AuthDataSource
 import com.pantrymate.data.repo.ProfileDataSource
 import com.pantrymate.data.repo.AuthRepo
 import com.pantrymate.data.repo.ProfileRepo
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,12 +30,18 @@ class AuthViewModel(
     val events = _events.receiveAsFlow()
     val uiState = _uiState.asStateFlow()
 
+    private var authJob: Job? = null
+    fun retrySession() {
+        if (!_uiState.value.isLoading) observeAuth()
+    }
+
     init {
         observeAuth()
     }
 
     private fun observeAuth() {
-        viewModelScope.launch {
+        authJob?.cancel()
+        authJob = viewModelScope.launch {
             authRepo.observeAuthState().collectLatest { uid ->
                 if (_uiState.value.operation != AuthOperation.Idle) return@collectLatest
                 if (uid == null) {
@@ -49,6 +57,10 @@ class AuthViewModel(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        if (e is FirebaseFirestoreException && e.code in setOf(
+                                FirebaseFirestoreException.Code.UNAVAILABLE,
+                                FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+                            )) return@collectLatest
                         authRepo.logout()
                         _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null) }
                         _events.send(AuthEvent.Error("Không thể tải hồ sơ. Vui lòng đăng nhập lại."))
