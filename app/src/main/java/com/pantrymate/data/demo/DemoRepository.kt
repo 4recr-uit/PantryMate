@@ -75,6 +75,9 @@ class DemoRepository {
             s.copy(data = s.data + (s.selected to transform(s.current)))
     }
 
+    fun addPurchase(original: ShoppingItem, ingredient: Ingredient) =
+        update { it.addPurchase(original, ingredient) }
+
     fun replaceIngredients(items: List<Ingredient>) = update { it.copy(ingredients = items) }
 
     fun saveIngredient(item: Ingredient) =

@@ -278,6 +278,26 @@ class PantryViewModel(
         }
         .sortedBy { it.purchased }
 
+    fun addPurchase(kitchenId: String, original: ShoppingItem, ingredient: Ingredient, done: (Boolean) -> Unit) {
+        if (kitchenId != state.value.selected || inventoryState.value != DataLoadState.Ready
+            || shoppingState.value != DataLoadState.Ready) return done(false)
+        val started = session
+        val target = inventory
+        if (!state.value.demo && target?.kitchen_id != kitchenId) return done(false)
+        val demo = state.value.demo
+        viewModelScope.launch {
+            val success = try {
+                if (demo) repository.addPurchase(original, ingredient)
+                else shoppingRepo.addToPantry(checkNotNull(target), original, ingredient)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (started == session && kitchenId == state.value.selected) done(success)
+        }
+    }
     fun save(item: Ingredient, done: (Boolean) -> Unit) {
         if (state.value.demo) {
             repository.saveIngredient(item)

@@ -12,8 +12,8 @@ data class Shopping(
         }
         return edit(item.id) { current ->
             // A purchase on another device must survive edits to the form.
-            check(current.copy(purchased = original.purchased) == original)
-            item.copy(purchased = current.purchased)
+            check(current.copy(purchased = original.purchased, pantryIngredientId = original.pantryIngredientId) == original)
+            item.copy(purchased = current.purchased, pantryIngredientId = current.pantryIngredientId)
         }
     }
 

@@ -156,7 +156,8 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
                     requireNotNull(quantity),
                     b.unit.text.toString(),
                     assigned,
-                    item?.purchased ?: false
+                    item?.purchased ?: false,
+                    item?.pantryIngredientId
                 ),
                 item,
                 ::complete

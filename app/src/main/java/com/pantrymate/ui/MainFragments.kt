@@ -34,7 +34,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         reference = ContentScreenBinding.bind(view.findViewById(R.id.content))
-        rows = PantryListAdapter(::onRow, ::onMenu) { vm.togglePurchased(it.id, ::shoppingResult) }
+        rows = PantryListAdapter(::onRow, ::onMenu, ::onToggle)
 
         b.list.layoutManager = LinearLayoutManager(requireContext())
         b.list.adapter = rows
@@ -58,6 +58,13 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
             true
         }
 
+        if (this is InventoryFragment || this is ShoppingFragment) {
+            b.root.setPadding(
+                b.root.paddingLeft, b.root.paddingTop, b.root.paddingRight,
+                resources.getDimensionPixelSize(R.dimen.touch) +
+                    resources.getDimensionPixelSize(R.dimen.space_32)
+            )
+        }
         configure()
 
         observe {
@@ -118,6 +125,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 
     protected open fun configure() {}
     protected abstract fun render(state: DemoState)
+    protected open fun onToggle(row: UiRow) { vm.togglePurchased(row.id, ::shoppingResult) }
     protected open fun onRow(row: UiRow) {}
     protected open fun onMenu(row: UiRow, anchor: View) {}
     protected fun back() {
@@ -599,7 +607,8 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
                     number(item.quantity),
                     item.unit
                 ) + " · " + assignment,
-                getString(if (item.purchased) R.string.purchased else R.string.to_buy),
+                getString(if (item.purchased) R.string.purchased else R.string.to_buy) +
+                    if (item.pantryIngredientId != null) " · " + getString(R.string.added_to_pantry) else "",
                 RowKind.SHOPPING,
                 R.drawable.ic_shopping,
                 purchased = item.purchased
@@ -607,6 +616,24 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
         })
     }
 
+    private fun addToPantry(item: com.pantrymate.data.model.ShoppingItem) {
+        go(R.id.ingredientFormFragment, Bundle().apply {
+            putString("kitchenId", vm.state.value.selected)
+            putString("shoppingId", item.id)
+            putString("shoppingName", item.name)
+            putDouble("shoppingQuantity", item.quantity)
+            putString("shoppingUnit", item.unit)
+        })
+    }
+
+    override fun onToggle(row: UiRow) {
+        val item = vm.state.value.current.shopping.find { it.id == row.id } ?: return
+        if (item.purchased) vm.togglePurchased(row.id) { success ->
+            shoppingResult(success)
+            if (!success && view != null) rows.notifyDataSetChanged()
+        }
+        else addToPantry(item)
+    }
     override fun onRow(row: UiRow) {
         ShoppingItemBottomSheet().apply {
             arguments = Bundle().apply { putString("shoppingId", row.id) }
@@ -624,6 +651,7 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
             if (item.assigned == vm.currentMemberId) R.string.unclaim else R.string.claim
         )
 
+        if (item.pantryIngredientId == null) popup.menu.add(0, 5, 0, R.string.add_to_pantry)
         popup.menu.add(0, 2, 1,
             if (item.purchased) R.string.undo_purchased else R.string.mark_purchased
         )
@@ -633,7 +661,8 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
         popup.setOnMenuItemClickListener {
             when (it.itemId) {
                 1 -> vm.claim(row.id, ::shoppingResult)
-                2 -> vm.togglePurchased(row.id, ::shoppingResult)
+                2 -> onToggle(row)
+                5 -> addToPantry(item)
                 3 -> onRow(row)
                 4 -> MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.delete_title).setMessage(item.name)

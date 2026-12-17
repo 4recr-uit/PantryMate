@@ -1,7 +1,7 @@
 package com.pantrymate.data.repo
 
 import com.google.firebase.firestore.FirebaseFirestore
-import com.pantrymate.data.model.Shopping
+import com.pantrymate.data.model.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -36,6 +36,22 @@ open class ShoppingRepo {
         awaitClose { listener.remove() }
     }
 
+    open suspend fun addToPantry(target: Inventory, original: ShoppingItem, ingredient: Ingredient) {
+        val inventoryRef = db.collection("inventories").document(target.id)
+        val shoppingRef = shopping.document(target.kitchen_id)
+        db.runTransaction { tx ->
+            val inventory = checkNotNull(tx.get(inventoryRef).toObject(Inventory::class.java))
+            val list = checkNotNull(tx.get(shoppingRef).toObject(Shopping::class.java))
+            check(inventory.kitchen_id == target.kitchen_id && list.kitchen_id == target.kitchen_id)
+            val current = KitchenData(inventory.ingredients, list.items)
+            val updated = current.addPurchase(original, ingredient)
+            if (updated != current) {
+                tx.update(inventoryRef, "ingredients", updated.ingredients)
+                tx.update(shoppingRef, "items", updated.shopping)
+            }
+            Unit
+        }.await()
+    }
     open suspend fun update(kitchenId: String, change: (Shopping) -> Shopping) {
         val ref = shopping.document(kitchenId)
         db.runTransaction { tx ->

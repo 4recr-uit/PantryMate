@@ -154,4 +154,7 @@ Expiring soon</string>
     <string name="delete_kitchen_message">Delete “%1$s” and all its ingredients and shopping items for every member? This cannot be undone.</string>
     <string name="kitchen_deleted">Kitchen deleted</string>
     <string name="delete_kitchen_failed">Could not delete this kitchen. Check your connection and owner permissions.</string>
+    <string name="add_to_pantry">Add to pantry</string>
+    <string name="added_to_pantry">Added to pantry</string>
+    <string name="transfer_failed">Could not add to pantry. Check your connection, or reopen the form if this item changed or was deleted.</string>
 </resources>

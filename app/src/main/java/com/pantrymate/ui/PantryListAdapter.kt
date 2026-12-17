@@ -108,13 +108,12 @@ class PantryListAdapter(
         b.root.alpha = if (row.purchased) 0.65f else 1f
 
         b.checked.isVisible = row.kind == RowKind.SHOPPING
+        b.checked.isSaveEnabled = false
         b.checked.isChecked = row.purchased
+        b.checked.jumpDrawablesToCurrentState()
         b.checked.contentDescription =
             context.getString(if (row.purchased) R.string.undo_purchased else R.string.mark_purchased) + ": " + row.title
-        b.checked.setOnClickListener {
-            b.checked.isChecked = row.purchased
-            toggle(row)
-        }
+        b.checked.setOnClickListener { toggle(row) }
 
         b.more.isVisible = row.kind == RowKind.SHOPPING || row.hasMenu
         b.more.isEnabled = row.menuEnabled

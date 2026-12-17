@@ -125,6 +125,44 @@ class UiFlowTest {
             assertEquals(R.id.kitchenListFragment, nav.currentDestination?.id)
         }
     }
+    @Test fun purchaseTransferPrefillsFormAndCancelLeavesItemUnticked() {
+        navigate(R.id.shoppingFragment)
+        onView(withContentDescription("Mark purchased: Sourdough bread")).perform(click())
+        onView(withId(R.id.title)).check(matches(withText(R.string.add_to_pantry)))
+        onView(withId(R.id.name)).check(matches(withText("Sourdough bread")))
+        onView(withId(R.id.quantity)).check(matches(withText("1")))
+        scenario.recreate()
+        onView(withId(R.id.name)).check(matches(withText("Sourdough bread")))
+        androidx.test.espresso.Espresso.pressBack()
+        scenario.onActivity { activity ->
+            val state = ViewModelProvider(activity)[PantryViewModel::class.java].state.value
+            assertFalse(state.current.shopping.first { it.name == "Sourdough bread" }.purchased)
+            assertFalse(state.current.ingredients.any { it.name == "Sourdough bread" })
+        }
+    }
+
+    @Test fun transferPurchasedItemToPantryRequiresExpiryAndPreventsDuplicate() {
+        navigate(R.id.shoppingFragment)
+        onView(isAssignableFrom(androidx.core.widget.NestedScrollView::class.java)).perform(swipeUp(), swipeUp())
+        capture("shopping-before-transfer")
+        onView(withContentDescription("More actions: Parmesan")).perform(click())
+        capture("transfer-menu")
+        onView(withText(R.string.add_to_pantry)).perform(click())
+        onView(withId(R.id.name)).check(matches(withText("Parmesan")))
+        onView(withId(R.id.save)).perform(scrollTo(), click())
+        onView(withId(R.id.expiryLayout)).check(matches(hasDescendant(withText(R.string.date_required))))
+        onView(withId(R.id.expiry)).perform(scrollTo(), click())
+        onView(withId(com.google.android.material.R.id.confirm_button)).perform(click())
+        scenario.recreate()
+        onView(withId(R.id.save)).perform(scrollTo(), click())
+        scenario.onActivity { activity ->
+            val state = ViewModelProvider(activity)[PantryViewModel::class.java].state.value
+            assertEquals(1, state.current.ingredients.count { it.name == "Parmesan" })
+            assertFalse(state.current.shopping.any { it.name == "Parmesan" })
+        }
+        onView(withContentDescription("More actions: Parmesan"))
+            .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+    }
     @Test fun screensInflateAndBottomNavigationIsScoped() {
         val screens=listOf(R.id.loginFragment to "login",R.id.signupFragment to "signup",R.id.kitchenListFragment to "kitchens",R.id.homeFragment to "home",R.id.kitchenMembersFragment to "members",R.id.inventoryFragment to "pantry",R.id.ingredientFormFragment to "ingredient",R.id.recipeFragment to "recipes",R.id.recipeDetailFragment to "recipe-detail",R.id.shoppingFragment to "shopping",R.id.notificationFragment to "notifications")
         screens.forEach { (id,name) ->
