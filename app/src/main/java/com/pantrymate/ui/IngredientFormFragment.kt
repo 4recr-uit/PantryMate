@@ -8,7 +8,7 @@ import androidx.navigation.fragment.findNavController
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.R
-import com.pantrymate.data.demo.*
+import android.widget.Toast
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.newId
 import com.pantrymate.databinding.FragmentIngredientFormBinding
@@ -28,6 +28,17 @@ class IngredientFormFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val id = arguments?.getString("ingredientId")
         val existing = vm.state.value.current.ingredients.find { it.id == id }
+        val itemId = id ?: newId()
+        fun setBusy(busy: Boolean) {
+            binding.save.isEnabled = !busy
+            binding.delete.isEnabled = !busy
+        }
+        fun complete(success: Boolean) {
+            if (this.view !== view) return
+            setBusy(false)
+            if (success) findNavController().navigateUp()
+            else Toast.makeText(requireContext(), R.string.error_title, Toast.LENGTH_LONG).show()
+        }
 
         binding.toolbar.menu.clear()
         binding.toolbar.setNavigationIcon(R.drawable.ic_back)
@@ -107,28 +118,27 @@ class IngredientFormFragment :
                 if (expiry == null) getString(R.string.date_required) else null
             if (binding.nameLayout.error != null || binding.quantityLayout.error != null || binding.expiryLayout.error != null) return@setOnClickListener
 
+            setBusy(true)
             vm.save(
                 Ingredient(
-                    existing?.id ?: newId(),
+                    itemId,
                     name,
                     requireNotNull(quantity),
                     binding.unit.text.toString(),
                     binding.location.text.toString(),
                     requireNotNull(expiry)
-                )
+                ),
+                ::complete
             )
-            findNavController().navigateUp()
         }
         binding.delete.isVisible = existing != null
         binding.delete.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.delete_title)
-                .setMessage(R.string.delete_message).setNegativeButton(R.string.cancel, null)
+                .setMessage(existing?.name).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete) { _, _ ->
-                    existing?.let {
-                        vm.deleteIngredient(it.id)
-                    }
-
-                    findNavController().navigateUp() }
+                    setBusy(true)
+                    vm.deleteIngredient(itemId, ::complete)
+                }
                 .show()
         }
     }

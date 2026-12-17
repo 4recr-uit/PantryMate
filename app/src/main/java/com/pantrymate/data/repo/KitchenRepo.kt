@@ -4,6 +4,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldPath
 import com.pantrymate.data.model.*
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 open class KitchenRepo {
     private val db by lazy { FirebaseFirestore.getInstance() }
@@ -13,6 +16,24 @@ open class KitchenRepo {
     private suspend fun member(uid: String, role: String): KitchenMember {
         val profile = checkNotNull(profiles.getProfile(uid))
         return KitchenMember(uid, profile.displayName.ifBlank { profile.email.substringBefore("@") }, role)
+    }
+
+    open fun observeKitchens(uid: String): Flow<List<Kitchen>> = callbackFlow {
+        require(uid.isNotBlank())
+        val listener = kitchens
+            .whereEqualTo(FieldPath.of("members", uid, "id"), uid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                try {
+                    trySend(checkNotNull(snapshot).toObjects(Kitchen::class.java))
+                } catch (e: Exception) {
+                    close(e)
+                }
+            }
+        awaitClose { listener.remove() }
     }
 
     open suspend fun listKitchens(uid: String): List<Kitchen> =
@@ -28,6 +49,35 @@ open class KitchenRepo {
         return kitchen
     }
 
+    open suspend fun deleteKitchen(uid: String, kitchenId: String) {
+        require(uid.isNotBlank() && kitchenId.isNotBlank())
+        val kitchenRef = kitchens.document(kitchenId)
+        val inventoryRefs = (
+            db.collection("inventories").whereEqualTo("kitchen_id", kitchenId)
+                .get().await().documents.map { it.reference }
+                + db.collection("inventories").document(kitchenId)
+            ).distinctBy { it.path }
+        check(inventoryRefs.size <= 450) { "Too many inventory documents" }
+        val shoppingRef = db.collection("shopping").document(kitchenId)
+
+        db.runTransaction { tx ->
+            val kitchen = checkNotNull(tx.get(kitchenRef).toObject(Kitchen::class.java))
+            check(kitchen.members[uid]?.id == uid && kitchen.members[uid]?.role == "Owner") {
+                "Only the kitchen owner can delete it"
+            }
+            // Read everything before writing; delete related documents atomically.
+            val inventorySnapshots = inventoryRefs.map { tx.get(it) }
+            val shoppingSnapshot = tx.get(shoppingRef)
+            inventorySnapshots.filter { it.exists() }.forEach {
+                check(it.getString("kitchen_id") == kitchenId)
+            }
+            if (shoppingSnapshot.exists()) check(shoppingSnapshot.getString("kitchen_id") == kitchenId)
+            inventorySnapshots.filter { it.exists() }.forEach { tx.delete(it.reference) }
+            if (shoppingSnapshot.exists()) tx.delete(shoppingRef)
+            tx.delete(kitchenRef)
+            Unit
+        }.await()
+    }
     open suspend fun joinKitchen(uid: String, code: String): Kitchen? {
         val id = code.trim().lowercase()
 

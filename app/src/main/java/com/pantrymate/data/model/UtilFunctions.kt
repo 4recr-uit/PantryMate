@@ -2,6 +2,8 @@ package com.pantrymate.data.model
 
 import java.util.UUID
 
+const val DAY = 86_400_000L
+
 fun today(): Long {
     val local = java.util.Calendar.getInstance()
     return java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {

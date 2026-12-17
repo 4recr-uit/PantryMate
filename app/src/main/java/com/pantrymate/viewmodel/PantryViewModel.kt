@@ -4,8 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.demo.*
 import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.Inventory
+import com.pantrymate.data.repo.InventoryRepo
+import kotlinx.coroutines.Job
 import com.pantrymate.data.model.Recipe
 import com.pantrymate.data.model.ShoppingItem
+import com.pantrymate.data.model.Shopping
+import com.pantrymate.data.repo.ShoppingRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -15,16 +20,32 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.pantrymate.data.repo.KitchenRepo
 import com.pantrymate.data.model.Kitchen
 
-class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewModel() {
+class PantryViewModel(
+    private val remote: KitchenRepo = KitchenRepo(),
+    private val inventories: InventoryRepo = InventoryRepo(),
+    private val shoppingRepo: ShoppingRepo = ShoppingRepo()
+) : ViewModel() {
+    private val _deletingKitchens = MutableStateFlow<Set<String>>(emptySet())
+    val deletingKitchens = _deletingKitchens.asStateFlow()
+    fun canDeleteKitchen(id: String) =
+        state.value.kitchens.find { it.id == id }?.let { roleIn(it) == "Owner" } == true
+
+    private var shoppingJob: Job? = null
+    private val _shoppingState = MutableStateFlow<DataLoadState>(DataLoadState.Ready)
+    val shoppingState = _shoppingState.asStateFlow()
+    private var inventoryJob: Job? = null
+    private var observedKitchen: String? = null
+    private var inventory: Inventory? = null
+    private val _inventoryState = MutableStateFlow<DataLoadState>(DataLoadState.Ready)
+    val inventoryState = _inventoryState.asStateFlow()
     private var refreshJob: kotlinx.coroutines.Job? = null
     private var session = 0
     private val repository = DemoRepository()
     val state = repository.state
     fun roleIn(kitchen: Kitchen) = kitchen.members[accountId ?: "me"]?.role.orEmpty()
 
-    val members get() = state.value.kitchen.members.values.map {
-        if (it.id == accountId) it.copy(id = "me") else it
-    }
+    val currentMemberId get() = accountId ?: "me"
+    val members get() = state.value.kitchen.members.values.toList()
     var inventoryQuery = ""
     var inventoryFilter = "All"
     var shoppingFilter = "All"
@@ -39,22 +60,32 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
 
     fun refresh() {
         refreshJob?.cancel()
+        val uid = accountId
+        val started = session
         refreshJob = viewModelScope.launch {
-            _loadState.value=DataLoadState.Loading
-            try {
-                yield()
-                accountId?.let { repository.replaceKitchens(remote.listKitchens(it)) }
+            if (uid == null) {
                 _loadState.value = DataLoadState.Ready
+                return@launch
             }
-            catch(e: CancellationException) {
+            _loadState.value = DataLoadState.Loading
+            try {
+                remote.observeKitchens(uid).collect { kitchens ->
+                    if (session != started || accountId != uid) return@collect
+                    val previousKitchen = state.value.selected
+                    repository.replaceKitchens(kitchens)
+                    if (previousKitchen != state.value.selected) resetKitchenView()
+                    if (observedKitchen != state.value.selected) loadKitchenData()
+                    _loadState.value = DataLoadState.Ready
+                }
+            } catch (e: CancellationException) {
                 throw e
-            }
-            catch(_: Exception) {
-                _loadState.value=DataLoadState.Error
+            } catch (_: Exception) {
+                if (session == started && accountId == uid) {
+                    _loadState.value = DataLoadState.Error
+                }
             }
         }
     }
-
     private var accountId: String? = null
 
     fun demo(name: String = "Alex Morgan", email: String = "alex@example.com") {
@@ -65,7 +96,14 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
 
     private fun clearSession() {
         session++
+        _deletingKitchens.value = emptySet()
         refreshJob?.cancel()
+        inventoryJob?.cancel()
+        shoppingJob?.cancel()
+        _shoppingState.value = DataLoadState.Ready
+        observedKitchen = null
+        inventory = null
+        _inventoryState.value = DataLoadState.Ready
         _loadState.value = DataLoadState.Ready
         accountId = null
         repository.reset()
@@ -88,6 +126,62 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
     fun selectKitchen(id: String) {
         repository.select(id)
         resetKitchenView()
+        loadKitchenData()
+    }
+
+    private fun loadKitchenData() {
+        observedKitchen = state.value.selected
+        loadInventory()
+        loadShopping()
+    }
+
+    fun loadShopping() {
+        shoppingJob?.cancel()
+        val kitchenId = state.value.selected
+        if (accountId == null || kitchenId.isBlank()) {
+            _shoppingState.value = DataLoadState.Ready
+            return
+        }
+        _shoppingState.value = DataLoadState.Loading
+        shoppingJob = viewModelScope.launch {
+            try {
+                shoppingRepo.observe(kitchenId).collect { list ->
+                    if (state.value.selected != kitchenId) return@collect
+                    repository.replaceShopping(list.items)
+                    _shoppingState.value = DataLoadState.Ready
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _shoppingState.value = DataLoadState.Error
+            }
+        }
+    }
+
+    fun loadInventory() {
+        inventoryJob?.cancel()
+        inventory = null
+        val kitchenId = state.value.selected
+        if (accountId == null || kitchenId.isBlank()) {
+            _inventoryState.value = DataLoadState.Ready
+            return
+        }
+        _inventoryState.value = DataLoadState.Loading
+        inventoryJob = viewModelScope.launch {
+            try {
+                inventories.observe(kitchenId).collect { current ->
+                    if (state.value.selected != kitchenId) return@collect
+                    inventory = current
+                    repository.replaceIngredients(current.ingredients)
+                    _inventoryState.value = DataLoadState.Ready
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                inventory = null
+                _inventoryState.value = DataLoadState.Error
+            }
+        }
     }
 
     private fun resetKitchenView() {
@@ -113,6 +207,32 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
         } else changeKitchen(done) { remote.joinKitchen(it, code) }
     }
 
+    fun deleteKitchen(id: String, done: (Boolean) -> Unit) {
+        if (!canDeleteKitchen(id) || id in _deletingKitchens.value) return done(false)
+        val started = session
+        val uid = accountId
+        val demo = state.value.demo
+        _deletingKitchens.value = _deletingKitchens.value + id
+        viewModelScope.launch {
+            val success = try {
+                if (!demo) remote.deleteKitchen(checkNotNull(uid), id)
+                if (session == started) {
+                    val previous = state.value.selected
+                    repository.replaceKitchens(state.value.kitchens.filterNot { it.id == id })
+                    if (previous != state.value.selected) resetKitchenView()
+                    if (observedKitchen != state.value.selected) loadKitchenData()
+                }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            } finally {
+                if (session == started) _deletingKitchens.value = _deletingKitchens.value - id
+            }
+            if (session == started) done(success)
+        }
+    }
     // false indicates an invalid code, null a failed request.
     private fun changeKitchen(done: (Boolean?) -> Unit, request: suspend (String) -> Kitchen?) {
         val uid = accountId ?: return done(null)
@@ -128,9 +248,13 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
             }
             if (session != started) return@launch
             if (kitchen != null) {
-                repository.replaceKitchens(state.value.kitchens.filterNot { it.id == kitchen.id } + kitchen, kitchen.id)
+                // A listener may already have received a newer version of this kitchen.
+                val current = state.value.kitchens
+                val updated = if (current.any { it.id == kitchen.id }) current else current + kitchen
+                repository.replaceKitchens(updated, kitchen.id)
                 resetKitchenView()
-                refresh()
+                if (observedKitchen != state.value.selected) loadKitchenData()
+                if (refreshJob?.isActive != true) refresh()
             }
             done(kitchen != null)
         }
@@ -147,26 +271,90 @@ class PantryViewModel(private val remote: KitchenRepo = KitchenRepo()) : ViewMod
         .filter {
             when (shoppingFilter) {
                 "To Buy" -> !it.purchased
-                "My Items" -> it.assigned == "me"
+                "My Items" -> it.assigned == currentMemberId
                 "Purchased" -> it.purchased
                 else -> true
             }
         }
         .sortedBy { it.purchased }
 
-    fun save(item: Ingredient) = repository.saveIngredient(item)
-    fun save(item: ShoppingItem) = repository.saveShopping(item)
-    fun deleteIngredient(id: String) = repository.deleteIngredient(id)
-    fun deleteShopping(id: String) = repository.deleteShopping(id)
-    fun togglePurchased(id: String) {
-        state.value.current.shopping.find { it.id==id }?.let { save(it.copy(purchased = !it.purchased)) }
+    fun save(item: Ingredient, done: (Boolean) -> Unit) {
+        if (state.value.demo) {
+            repository.saveIngredient(item)
+            done(true)
+        } else writeInventory(done) { inventories.addIngredient(it, item) }
     }
 
-    fun claim(id: String) {
-        state.value.current.shopping.find { it.id==id }?.let { save(it.copy(assigned = if(it.assigned == "me") null else "me")) } }
+    fun deleteIngredient(id: String, done: (Boolean) -> Unit) {
+        if (state.value.demo) {
+            repository.deleteIngredient(id)
+            done(true)
+        } else writeInventory(done) { inventories.deleteIngredient(it, id) }
+    }
+
+    private fun writeInventory(done: (Boolean) -> Unit, write: suspend (Inventory) -> Unit) {
+        val target = inventory?.takeIf { it.kitchen_id == state.value.selected } ?: return done(false)
+        val started = session
+        viewModelScope.launch {
+            val success = try {
+                write(target)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (started == session && target.kitchen_id == state.value.selected) done(success)
+        }
+    }
+    private fun writeShopping(done: (Boolean) -> Unit, change: (Shopping) -> Shopping) {
+        val kitchenId = state.value.selected
+        if (kitchenId.isBlank() || shoppingState.value != DataLoadState.Ready) return done(false)
+        val started = session
+        viewModelScope.launch {
+            val success = try {
+                if (state.value.demo) {
+                    val list = Shopping(items = state.value.current.shopping)
+                    repository.replaceShopping(change(list).items)
+                } else {
+                    checkNotNull(accountId)
+                    shoppingRepo.update(kitchenId, change)
+                }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (started == session && state.value.selected == kitchenId) done(success)
+        }
+    }
+
+    fun save(item: ShoppingItem, original: ShoppingItem?, done: (Boolean) -> Unit) =
+        writeShopping(done) { it.save(item, original) }
+
+    fun deleteShopping(id: String, done: (Boolean) -> Unit) =
+        writeShopping(done) { it.remove(id) }
+
+    fun togglePurchased(id: String, done: (Boolean) -> Unit) =
+        writeShopping(done) { list -> list.edit(id) { it.copy(purchased = !it.purchased) } }
+
+    fun claim(id: String, done: (Boolean) -> Unit) {
+        val uid = currentMemberId
+        writeShopping(done) { list ->
+            list.edit(id) {
+                check(it.assigned == null || it.assigned == uid)
+                it.copy(assigned = if (it.assigned == uid) null else uid)
+            }
+        }
+    }
     fun recipe(id: String?) = DemoRepository.recipes.find { it.id == id }
     fun missing(recipe: Recipe) = repository.missing(recipe,state.value.current.ingredients)
-    fun addMissing(recipe: Recipe) = repository.addMissing(recipe)
+    fun addMissing(recipe: Recipe, done: (Boolean) -> Unit) {
+        if (inventoryState.value != DataLoadState.Ready) return done(false)
+        val ingredients = missing(recipe)
+        writeShopping(done) { it.addMissing(ingredients) }
+    }
     fun generate() {
         if(_recipes.value is RecipeState.Loading) return
         viewModelScope.launch {

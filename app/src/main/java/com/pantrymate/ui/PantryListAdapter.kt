@@ -22,7 +22,9 @@ data class UiRow(
     val kind: RowKind,
     val icon: Int = R.drawable.ic_leaf,
     val tone: Int = R.color.primary,
-    val purchased: Boolean = false
+    val purchased: Boolean = false,
+    val hasMenu: Boolean = false,
+    val menuEnabled: Boolean = true
 )
 
 /** Typed XML item bindings; all events are delegated to the caller. */
@@ -105,14 +107,17 @@ class PantryListAdapter(
 
         b.root.alpha = if (row.purchased) 0.65f else 1f
 
-        b.checked.setOnCheckedChangeListener(null)
         b.checked.isVisible = row.kind == RowKind.SHOPPING
         b.checked.isChecked = row.purchased
         b.checked.contentDescription =
             context.getString(if (row.purchased) R.string.undo_purchased else R.string.mark_purchased) + ": " + row.title
-        b.checked.setOnCheckedChangeListener { _, _ -> toggle(row) }
+        b.checked.setOnClickListener {
+            b.checked.isChecked = row.purchased
+            toggle(row)
+        }
 
-        b.more.isVisible = row.kind == RowKind.SHOPPING
+        b.more.isVisible = row.kind == RowKind.SHOPPING || row.hasMenu
+        b.more.isEnabled = row.menuEnabled
         b.more.setOnClickListener { menu(row, it) }
         b.more.contentDescription = context.getString(R.string.more) + ": " + row.title
 

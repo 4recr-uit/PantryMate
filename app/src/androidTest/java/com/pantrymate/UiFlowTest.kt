@@ -97,6 +97,34 @@ class UiFlowTest {
         onView(withId(R.id.title)).check(matches(withText(R.string.welcome)))
     }
 
+    @Test fun onlyOwnedKitchenHasDeleteActionAndConfirmation() {
+        navigate(R.id.kitchenListFragment)
+        onView(withContentDescription("More actions: Maple Street Kitchen")).check(matches(isDisplayed()))
+        onView(withContentDescription("More actions: The Sunday Loft"))
+            .check(matches(withEffectiveVisibility(Visibility.GONE)))
+        onView(withContentDescription("More actions: Maple Street Kitchen")).perform(click())
+        onView(withText(R.string.delete_kitchen)).check(matches(isDisplayed()))
+        onView(withText(R.string.cancel)).perform(click())
+        onView(withText("Maple Street Kitchen")).check(matches(isDisplayed()))
+        onView(withContentDescription("More actions: Maple Street Kitchen")).perform(click())
+        onView(withText(R.string.delete)).perform(click())
+        scenario.onActivity { activity ->
+            assertFalse(ViewModelProvider(activity)[PantryViewModel::class.java].state.value.kitchens
+                .any { it.id == "maple" })
+        }
+    }
+
+    @Test fun deletingOpenKitchenReturnsToKitchenList() {
+        navigate(R.id.homeFragment)
+        scenario.onActivity { activity ->
+            ViewModelProvider(activity)[PantryViewModel::class.java].deleteKitchen("maple") {}
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        scenario.onActivity { activity ->
+            val nav = (activity.supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
+            assertEquals(R.id.kitchenListFragment, nav.currentDestination?.id)
+        }
+    }
     @Test fun screensInflateAndBottomNavigationIsScoped() {
         val screens=listOf(R.id.loginFragment to "login",R.id.signupFragment to "signup",R.id.kitchenListFragment to "kitchens",R.id.homeFragment to "home",R.id.kitchenMembersFragment to "members",R.id.inventoryFragment to "pantry",R.id.ingredientFormFragment to "ingredient",R.id.recipeFragment to "recipes",R.id.recipeDetailFragment to "recipe-detail",R.id.shoppingFragment to "shopping",R.id.notificationFragment to "notifications")
         screens.forEach { (id,name) ->
