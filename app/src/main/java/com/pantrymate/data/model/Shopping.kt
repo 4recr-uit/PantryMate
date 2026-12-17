@@ -28,10 +28,30 @@ data class Shopping(
     }
 
     fun addMissing(missing: List<RecipeIngredient>): Shopping {
-        val pending = items.filterNot { it.purchased }.map { it.name.lowercase() }.toMutableSet()
-        val additions = missing.filter { pending.add(it.name.lowercase()) }.map {
-            ShoppingItem(name = it.name, quantity = it.quantity, unit = it.unit)
+        val updated = items.toMutableList()
+        missing.forEach { required ->
+            val matching = updated.indices.filter { index ->
+                val item = updated[index]
+                !item.purchased && item.name.trim().equals(required.name.trim(), true) &&
+                    quantityIn(1.0, item.unit, required.unit) > 0
+            }
+            val pending = matching.sumOf { index ->
+                val item = updated[index]
+                quantityIn(item.quantity, item.unit, required.unit)
+            }
+            val extra = required.quantity - pending
+            if (extra > 1e-9) {
+                val index = matching.firstOrNull()
+                if (index == null) {
+                    updated += ShoppingItem(name = required.name, quantity = extra, unit = required.unit)
+                } else {
+                    val item = updated[index]
+                    updated[index] = item.copy(
+                        quantity = item.quantity + quantityIn(extra, required.unit, item.unit)
+                    )
+                }
+            }
         }
-        return copy(items = items + additions)
+        return copy(items = updated)
     }
 }

@@ -12,6 +12,7 @@ import com.pantrymate.data.model.ShoppingItem
 import com.pantrymate.data.model.Shopping
 import com.pantrymate.data.model.newId
 import com.pantrymate.data.model.today
+import com.pantrymate.data.model.quantityIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -96,17 +97,17 @@ class DemoRepository {
 
     fun addMissing(recipe: Recipe) = update { data ->
         val list = Shopping(items = data.shopping)
-        data.copy(shopping = list.addMissing(missing(recipe, data.ingredients)).items)
+        val stock = data.ingredients.filter { it.assigned == null || it.assigned == "me" }
+        data.copy(shopping = list.addMissing(missing(recipe, stock)).items)
     }
 
     fun missing(recipe: Recipe, stock: List<Ingredient>): List<RecipeIngredient> =
-        recipe.ingredients.filter { required ->
-            stock.none {
-                it.name.equals(
-                    required.name,
-                    true
-                ) && it.days >= 0 && it.unit == required.unit && it.quantity >= required.quantity
-            }
+        recipe.ingredients.mapNotNull { required ->
+            val available = stock.filter {
+                it.name.trim().equals(required.name.trim(), true) && it.days >= 0
+            }.sumOf { quantityIn(it.quantity, it.unit, required.unit) }
+            val shortage = required.quantity - available
+            if (shortage > 1e-9) required.copy(quantity = shortage) else null
         }
 
     private fun seed(): DemoState {

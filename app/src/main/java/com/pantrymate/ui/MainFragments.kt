@@ -528,10 +528,14 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
         )
 
         val missing = vm.missing(recipe)
-        val available = recipe.ingredients.filterNot { it in missing }
+        val available = recipe.ingredients.mapNotNull { required ->
+            val shortage = missing.find { it.name == required.name && it.unit == required.unit }
+            val quantity = required.quantity - (shortage?.quantity ?: 0.0)
+            if (quantity > 1e-9) required.copy(quantity = quantity) else null
+        }
 
         fun row(it: RecipeIngredient, available: Boolean) = UiRow(
-            it.name,
+            "${if (available) "available" else "missing"}-${it.name}-${it.unit}",
             it.name,
             getString(R.string.recipe_quantity, number(it.quantity), it.unit),
             getString(if (available) R.string.available_mark else R.string.missing_mark),
