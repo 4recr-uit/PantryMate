@@ -159,4 +159,12 @@ Expiring soon</string>
     <string name="transfer_failed">Could not add to pantry. Check your connection, or reopen the form if this item changed or was deleted.</string>
     <string name="internet_required">Internet connection required</string>
     <string name="internet_required_message">Connect to Wi-Fi or mobile data to continue, then tap Retry.</string>
+    <string name="ingredient_changed_title">Ingredient changed</string>
+    <string name="ingredient_changed_message">Someone else updated this ingredient. Latest: %1$s · %2$s %3$s. Your input has been kept. Load latest replaces the form with that version; you can then edit and save again.</string>
+    <string name="ingredient_deleted_title">Ingredient deleted</string>
+    <string name="ingredient_deleted_message">This ingredient was deleted by another member. Your input has been kept. You can close this form or choose Save as new to create a separate ingredient.</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="load_latest">Load latest</string>
+    <string name="save_as_new">Save as new</string>
+    <string name="close">Close</string>
 </resources>

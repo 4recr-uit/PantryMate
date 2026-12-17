@@ -6,7 +6,8 @@ data class Ingredient(
     val quantity: Double = 0.0,
     val unit: String = "",
     val location: String = "",
-    val expiry: Long = 0L
+    val expiry: Long = 0L,
+    val revision: Long = 0L
 ) {
     @get:com.google.firebase.firestore.Exclude
     val days: Int get() = ((expiry - today()) / DAY).toInt()

@@ -46,11 +46,11 @@ open class InventoryRepo {
         awaitClose { listener.remove() }
     }
 
-    open suspend fun addIngredient(inventory: Inventory, item: Ingredient) =
-        update(inventory) { it.save(item) }
+    open suspend fun addIngredient(inventory: Inventory, item: Ingredient, original: Ingredient?) =
+        update(inventory) { it.save(item, original) }
 
-    open suspend fun deleteIngredient(inventory: Inventory, id: String) =
-        update(inventory) { it.remove(id) }
+    open suspend fun deleteIngredient(inventory: Inventory, original: Ingredient) =
+        update(inventory) { it.remove(original) }
 
     private suspend fun update(target: Inventory, change: (Inventory) -> Inventory) {
         val ref = inventories.document(target.id)

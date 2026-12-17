@@ -10,7 +10,7 @@ class DemoRepositoryTest {
     @Test fun editsStayInTheirKitchenAndSurviveSwitching() {
         val repo=DemoRepository()
         val original=repo.state.value.current.ingredients.first()
-        repo.saveIngredient(original.copy(name="Updated spinach"))
+        repo.saveIngredient(original.copy(name="Updated spinach"), original)
         repo.select("loft")
         assertFalse(repo.state.value.current.ingredients.any { it.id==original.id })
         repo.select("maple")

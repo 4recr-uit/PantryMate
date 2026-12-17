@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.demo.*
 import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.IngredientWriteResult
+import com.pantrymate.data.model.IngredientConflictException
 import com.pantrymate.data.model.Inventory
 import com.pantrymate.data.repo.InventoryRepo
 import kotlinx.coroutines.Job
@@ -298,33 +300,41 @@ class PantryViewModel(
             if (started == session && kitchenId == state.value.selected) done(success)
         }
     }
-    fun save(item: Ingredient, done: (Boolean) -> Unit) {
-        if (state.value.demo) {
-            repository.saveIngredient(item)
-            done(true)
-        } else writeInventory(done) { inventories.addIngredient(it, item) }
+    fun save(item: Ingredient, original: Ingredient?, done: (IngredientWriteResult) -> Unit) {
+        val demo = state.value.demo
+        writeInventory(done) {
+            if (demo) repository.saveIngredient(item, original)
+            else inventories.addIngredient(it, item, original)
+        }
     }
 
-    fun deleteIngredient(id: String, done: (Boolean) -> Unit) {
-        if (state.value.demo) {
-            repository.deleteIngredient(id)
-            done(true)
-        } else writeInventory(done) { inventories.deleteIngredient(it, id) }
+    fun deleteIngredient(original: Ingredient, done: (IngredientWriteResult) -> Unit) {
+        val demo = state.value.demo
+        writeInventory(done) {
+            if (demo) repository.deleteIngredient(original)
+            else inventories.deleteIngredient(it, original)
+        }
     }
 
-    private fun writeInventory(done: (Boolean) -> Unit, write: suspend (Inventory) -> Unit) {
-        val target = inventory?.takeIf { it.kitchen_id == state.value.selected } ?: return done(false)
+    private fun writeInventory(done: (IngredientWriteResult) -> Unit, write: suspend (Inventory) -> Unit) {
+        val kitchenId = state.value.selected
+        val target = if (state.value.demo) Inventory(kitchen_id = kitchenId) else inventory
+        if (kitchenId.isBlank() || target?.kitchen_id != kitchenId
+            || inventoryState.value != DataLoadState.Ready) return done(IngredientWriteResult.Error)
         val started = session
         viewModelScope.launch {
-            val success = try {
-                write(target)
-                true
+            if (started != session || kitchenId != state.value.selected) return@launch
+            val result = try {
+                write(checkNotNull(target))
+                IngredientWriteResult.Success
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IngredientConflictException) {
+                IngredientWriteResult.Conflict(e.latest)
             } catch (_: Exception) {
-                false
+                IngredientWriteResult.Error
             }
-            if (started == session && target.kitchen_id == state.value.selected) done(success)
+            if (started == session && kitchenId == state.value.selected) done(result)
         }
     }
     private fun writeShopping(done: (Boolean) -> Unit, change: (Shopping) -> Shopping) {

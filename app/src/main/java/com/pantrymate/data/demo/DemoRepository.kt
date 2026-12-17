@@ -1,6 +1,7 @@
 package com.pantrymate.data.demo
 
 import com.pantrymate.data.model.DAY
+import com.pantrymate.data.model.Inventory
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.Kitchen
 import com.pantrymate.data.model.KitchenData
@@ -80,12 +81,11 @@ class DemoRepository {
 
     fun replaceIngredients(items: List<Ingredient>) = update { it.copy(ingredients = items) }
 
-    fun saveIngredient(item: Ingredient) =
-        update { it.copy(ingredients = it.ingredients.filterNot { old -> old.id == item.id } + item) }
+    fun saveIngredient(item: Ingredient, original: Ingredient? = null) =
+        update { it.copy(ingredients = Inventory(ingredients = it.ingredients).save(item, original).ingredients) }
 
-    fun deleteIngredient(id: String) =
-        update { it.copy(ingredients = it.ingredients.filterNot { old -> old.id == id }) }
-
+    fun deleteIngredient(original: Ingredient) =
+        update { it.copy(ingredients = Inventory(ingredients = it.ingredients).remove(original).ingredients) }
     fun replaceShopping(items: List<ShoppingItem>) = update { it.copy(shopping = items) }
 
     fun saveShopping(item: ShoppingItem) =

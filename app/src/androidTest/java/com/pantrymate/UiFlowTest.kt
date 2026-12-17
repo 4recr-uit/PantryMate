@@ -163,6 +163,30 @@ class UiFlowTest {
         onView(withContentDescription("More actions: Parmesan"))
             .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
     }
+    @Test fun ingredientConflictSurvivesRecreationAndCanLoadLatest() {
+        var original: com.pantrymate.data.model.Ingredient? = null
+        scenario.onActivity { original = ViewModelProvider(it)[PantryViewModel::class.java].state.value.current.ingredients.first() }
+        navigate(R.id.ingredientFormFragment, Bundle().apply { putString("ingredientId", original!!.id) })
+        onView(withId(R.id.name)).perform(replaceText("My unsaved edit"), closeSoftKeyboard())
+        scenario.onActivity {
+            ViewModelProvider(it)[PantryViewModel::class.java].save(original!!.copy(name = "Other member edit"), original) {}
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        scenario.recreate()
+        onView(withId(R.id.save)).perform(scrollTo(), click())
+        onView(withText(R.string.ingredient_changed_title)).check(matches(isDisplayed()))
+        onView(withText(R.string.keep_editing)).perform(click())
+        onView(withId(R.id.name)).check(matches(withText("My unsaved edit")))
+        onView(withId(R.id.save)).perform(scrollTo(), click())
+        onView(withText(R.string.load_latest)).perform(click())
+        onView(withId(R.id.name)).check(matches(withText("Other member edit")))
+        onView(withId(R.id.save)).perform(scrollTo(), click())
+        scenario.onActivity {
+            val current = ViewModelProvider(it)[PantryViewModel::class.java].state.value.current.ingredients
+                .first { item -> item.id == original!!.id }
+            assertEquals(2L, current.revision)
+        }
+    }
     @Test fun screensInflateAndBottomNavigationIsScoped() {
         val screens=listOf(R.id.loginFragment to "login",R.id.signupFragment to "signup",R.id.kitchenListFragment to "kitchens",R.id.homeFragment to "home",R.id.kitchenMembersFragment to "members",R.id.inventoryFragment to "pantry",R.id.ingredientFormFragment to "ingredient",R.id.recipeFragment to "recipes",R.id.recipeDetailFragment to "recipe-detail",R.id.shoppingFragment to "shopping",R.id.notificationFragment to "notifications")
         screens.forEach { (id,name) ->
