@@ -5,8 +5,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
     function memberOf(kitchenId) {
-      return signedIn()
+      return verified()
         && get(/databases/$(database)/documents/kitchens/$(kitchenId))
           .data.members[request.auth.uid].id == request.auth.uid;
     }
@@ -43,11 +47,11 @@ service cloud.firestore {
 
     match /kitchens/{kitchenId} {
       // Required by the current client-side join-by-code transaction.
-      allow get: if signedIn();
-      allow list: if signedIn()
+      allow get: if verified();
+      allow list: if verified()
         && resource.data.members[request.auth.uid].id == request.auth.uid;
 
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.keys().hasOnly(['id', 'name', 'code', 'members', 'ownerId'])
         && request.resource.data.id == kitchenId
         && request.resource.data.code == kitchenId
@@ -102,10 +106,10 @@ service cloud.firestore {
           && after[next].diff(before[next]).affectedKeys().hasOnly(['role']);
       }
 
-      allow update: if signedIn() && (leaving() || kicking() || transferring());
+      allow update: if verified() && (leaving() || kicking() || transferring());
 
       // A new user may add only themselves, with the Member role.
-      allow update: if signedIn()
+      allow update: if verified()
         && !(request.auth.uid in resource.data.members)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
         && request.resource.data.members is map
@@ -114,7 +118,7 @@ service cloud.firestore {
         && request.resource.data.members.size() == resource.data.members.size() + 1
         && validMember(request.resource.data.members[request.auth.uid], 'Member');
 
-      allow delete: if signedIn()
+      allow delete: if verified()
         && resource.data.members[request.auth.uid].id == request.auth.uid
         && resource.data.members[request.auth.uid].role == 'Owner';
     }

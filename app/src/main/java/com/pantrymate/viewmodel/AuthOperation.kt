@@ -5,4 +5,7 @@ sealed class AuthOperation {
     data object Login: AuthOperation()
     data object Logout: AuthOperation()
     data object Signup: AuthOperation()
+    data object ResetPassword: AuthOperation()
+    data object SendVerification: AuthOperation()
+    data object CheckVerification: AuthOperation()
 }

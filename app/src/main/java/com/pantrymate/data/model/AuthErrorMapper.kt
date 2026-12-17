@@ -20,6 +20,8 @@ object AuthErrorMapper {
                         AuthException.InvalidEmail
 
                     "ERROR_USER_NOT_FOUND",
+                    "ERROR_USER_TOKEN_EXPIRED",
+                    "ERROR_INVALID_USER_TOKEN",
                     "ERROR_WRONG_PASSWORD",
                     "ERROR_INVALID_CREDENTIAL" ->
                         AuthException.InvalidCredentials

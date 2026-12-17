@@ -7,6 +7,8 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.MainActivity
 import com.pantrymate.R
 import com.pantrymate.databinding.*
@@ -42,6 +44,38 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
 
 class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding::inflate) {
     private val auth: AuthViewModel by activityViewModels()
+    private var resetDialog: AlertDialog? = null
+
+    private fun showPasswordReset() {
+        val form = DialogResetPasswordBinding.inflate(layoutInflater)
+        form.email.setText(binding.email.text)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.reset_password)
+            .setView(form.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.send_reset_link, null)
+            .create()
+        resetDialog = dialog
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val email = form.email.text.toString().trim()
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    form.emailLayout.error = getString(R.string.invalid_email)
+                } else {
+                    binding.error.isVisible = false
+                    auth.resetPassword(email)
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    override fun onDestroyView() {
+        resetDialog?.dismiss()
+        resetDialog = null
+        super.onDestroyView()
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.alternate.setOnClickListener {
@@ -55,6 +89,21 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
         binding.submit.isEnabled = available
+        binding.forgotPassword.isEnabled = available
+        binding.forgotPassword.setOnClickListener { showPasswordReset() }
+        binding.resendVerification.setOnClickListener {
+            binding.error.isVisible = false
+            auth.resendVerification()
+        }
+        binding.checkVerification.setOnClickListener {
+            binding.error.isVisible = false
+            auth.checkVerification()
+        }
+        binding.useAnotherAccount.setOnClickListener {
+            binding.password.text?.clear()
+            binding.error.isVisible = false
+            auth.logout()
+        }
 
         if (!available) {
             binding.error.isVisible = true
@@ -79,20 +128,43 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
         if (available) observe {
             launch {
                 auth.uiState.collect { state ->
+                    val pending = state.verificationEmail != null
+                    binding.verificationPanel.isVisible = pending
+                    binding.emailLayout.isVisible = !pending
+                    binding.passwordLayout.isVisible = !pending
+                    binding.submit.isVisible = !pending
+                    binding.forgotPassword.isVisible = !pending
+                    binding.alternate.isVisible = !pending
+                    binding.title.setText(if (pending) R.string.verify_email_title else R.string.welcome)
+                    binding.description.isVisible = !pending
+                    if (pending) {
+                        binding.password.text?.clear()
+                        binding.verificationHelp.text = getString(R.string.verify_email_help, state.verificationEmail)
+                    }
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
                     binding.demo.isEnabled = !state.isLoading
+                    binding.forgotPassword.isEnabled = !state.isLoading
+                    binding.checkVerification.isEnabled = !state.isLoading
+                    binding.resendVerification.isEnabled = !state.isLoading
+                    binding.useAnotherAccount.isEnabled = !state.isLoading
+                    if (!state.isLoading && state.authState is AuthState.Authenticated &&
+                        findNavController().currentDestination?.id == R.id.loginFragment) {
+                        val profile = requireNotNull(state.profile)
+                        vm.authenticated(profile.displayName, profile.email, profile.uid)
+                        resetTo(R.id.kitchenListFragment)
+                    }
                 }
             }
             launch {
                 auth.events.collect { event ->
                     when (event) {
-                        AuthEvent.LoginSuccess -> {
-                            val profile = requireNotNull(auth.uiState.value.profile)
-                            vm.authenticated(profile.displayName, profile.email, profile.uid)
-                            resetTo(R.id.kitchenListFragment)
-                        }
+                        AuthEvent.PasswordResetSent -> Toast.makeText(requireContext(),
+                            R.string.reset_password_sent, Toast.LENGTH_LONG).show()
+
+                        AuthEvent.VerificationSent -> Toast.makeText(requireContext(),
+                            R.string.verification_sent, Toast.LENGTH_LONG).show()
 
                         is AuthEvent.Error -> {
                             binding.error.text = event.message
@@ -175,6 +247,11 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                                 R.string.signup_success,
                                 Toast.LENGTH_LONG
                             ).show()
+                            resetTo(R.id.loginFragment)
+                        }
+
+                        is AuthEvent.SignupVerificationPending -> {
+                            Toast.makeText(requireContext(), event.message, Toast.LENGTH_LONG).show()
                             resetTo(R.id.loginFragment)
                         }
 

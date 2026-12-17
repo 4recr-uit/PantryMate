@@ -187,4 +187,15 @@ Expiring soon</string>
     <string name="transfer_ownership_message">Make %1$s the owner? You will become a member and lose owner permissions.</string>
     <string name="member_updated">Kitchen membership updated</string>
     <string name="member_change_failed">Could not update membership. Check your connection and permissions, then reopen this screen.</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="reset_password">Reset password</string>
+    <string name="reset_password_help">Enter your account email. We will send you a link to choose a new password.</string>
+    <string name="send_reset_link">Send reset link</string>
+    <string name="reset_password_sent">If an account exists for this email, a reset link has been sent. Check your inbox and spam folder.</string>
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_help">Verify %1$s before entering your kitchen. Open the verification link in your inbox or spam folder, then return here and tap Check verification.</string>
+    <string name="check_verification">Check verification</string>
+    <string name="resend_verification">Resend verification email</string>
+    <string name="verification_sent">Verification email sent. Check your inbox and spam folder.</string>
+    <string name="use_another_account">Use another account</string>
 </resources>

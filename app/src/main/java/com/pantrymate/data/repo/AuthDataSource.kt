@@ -9,6 +9,8 @@ interface AuthDataSource {
     suspend fun login(email: String, password: String): AuthUser
     suspend fun signup(email: String, password: String): AuthUser
     suspend fun sendEmailVerification()
+    suspend fun sendPasswordResetEmail(email: String)
+    suspend fun reloadCurrentUser(): AuthUser
     suspend fun rollbackSignup()
     fun logout()
     fun getCurrentUser(): AuthUser?
