@@ -22,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.setupWithNavController
 import com.google.firebase.FirebaseApp
 import com.pantrymate.databinding.ActivityMainBinding
 import com.pantrymate.viewmodel.AuthState
@@ -31,6 +30,7 @@ import com.pantrymate.viewmodel.PantryViewModel
 import com.pantrymate.viewmodel.DataLoadState
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.notifications.ExpiryNotifications
+import com.pantrymate.ui.selectMainTab
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -156,15 +156,15 @@ class MainActivity : AppCompatActivity() {
         val nav =
             (supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
 
-        binding.bottomNavigation.setupWithNavController(nav)
+        binding.bottomNavigation.setOnItemSelectedListener { item ->
+            nav.selectMainTab(item.itemId)
+            true
+        }
         binding.bottomNavigation.setOnItemReselectedListener { }
         nav.addOnDestinationChangedListener { _, destination, _ ->
-            binding.bottomNavigation.isVisible = destination.id in setOf(
-                R.id.homeFragment,
-                R.id.inventoryFragment,
-                R.id.recipeFragment,
-                R.id.shoppingFragment
-            )
+            val tab = binding.bottomNavigation.menu.findItem(destination.id)
+            tab?.isChecked = true
+            binding.bottomNavigation.isVisible = tab != null
             if (intent.hasExtra(ExpiryNotifications.EXTRA_KITCHEN)) binding.root.post {
                 if (!isDestroyed && !isFinishing) openExpiryNotification()
             }

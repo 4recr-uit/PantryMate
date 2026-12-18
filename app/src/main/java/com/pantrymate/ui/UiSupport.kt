@@ -9,6 +9,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.viewbinding.ViewBinding
@@ -60,8 +61,14 @@ fun Fragment.resetTo(destination: Int) = findNavController().navigate(
         launchSingleTop = true
     })
 
-fun Fragment.mainTab(destination: Int) {
-    findNavController().navigate(
+fun Fragment.mainTab(destination: Int) = findNavController().selectMainTab(destination)
+
+internal fun NavController.selectMainTab(destination: Int) {
+    if (destination == R.id.homeFragment) {
+        popBackStack(R.id.homeFragment, inclusive = false, saveState = true)
+        return
+    }
+    navigate(
         destination,
         null,
         navOptions {
