@@ -47,17 +47,18 @@ open class InventoryRepo {
     }
 
     open suspend fun addIngredient(inventory: Inventory, item: Ingredient, original: Ingredient?) =
-        update(inventory, item.assigned) { it.save(item, original) }
+        update(inventory, "Updated ingredient", item.assigned) { it.save(item, original) }
 
     open suspend fun deleteIngredient(inventory: Inventory, original: Ingredient) =
-        update(inventory) { it.remove(original) }
+        update(inventory, "Deleted ingredient") { it.remove(original) }
 
     open suspend fun consumeIngredient(inventory: Inventory, original: Ingredient, amount: Double) =
-        update(inventory) { it.consume(original, amount) }
+        update(inventory, "Used ingredient (${java.math.BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString()} ${original.unit})") { it.consume(original, amount) }
 
-    private suspend fun update(target: Inventory, assignedTo: String? = null, change: (Inventory) -> Inventory) {
+    private suspend fun update(target: Inventory, action: String, assignedTo: String? = null, change: (Inventory) -> Inventory) {
         val ref = inventories.document(target.id)
         db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, target.kitchen_id)
             val current = checkNotNull(tx.get(ref).toObject(Inventory::class.java))
             check(current.kitchen_id == target.kitchen_id)
             val updated = change(current)
@@ -73,6 +74,8 @@ open class InventoryRepo {
             val after = updated.ingredients.firstOrNull { it !in current.ingredients }
             tx.update(ref, mapOf("ingredients" to updated.ingredients,
                 "ingredientChange" to mapOf("beforeIndex" to current.ingredients.indexOf(before), "afterIndex" to updated.ingredients.indexOf(after))))
+            activity.append(tx, if (before == null) "Added ingredient" else action,
+                "Before: ${activity.ingredient(before)}\nAfter: ${activity.ingredient(after)}")
             Unit
         }.await()
     }

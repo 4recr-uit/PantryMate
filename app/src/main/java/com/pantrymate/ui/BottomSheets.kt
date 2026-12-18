@@ -181,6 +181,13 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
 class AccountBottomSheet :
     BindingSheet<BottomSheetAccountBinding>(BottomSheetAccountBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.activity.setOnClickListener {
+            if (vm.state.value.selected.isNotBlank()) {
+                val host = requireActivity().supportFragmentManager.findFragmentById(R.id.navHost) as androidx.navigation.fragment.NavHostFragment
+                host.navController.navigate(R.id.activityFragment)
+                dismiss()
+            }
+        }
         b.settings.setOnClickListener {
             if (parentFragmentManager.findFragmentByTag("settings") == null) {
                 SettingsBottomSheet().show(parentFragmentManager, "settings")
@@ -201,6 +208,7 @@ class AccountBottomSheet :
             vm.state.collect { state ->
                 b.name.text = state.displayName
                 b.email.text = state.email
+                b.activity.isVisible = state.selected.isNotBlank()
             }
         }
         b.cancel.setOnClickListener { dismiss() }

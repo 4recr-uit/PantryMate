@@ -29,11 +29,14 @@ class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             val profileRef = usersCollection.document(uid)
             check(tx.get(profileRef).exists())
             val current = kitchens.map { it to tx.get(it) }
+            val activities = kitchens.associateWith { ActivityRepo.writer(tx, it.id) }
+            val oldName = tx.get(profileRef).getString("displayName").orEmpty()
             tx.update(profileRef, "displayName", name)
             current.forEach { (ref, snapshot) ->
                 val kitchen = snapshot.toObject(com.pantrymate.data.model.Kitchen::class.java)
                 if (kitchen?.members?.containsKey(uid) == true) {
                     tx.update(ref, com.google.firebase.firestore.FieldPath.of("members", uid, "name"), name)
+                    if (oldName != name) activities.getValue(ref).append(tx, "Changed account name", "$oldName → $name")
                 }
             }
             Unit

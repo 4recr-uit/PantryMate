@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pantrymate.R
 import com.pantrymate.databinding.ItemContentBinding
 
-enum class RowKind { KITCHEN, MEMBER, INGREDIENT, EXPIRING, RECIPE, RECIPE_INGREDIENT, SHOPPING, NOTIFICATION, HEADER }
+enum class RowKind { ACTIVITY, KITCHEN, MEMBER, INGREDIENT, EXPIRING, RECIPE, RECIPE_INGREDIENT, SHOPPING, NOTIFICATION, HEADER }
 data class UiRow(
     val id: String,
     val title: String,
@@ -53,7 +53,7 @@ class PantryListAdapter(
 
         val textColumn = b.title.parent as android.widget.LinearLayout
         val columnParams = textColumn.layoutParams as android.widget.LinearLayout.LayoutParams
-        columnParams.marginStart = if (row.kind == RowKind.RECIPE) 0 else context.resources.getDimensionPixelSize(R.dimen.space_12)
+        columnParams.marginStart = if (row.kind in setOf(RowKind.RECIPE, RowKind.ACTIVITY)) 0 else context.resources.getDimensionPixelSize(R.dimen.space_12)
         textColumn.layoutParams = columnParams
         b.title.text = row.title
         b.subtitle.text = row.subtitle
@@ -63,7 +63,7 @@ class PantryListAdapter(
         b.badge.isVisible = row.badge.isNotBlank()
 
         b.icon.setImageResource(row.icon)
-        b.icon.isVisible = row.kind != RowKind.HEADER && row.kind != RowKind.RECIPE
+        b.icon.isVisible = row.kind !in setOf(RowKind.HEADER, RowKind.RECIPE, RowKind.ACTIVITY)
 
         val textTone = when (row.tone) {
             R.color.warning -> R.color.warning_text
@@ -105,7 +105,7 @@ class PantryListAdapter(
 
         b.root.setOnClickListener { click(row) }
         b.root.isClickable =
-            row.kind !in setOf(RowKind.HEADER, RowKind.RECIPE_INGREDIENT, RowKind.MEMBER)
+            row.kind !in setOf(RowKind.HEADER, RowKind.RECIPE_INGREDIENT, RowKind.MEMBER, RowKind.ACTIVITY)
         b.root.isFocusable = b.root.isClickable
     }
 }

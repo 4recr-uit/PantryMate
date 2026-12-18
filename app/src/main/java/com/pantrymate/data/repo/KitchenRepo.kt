@@ -46,7 +46,12 @@ open class KitchenRepo {
         val id = newId()
         val kitchen = Kitchen(id, name.trim(), id, members = mapOf(uid to member(uid, "Owner")), ownerId = uid)
 
-        kitchens.document(id).set(kitchen).await()
+        db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, id)
+            tx.set(kitchens.document(id), kitchen)
+            activity.append(tx, "Created kitchen", kitchen.name)
+            Unit
+        }.await()
         return kitchen
     }
 
@@ -83,9 +88,11 @@ open class KitchenRepo {
     open suspend fun transferOwnership(uid: String, kitchenId: String, target: String) {
         val ref = kitchens.document(kitchenId)
         db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, kitchenId)
             val kitchen = checkNotNull(tx.get(ref).toObject(Kitchen::class.java))
             val updated = kitchen.transferOwnership(uid, target)
             tx.update(ref, mapOf("members" to updated.members, "ownerId" to updated.ownerId))
+            activity.append(tx, "Transferred kitchen ownership", "New owner: ${kitchen.members[target]?.name}")
             Unit
         }.await()
     }
@@ -101,6 +108,7 @@ open class KitchenRepo {
         check(inventoryRefs.size <= 450) { "Too many inventory documents" }
         val shoppingRef = db.collection("shopping").document(kitchenId)
         db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, kitchenId)
             val kitchen = checkNotNull(tx.get(kitchenRef).toObject(Kitchen::class.java))
             val updated = kitchen.removeMember(uid, target)
             val inventories = inventoryRefs.map { tx.get(it) }
@@ -120,6 +128,8 @@ open class KitchenRepo {
                 if (items != shopping.items) tx.update(shoppingRef, "items", items)
             }
             tx.update(kitchenRef, "members", updated.members)
+            activity.append(tx, if (uid == target) "Left kitchen" else "Removed kitchen member",
+                "Member: ${kitchen.members[target]?.name}\nPersonal ingredients: ${if (deleteIngredients) "Deleted" else "Kept as shared"}\nShopping assignments: Released")
             Unit
         }.await()
     }
@@ -132,12 +142,14 @@ open class KitchenRepo {
         val candidate = member(uid, "Member")
 
         return db.runTransaction { transaction ->
+            val activity = ActivityRepo.writer(transaction, id)
             val kitchen = transaction.get(ref).toObject(Kitchen::class.java)
                 ?: return@runTransaction null
 
             if (uid in kitchen.members) return@runTransaction kitchen
 
             transaction.update(ref, FieldPath.of("members", uid), candidate)
+            activity.append(transaction, "Joined kitchen", kitchen.name)
             kitchen.copy(members = kitchen.members + (uid to candidate))
         }.await()
     }

@@ -144,6 +144,22 @@ service cloud.firestore {
         && resource.data.members[request.auth.uid].role == 'Owner';
     }
 
+    match /kitchens/{kitchenId}/activity/{activityId} {
+      allow read: if memberOf(kitchenId);
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['actorId', 'actorName', 'title', 'details', 'createdAt'])
+        && request.resource.data.actorId == request.auth.uid
+        && request.resource.data.actorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 250
+        && request.resource.data.details is string && request.resource.data.details.size() <= 17000
+        && request.resource.data.createdAt == request.time
+        && ((exists(/databases/$(database)/documents/kitchens/$(kitchenId))
+            && request.auth.uid in get(/databases/$(database)/documents/kitchens/$(kitchenId)).data.members)
+          || (existsAfter(/databases/$(database)/documents/kitchens/$(kitchenId))
+            && request.auth.uid in getAfter(/databases/$(database)/documents/kitchens/$(kitchenId)).data.members));
+      allow update, delete: if false;
+    }
+
     match /inventories/{inventoryId} {
       function validInventory() {
         let d = request.resource.data;

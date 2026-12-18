@@ -40,6 +40,7 @@ open class ShoppingRepo {
         val inventoryRef = db.collection("inventories").document(target.id)
         val shoppingRef = shopping.document(target.kitchen_id)
         db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, target.kitchen_id)
             val inventory = checkNotNull(tx.get(inventoryRef).toObject(Inventory::class.java))
             val list = checkNotNull(tx.get(shoppingRef).toObject(Shopping::class.java))
             check(inventory.kitchen_id == target.kitchen_id && list.kitchen_id == target.kitchen_id)
@@ -55,6 +56,7 @@ open class ShoppingRepo {
                     "ingredientChange" to mapOf("beforeIndex" to -1,
                         "afterIndex" to updated.ingredients.indexOfFirst { item -> inventory.ingredients.none { it.id == item.id } })))
                 tx.update(shoppingRef, "items", updated.shopping)
+                activity.append(tx, "Moved purchase to pantry", "Shopping: ${activity.shopping(original)}\nPantry: ${activity.ingredient(ingredient)}")
             }
             Unit
         }.await()
@@ -62,6 +64,7 @@ open class ShoppingRepo {
     open suspend fun update(kitchenId: String, change: (Shopping) -> Shopping) {
         val ref = shopping.document(kitchenId)
         db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, kitchenId)
             val current = checkNotNull(tx.get(ref).toObject(Shopping::class.java))
             check(current.kitchen_id == kitchenId)
             val updated = change(current)
@@ -73,7 +76,15 @@ open class ShoppingRepo {
                     .toObject(Kitchen::class.java))
                 check(assigned.all { it.assigned in kitchen.members }) { "This member left the kitchen" }
             }
-            if (updated.items != current.items) tx.update(ref, "items", updated.items)
+            if (updated.items != current.items) {
+                tx.update(ref, "items", updated.items)
+                val title = when {
+                    updated.items.size > current.items.size -> "Added shopping item"
+                    updated.items.size < current.items.size -> "Deleted shopping item"
+                    else -> "Updated shopping item"
+                }
+                activity.append(tx, title, activity.shoppingChanges(current.items, updated.items))
+            }
             Unit
         }.await()
     }
@@ -82,13 +93,17 @@ open class ShoppingRepo {
         val inventoryRef = db.collection("inventories").document(target.id)
         val shoppingRef = shopping.document(target.kitchen_id)
         db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, target.kitchen_id)
             val current = checkNotNull(tx.get(inventoryRef).toObject(Inventory::class.java))
             val list = checkNotNull(tx.get(shoppingRef).toObject(Shopping::class.java))
             check(current.kitchen_id == target.kitchen_id && list.kitchen_id == target.kitchen_id)
             val stock = current.ingredients.filter { it.assigned == null || it.assigned == uid }
             val updated = list.addMissing(recipe.assess(stock).missing)
             check(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.let { it.uid == uid && it.isEmailVerified } == true)
-            if (updated.items != list.items) tx.update(shoppingRef, "items", updated.items)
+            if (updated.items != list.items) {
+                tx.update(shoppingRef, "items", updated.items)
+                activity.append(tx, "Added missing recipe ingredients", recipe.name + "\n\n" + activity.shoppingChanges(list.items, updated.items))
+            }
             Unit
         }.await()
     }

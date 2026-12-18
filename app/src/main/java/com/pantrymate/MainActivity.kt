@@ -182,7 +182,7 @@ class MainActivity : AppCompatActivity() {
                             R.id.homeFragment, R.id.inventoryFragment, R.id.recipeFragment,
                             R.id.shoppingFragment, R.id.kitchenMembersFragment,
                             R.id.ingredientFormFragment, R.id.recipeDetailFragment,
-                            R.id.notificationFragment
+                            R.id.notificationFragment, R.id.activityFragment
                         )
                     ) {
                         nav.navigate(R.id.kitchenListFragment, null, androidx.navigation.navOptions {

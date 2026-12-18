@@ -46,6 +46,12 @@
             android:layout_marginBottom="@dimen/space_12" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/activity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/kitchen_activity" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/settings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
