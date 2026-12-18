@@ -2,7 +2,8 @@ package com.pantrymate.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pantrymate.data.demo.*
+import com.pantrymate.data.repo.SessionStore
+import com.pantrymate.data.repo.PantryState
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.IngredientWriteResult
 import com.pantrymate.data.model.IngredientConflictException
@@ -41,30 +42,27 @@ class PantryViewModel(
     val changingMembers = _changingMembers.asStateFlow()
 
     fun removeMember(kitchenId: String, target: String, deleteIngredients: Boolean, done: (Boolean) -> Unit) =
-        changeMembers(kitchenId, target == currentMemberId, done) { uid, demo ->
-            if (demo) repository.removeMember(kitchenId, target, deleteIngredients)
-            else remote.removeMember(uid, kitchenId, target, deleteIngredients)
+        changeMembers(kitchenId, target == currentMemberId, done) { uid ->
+            remote.removeMember(uid, kitchenId, target, deleteIngredients)
         }
 
     fun transferOwnership(kitchenId: String, target: String, done: (Boolean) -> Unit) =
-        changeMembers(kitchenId, false, done) { uid, demo ->
-            if (demo) repository.transferOwnership(kitchenId, target)
-            else remote.transferOwnership(uid, kitchenId, target)
+        changeMembers(kitchenId, false, done) { uid ->
+            remote.transferOwnership(uid, kitchenId, target)
         }
 
     private fun changeMembers(
         kitchenId: String, leaving: Boolean, done: (Boolean) -> Unit,
-        change: suspend (String, Boolean) -> Unit
+        change: suspend (String) -> Unit
     ) {
         if (kitchenId.isBlank() || kitchenId in _changingMembers.value ||
             kitchenId in _deletingKitchens.value) return done(false)
         val started = session
         val uid = currentMemberId
-        val demo = state.value.demo
         _changingMembers.value += kitchenId
         viewModelScope.launch {
             val success = try {
-                change(uid, demo)
+                change(uid)
                 if (started == session && leaving) {
                     val previous = state.value.selected
                     repository.replaceKitchens(state.value.kitchens.filterNot { it.id == kitchenId })
@@ -98,7 +96,7 @@ class PantryViewModel(
     val inventoryState = _inventoryState.asStateFlow()
     private var refreshJob: kotlinx.coroutines.Job? = null
     private var session = 0
-    private val repository = DemoRepository()
+    private val repository = SessionStore()
     val state = repository.state
     fun roleIn(kitchen: Kitchen) = kitchen.members[accountId ?: "me"]?.role.orEmpty()
 
@@ -108,6 +106,49 @@ class PantryViewModel(
     var inventoryFilter = "All"
     var inventoryOwnerFilter = "All"
     var shoppingFilter = "All"
+    private val savedRepo = com.pantrymate.data.repo.SavedRecipeRepo()
+    private var savedJob: Job? = null
+    private val _savedRecipes = MutableStateFlow<List<com.pantrymate.data.repo.SavedRecipe>>(emptyList())
+    val savedRecipes = _savedRecipes.asStateFlow()
+    private val _savedError = MutableStateFlow(false)
+    val savedError = _savedError.asStateFlow()
+    private fun loadSavedRecipes() {
+        savedJob?.cancel()
+        _savedRecipes.value = emptyList()
+        _savedError.value = false
+        val uid = accountId ?: return
+        val kitchenId = state.value.selected
+        if (kitchenId.isBlank()) return
+        val started = session
+        savedJob = viewModelScope.launch {
+            try {
+                savedRepo.observe(uid, kitchenId).collect {
+                    if (started == session && kitchenId == state.value.selected) _savedRecipes.value = it
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { if (started == session && kitchenId == state.value.selected) _savedError.value = true }
+        }
+    }
+    fun retrySavedRecipes() = loadSavedRecipes()
+    fun isRecipeSaved(id: String) = savedRecipes.value.any { it.recipe.id == id }
+    fun allowsExtras(id: String) = savedRecipes.value.find { it.recipe.id == id }?.allowExtras ?: recipeAllowExtras
+    fun toggleSavedRecipe(recipe: Recipe, done: (Boolean) -> Unit) {
+        val uid = accountId ?: return done(false)
+        val kitchenId = state.value.selected
+        val started = session
+        val remove = isRecipeSaved(recipe.id)
+        val extras = allowsExtras(recipe.id)
+        viewModelScope.launch {
+            val ok = try {
+                if (remove) savedRepo.delete(uid, kitchenId, recipe.id)
+                else savedRepo.save(uid, kitchenId, recipe, extras)
+                true
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { false }
+            if (started == session && kitchenId == state.value.selected) done(ok)
+        }
+    }
+    fun canEdit(item: Ingredient) = item.assigned == null || item.assigned == currentMemberId
     private var recipeJob: Job? = null
     val isGeneratingRecipes get() = recipeJob?.isActive == true
 
@@ -116,6 +157,7 @@ class PantryViewModel(
         recipeJob = null
         recipeResult.value = RecipeState.Initial
     }
+    var showSavedRecipes = false
     var recipeServings = 1
         private set
     var recipeAllowExtras = true
@@ -175,11 +217,6 @@ class PantryViewModel(
     }
     private var accountId: String? = null
 
-    fun demo(name: String = "Alex Morgan", email: String = "alex@example.com") {
-        if (!state.value.demo) clearSession()
-        repository.demo(true)
-        repository.profile(name, email)
-    }
 
     private fun clearSession() {
         session++
@@ -200,16 +237,15 @@ class PantryViewModel(
         resetKitchenView()
     }
 
-    fun endDemo() { clearSession() }
+    fun clearAccount() { clearSession() }
 
     fun authenticated(name: String, email: String, uid: String) {
-        val changed = accountId != uid || state.value.demo
+        val changed = accountId != uid
         if (changed) {
             clearSession()
             repository.replaceKitchens(emptyList())
         }
         accountId = uid
-        repository.demo(false)
         repository.profile(name, email)
         if (changed) refresh()
     }
@@ -275,9 +311,11 @@ class PantryViewModel(
     }
 
     private fun resetKitchenView() {
+        loadSavedRecipes()
         recipeJob?.cancel()
         recipeJob = null
         recipeResult.value = RecipeState.Initial
+        showSavedRecipes = false
         inventoryQuery = ""
         inventoryFilter = "All"
         inventoryOwnerFilter = "All"
@@ -285,30 +323,21 @@ class PantryViewModel(
     }
 
     fun createKitchen(name: String, done: (Boolean?) -> Unit = {}) {
-        if (state.value.demo) {
-            repository.create(name)
-            resetKitchenView()
-            done(true)
-        } else changeKitchen(done) { remote.createKitchen(it, name) }
+        changeKitchen(done) { remote.createKitchen(it, name) }
     }
 
     fun joinKitchen(code: String, done: (Boolean?) -> Unit) {
-        if (state.value.demo) {
-            val joined = repository.join(code)
-            if (joined) resetKitchenView()
-            done(joined)
-        } else changeKitchen(done) { remote.joinKitchen(it, code) }
+        changeKitchen(done) { remote.joinKitchen(it, code) }
     }
 
     fun deleteKitchen(id: String, done: (Boolean) -> Unit) {
         if (!canDeleteKitchen(id) || id in _deletingKitchens.value || id in _changingMembers.value) return done(false)
         val started = session
         val uid = accountId
-        val demo = state.value.demo
         _deletingKitchens.value = _deletingKitchens.value + id
         viewModelScope.launch {
             val success = try {
-                if (!demo) remote.deleteKitchen(checkNotNull(uid), id)
+                remote.deleteKitchen(checkNotNull(uid), id)
                 if (session == started) {
                     val previous = state.value.selected
                     repository.replaceKitchens(state.value.kitchens.filterNot { it.id == id })
@@ -382,12 +411,10 @@ class PantryViewModel(
             || shoppingState.value != DataLoadState.Ready) return done(false)
         val started = session
         val target = inventory
-        if (!state.value.demo && target?.kitchen_id != kitchenId) return done(false)
-        val demo = state.value.demo
+        if (target?.kitchen_id != kitchenId) return done(false)
         viewModelScope.launch {
             val success = try {
-                if (demo) repository.addPurchase(original, ingredient)
-                else shoppingRepo.addToPantry(checkNotNull(target), original, ingredient)
+                shoppingRepo.addToPantry(checkNotNull(target), original, ingredient)
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -398,33 +425,27 @@ class PantryViewModel(
         }
     }
     fun save(item: Ingredient, original: Ingredient?, done: (IngredientWriteResult) -> Unit) {
-        val demo = state.value.demo
         writeInventory(done) {
-            if (demo) repository.saveIngredient(item, original)
-            else inventories.addIngredient(it, item, original)
+            inventories.addIngredient(it, item, original)
         }
     }
 
     fun deleteIngredient(original: Ingredient, done: (IngredientWriteResult) -> Unit) {
-        val demo = state.value.demo
         writeInventory(done) {
-            if (demo) repository.deleteIngredient(original)
-            else inventories.deleteIngredient(it, original)
+            inventories.deleteIngredient(it, original)
         }
     }
 
     fun consumeIngredient(kitchenId: String, original: Ingredient, amount: Double, done: (IngredientWriteResult) -> Unit) {
         if (kitchenId != state.value.selected) return done(IngredientWriteResult.Error)
-        val demo = state.value.demo
         writeInventory(done) {
-            if (demo) repository.consumeIngredient(original, amount)
-            else inventories.consumeIngredient(it, original, amount)
+            inventories.consumeIngredient(it, original, amount)
         }
     }
 
     private fun writeInventory(done: (IngredientWriteResult) -> Unit, write: suspend (Inventory) -> Unit) {
         val kitchenId = state.value.selected
-        val target = if (state.value.demo) Inventory(kitchen_id = kitchenId) else inventory
+        val target = inventory
         if (kitchenId.isBlank() || target?.kitchen_id != kitchenId
             || inventoryState.value != DataLoadState.Ready) return done(IngredientWriteResult.Error)
         val started = session
@@ -449,13 +470,8 @@ class PantryViewModel(
         val started = session
         viewModelScope.launch {
             val success = try {
-                if (state.value.demo) {
-                    val list = Shopping(items = state.value.current.shopping)
-                    repository.replaceShopping(change(list).items)
-                } else {
-                    checkNotNull(accountId)
-                    shoppingRepo.update(kitchenId, change)
-                }
+                checkNotNull(accountId)
+                shoppingRepo.update(kitchenId, change)
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -484,7 +500,7 @@ class PantryViewModel(
             }
         }
     }
-    fun recipe(id: String?) = (recipeResult.value as? RecipeState.Success)?.suggestions?.find { it.recipe.id == id }?.recipe
+    fun recipe(id: String?) = (recipeResult.value as? RecipeState.Success)?.suggestions?.find { it.recipe.id == id }?.recipe ?: savedRecipes.value.find { it.recipe.id == id }?.recipe
 
     fun setRecipeOptions(servings: Int, allowExtras: Boolean) {
         require(servings in 1..12)
@@ -500,26 +516,24 @@ class PantryViewModel(
         val result = recipeResult.value as? RecipeState.Success ?: return
         recipeResult.value = result.copy(suggestions = result.suggestions.map { it.recipe.assess(recipeIngredients()) })
     }
-    private fun recipeIngredients(current: DemoState) = current.current.ingredients.filter {
+    private fun recipeIngredients(current: PantryState) = current.current.ingredients.filter {
         (it.assigned == null || it.assigned == currentMemberId) &&
             it.name.isNotBlank() && it.unit.isNotBlank() &&
             it.quantity.isFinite() && it.quantity > 0 && it.expiry > 0 && it.days >= 0
     }
     fun recipeIngredients() = recipeIngredients(state.value)
-    fun missing(recipe: Recipe) = repository.missing(recipe, recipeIngredients())
+    fun missing(recipe: Recipe) = recipe.assess(recipeIngredients()).missing
     fun addMissing(recipe: Recipe, done: (Boolean) -> Unit) {
-        if (!recipeAllowExtras || this.recipe(recipe.id) != recipe || inventoryState.value != DataLoadState.Ready ||
+        if (!allowsExtras(recipe.id) || this.recipe(recipe.id) != recipe || inventoryState.value != DataLoadState.Ready ||
             shoppingState.value != DataLoadState.Ready) return done(false)
         val kitchenId = state.value.selected
         val started = session
-        val demo = state.value.demo
         val target = inventory
         val uid = accountId
-        if (!demo && (target?.kitchen_id != kitchenId || uid == null)) return done(false)
+        if (target?.kitchen_id != kitchenId || uid == null) return done(false)
         viewModelScope.launch {
             val success = try {
-                if (demo) repository.addMissing(recipe)
-                else shoppingRepo.addRecipeMissing(checkNotNull(target), recipe, checkNotNull(uid))
+                shoppingRepo.addRecipeMissing(checkNotNull(target), recipe, checkNotNull(uid))
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -536,8 +550,7 @@ class PantryViewModel(
         if (inventoryState.value != DataLoadState.Ready) return
         val stock = recipeIngredients()
         if (stock.isEmpty()) { recipeResult.value = RecipeState.Empty; return }
-        val demo = state.value.demo
-        if (!demo && FirebaseAuth.getInstance().currentUser?.let { it.uid == accountId && it.isEmailVerified } != true) {
+        if (FirebaseAuth.getInstance().currentUser?.let { it.uid == accountId && it.isEmailVerified } != true) {
             recipeResult.value = RecipeState.Error(RecipeFailure.AUTH)
             return
         }
@@ -548,11 +561,7 @@ class PantryViewModel(
         recipeResult.value = RecipeState.Loading
         recipeJob = viewModelScope.launch {
             try {
-                val generated = if (demo) DemoRepository.recipes.map { recipe ->
-                    recipe.copy(servings = servings, ingredients = recipe.ingredients.map {
-                        it.copy(quantity = it.quantity * servings / recipe.servings)
-                    })
-                } else recipeRepo.generate(stock, servings, allowExtras)
+                val generated = recipeRepo.generate(stock, servings, allowExtras)
                 if (started == session && kitchenId == state.value.selected && recipeServings == servings && recipeAllowExtras == allowExtras) {
                     recipeResult.value = if (generated.isEmpty()) RecipeState.NoMatches
                         else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras, servings)

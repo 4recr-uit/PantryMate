@@ -8,6 +8,7 @@ sealed class IngredientWriteResult {
 
 class IngredientConflictException(val latest: Ingredient?) : Exception()
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 data class Inventory(
     val id: String = "",
     val kitchen_id: String = "",

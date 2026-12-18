@@ -61,12 +61,18 @@ open class InventoryRepo {
             val current = checkNotNull(tx.get(ref).toObject(Inventory::class.java))
             check(current.kitchen_id == target.kitchen_id)
             val updated = change(current)
+            val uid = checkNotNull(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser).uid
+            check(current.ingredients.filter { it.assigned != null && it.assigned != uid }
+                .all { old -> updated.ingredients.find { it.id == old.id } == old }) { "Only the ingredient owner can change this item" }
             if (assignedTo != null) {
                 val kitchen = checkNotNull(tx.get(db.collection("kitchens").document(target.kitchen_id))
                     .toObject(com.pantrymate.data.model.Kitchen::class.java))
                 check(assignedTo in kitchen.members) { "This member left the kitchen" }
             }
-            tx.update(ref, "ingredients", updated.ingredients)
+            val before = current.ingredients.firstOrNull { it !in updated.ingredients }
+            val after = updated.ingredients.firstOrNull { it !in current.ingredients }
+            tx.update(ref, mapOf("ingredients" to updated.ingredients,
+                "ingredientChange" to mapOf("beforeIndex" to current.ingredients.indexOf(before), "afterIndex" to updated.ingredients.indexOf(after))))
             Unit
         }.await()
     }

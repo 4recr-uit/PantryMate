@@ -207,6 +207,32 @@ class AuthViewModel(
         }
     }
 
+    fun updateAccount(name: String?, currentPassword: String = "", newPassword: String = "", done: (String?) -> Unit) {
+        if (_uiState.value.isLoading) return
+        val profile = _uiState.value.profile ?: return
+        if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done("Name must contain 1–80 characters.")
+        if (name == null && (currentPassword.isEmpty() || newPassword.length < 6 || currentPassword == newPassword))
+            return done("Enter your current password and a different new password of at least 6 characters.")
+        _uiState.update { it.copy(operation = AuthOperation.UpdateAccount) }
+        viewModelScope.launch {
+            val error = try {
+                check(authRepo.getCurrentUser()?.uid == profile.uid)
+                if (name != null) {
+                    val value = name.trim()
+                    profileRepo.updateName(profile.uid, value)
+                    if (_uiState.value.profile?.uid == profile.uid) _uiState.update {
+                        it.copy(profile = profile.copy(displayName = value))
+                    }
+                } else authRepo.changePassword(currentPassword, newPassword)
+                null
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (e is AuthException) e.toUserMessage() else "Could not update your account. Check your connection and try again."
+            } finally { finishOperation() }
+            if (_uiState.value.profile?.uid == profile.uid) done(error)
+        }
+    }
+
     fun logout() {
         if (_uiState.value.isLoading) return
 

@@ -67,6 +67,14 @@ class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : Au
         }
     }
 
+    override suspend fun changePassword(currentPassword: String, newPassword: String) = emailAction {
+        val user = checkNotNull(auth.currentUser)
+        val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(checkNotNull(user.email), currentPassword)
+        user.reauthenticate(credential).await()
+        check(auth.currentUser?.uid == user.uid)
+        user.updatePassword(newPassword).await()
+    }
+
     override suspend fun reloadCurrentUser(): AuthUser {
         return authenticate {
             val user = checkNotNull(auth.currentUser)

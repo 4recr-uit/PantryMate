@@ -72,6 +72,11 @@ class IngredientFormFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val id = arguments?.getString("ingredientId")
         val existing = vm.state.value.current.ingredients.find { it.id == id }
+        if (existing != null && !vm.canEdit(existing)) {
+            Toast.makeText(requireContext(), R.string.ingredient_owner_only, Toast.LENGTH_LONG).show()
+            findNavController().navigateUp()
+            return
+        }
         originalIngredient = if (savedInstanceState?.containsKey("original") == true) {
             savedInstanceState.getBundle("original")?.ingredient()
         } else existing

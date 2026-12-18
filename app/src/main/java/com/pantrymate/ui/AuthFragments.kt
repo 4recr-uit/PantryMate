@@ -82,10 +82,6 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
             go(R.id.signupFragment)
         }
 
-        binding.demo.setOnClickListener {
-            vm.demo()
-            resetTo(R.id.kitchenListFragment)
-        }
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
         binding.submit.isEnabled = available
@@ -111,6 +107,8 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
         }
 
         binding.submit.setOnClickListener {
+            binding.error.isVisible = false
+            binding.error.text = ""
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
 
@@ -144,7 +142,6 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
-                    binding.demo.isEnabled = !state.isLoading
                     binding.forgotPassword.isEnabled = !state.isLoading
                     binding.checkVerification.isEnabled = !state.isLoading
                     binding.resendVerification.isEnabled = !state.isLoading
@@ -193,10 +190,6 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
             }
         }
 
-        binding.demo.setOnClickListener {
-            vm.demo()
-            resetTo(R.id.kitchenListFragment)
-        }
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
         binding.submit.isEnabled = available
@@ -207,6 +200,8 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
         }
 
         binding.submit.setOnClickListener {
+            binding.error.isVisible = false
+            binding.error.text = ""
             val name = binding.name.text.toString().trim()
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
@@ -235,7 +230,6 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
-                    binding.demo.isEnabled = !state.isLoading
                 }
             }
             launch {

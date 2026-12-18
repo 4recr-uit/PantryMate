@@ -51,7 +51,9 @@ open class ShoppingRepo {
                         .toObject(Kitchen::class.java))
                     check(ingredient.assigned in kitchen.members) { "This member left the kitchen" }
                 }
-                tx.update(inventoryRef, "ingredients", updated.ingredients)
+                tx.update(inventoryRef, mapOf("ingredients" to updated.ingredients,
+                    "ingredientChange" to mapOf("beforeIndex" to -1,
+                        "afterIndex" to updated.ingredients.indexOfFirst { item -> inventory.ingredients.none { it.id == item.id } })))
                 tx.update(shoppingRef, "items", updated.shopping)
             }
             Unit

@@ -51,6 +51,10 @@ class PantryListAdapter(
         val b = holder.binding
         val context = b.root.context
 
+        val textColumn = b.title.parent as android.widget.LinearLayout
+        val columnParams = textColumn.layoutParams as android.widget.LinearLayout.LayoutParams
+        columnParams.marginStart = if (row.kind == RowKind.RECIPE) 0 else context.resources.getDimensionPixelSize(R.dimen.space_12)
+        textColumn.layoutParams = columnParams
         b.title.text = row.title
         b.subtitle.text = row.subtitle
         b.badge.text = row.badge
@@ -59,7 +63,7 @@ class PantryListAdapter(
         b.badge.isVisible = row.badge.isNotBlank()
 
         b.icon.setImageResource(row.icon)
-        b.icon.isVisible = row.kind != RowKind.HEADER
+        b.icon.isVisible = row.kind != RowKind.HEADER && row.kind != RowKind.RECIPE
 
         val textTone = when (row.tone) {
             R.color.warning -> R.color.warning_text

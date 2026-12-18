@@ -19,6 +19,27 @@ class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             .await().toObject(UserData::class.java)
     }
 
+    override suspend fun updateName(uid: String, name: String) {
+        require(name.isNotBlank() && name.length <= 80)
+        val kitchens = db.collection("kitchens")
+            .whereEqualTo(com.google.firebase.firestore.FieldPath.of("members", uid, "id"), uid)
+            .get(Source.SERVER).await().documents.map { it.reference }
+        // One atomic change keeps the profile and the membership names consistent.
+        db.runTransaction { tx ->
+            val profileRef = usersCollection.document(uid)
+            check(tx.get(profileRef).exists())
+            val current = kitchens.map { it to tx.get(it) }
+            tx.update(profileRef, "displayName", name)
+            current.forEach { (ref, snapshot) ->
+                val kitchen = snapshot.toObject(com.pantrymate.data.model.Kitchen::class.java)
+                if (kitchen?.members?.containsKey(uid) == true) {
+                    tx.update(ref, com.google.firebase.firestore.FieldPath.of("members", uid, "name"), name)
+                }
+            }
+            Unit
+        }.await()
+    }
+
     override suspend fun deleteUser(uid: String) {
         usersCollection.document(uid).delete().await()
     }

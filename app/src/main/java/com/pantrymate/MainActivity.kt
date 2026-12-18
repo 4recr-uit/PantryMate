@@ -64,8 +64,7 @@ class MainActivity : AppCompatActivity() {
         val kitchenId = intent.getStringExtra(ExpiryNotifications.EXTRA_KITCHEN) ?: return
         val uid = intent.getStringExtra(ExpiryNotifications.EXTRA_UID) ?: return
         val auth = authViewModel.uiState.value
-        if (auth.isLoading || auth.authState !is AuthState.Authenticated || pantry.state.value.demo ||
-            pantry.loadState.value != DataLoadState.Ready || supportFragmentManager.isStateSaved) return
+        if (auth.isLoading || auth.authState !is AuthState.Authenticated || pantry.loadState.value != DataLoadState.Ready || supportFragmentManager.isStateSaved) return
         val nav = (supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
         if (nav.currentDestination?.id in setOf(R.id.splashFragment, R.id.loginFragment, R.id.signupFragment)) return
         intent.removeExtra(ExpiryNotifications.EXTRA_KITCHEN)
@@ -123,8 +122,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         connectivity.registerDefaultNetworkCallback(networkCallback)
         checkConnection()
-        if (firebaseAvailable && authViewModel.uiState.value.authState is AuthState.Authenticated &&
-            !pantry.state.value.demo) ExpiryNotifications.checkSoon(this)
+        if (firebaseAvailable && authViewModel.uiState.value.authState is AuthState.Authenticated) ExpiryNotifications.checkSoon(this)
     }
 
     override fun onStop() {
@@ -192,7 +190,7 @@ class MainActivity : AppCompatActivity() {
                             launchSingleTop = true
                         })
                     }
-                    if (firebaseAvailable && !state.demo) {
+                    if (firebaseAvailable) {
                         val auth = authViewModel.uiState.value
                         val uid = auth.profile?.uid
                         if (!auth.isLoading && auth.authState is AuthState.Authenticated && uid != null && load == DataLoadState.Ready) {
@@ -218,7 +216,7 @@ class MainActivity : AppCompatActivity() {
         if (firebaseAvailable) lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 authViewModel.uiState.collect { state ->
-                    if (state.isLoading || pantry.state.value.demo) return@collect
+                    if (state.isLoading) return@collect
                     when (state.authState) {
                         AuthState.Initializing -> Unit
                         is AuthState.Authenticated -> state.profile?.let {
@@ -237,7 +235,7 @@ class MainActivity : AppCompatActivity() {
                             when (nav.currentDestination?.id) {
                                 R.id.splashFragment, R.id.loginFragment, R.id.signupFragment -> return@collect
                             }
-                            pantry.endDemo()
+                            pantry.clearAccount()
                             nav.navigate(R.id.loginFragment, null, androidx.navigation.navOptions {
                                 popUpTo(R.id.nav_graph) { inclusive = true }
                                 launchSingleTop = true
