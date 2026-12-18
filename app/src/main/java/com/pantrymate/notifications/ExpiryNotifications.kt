@@ -128,11 +128,18 @@ object ExpiryNotifications {
         val preferences = prefs(context)
         if (kitchen.id !in preferences.getStringSet("kitchens", emptySet()).orEmpty()) return
         val sentKey = "sent:$uid:${kitchen.id}"
+        val sentAlertsKey = "sent-alerts:$uid:${kitchen.id}"
         val day = today().toString()
-        val alreadySent = preferences.getString(sentKey, null) == day
-        val visible = manager(context).activeNotifications.any { it.tag == tag(kitchen.id) }
-        // Update a visible reminder silently, and respect dismissals for the rest of the day.
-        if (alreadySent && !visible) return
+        val sentAlerts = if (preferences.getString(sentKey, null) == day) {
+            preferences.getStringSet(sentAlertsKey, emptySet()).orEmpty()
+        } else {
+            emptySet()
+        }
+        val alertKeys = alerts.map { "${it.id}:${it.expiry}" }.toSet()
+        val shouldAlert = !sentAlerts.containsAll(alertKeys)
+        val notificationTag = tag(kitchen.id)
+        // A dismissal applies to reminders already sent today in this kitchen.
+        if (!shouldAlert && manager(context).activeNotifications.none { it.tag == notificationTag }) return
         val intent = Intent(context, MainActivity::class.java).apply {
             data = Uri.Builder().scheme("pantrymate").authority("expiry").appendPath(uid).appendPath(kitchen.id).build()
             putExtra(EXTRA_UID, uid)
@@ -158,10 +165,13 @@ object ExpiryNotifications {
             .setNumber(alerts.size).setAutoCancel(true).setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
-        if (!alreadySent) manager(context).cancel(tag(kitchen.id), 0)
         try {
-            manager(context).notify(tag(kitchen.id), 0, notification)
-            preferences.edit().putString(sentKey, day).apply()
+            if (shouldAlert) manager(context).cancel(notificationTag, 0)
+            manager(context).notify(notificationTag, 0, notification)
+            if (shouldAlert) {
+                preferences.edit().putString(sentKey, day)
+                    .putStringSet(sentAlertsKey, sentAlerts + alertKeys).apply()
+            }
         } catch (_: SecurityException) {
             // Notification permission may be revoked between the check and notify().
         }

@@ -11,10 +11,12 @@ items expiring today, and items expiring within three days appear in reminders.
 The Home expiry count and in-app alerts use the same ownership filter.
 
 Each kitchen has one notification containing expired/expiring counts and up to
-five ingredient names. A kitchen alerts at most once per local calendar day on
-each device. Further checks update an existing notification silently; dismissing
-it prevents it from reappearing that day. Empty or inaccessible kitchens have
-their notification removed.
+five ingredient names. The first reminder of the local calendar day alerts on
+each device. Later checks alert again when they find an eligible ingredient and
+expiry date that the app has not already announced that day. Checks with only
+previously announced ingredients and dates update a visible notification silently
+and respect a dismissal. Empty or inaccessible kitchens have their notification
+removed.
 
 Opening the app, changing the selected pantry's contents, or changing kitchen
 membership also queues a check after a short delay. Notification taps wait for
@@ -34,9 +36,9 @@ and cannot publish for a previous login session.
 
 Android may delay background work for battery or network reasons. This is not an
 exact-time alarm, and a force-stopped app must be opened again before background
-reminders resume. Reminder preferences store only session IDs, kitchen IDs and
-dates of sent notifications; no pantry contents are saved for offline use. They
-are excluded from backup and device transfer.
+reminders resume. Reminder preferences include ingredient IDs and expiry dates
+used to avoid repeat alerts for the day. These preferences are excluded from
+backup and device transfer.
 
 References:
 
