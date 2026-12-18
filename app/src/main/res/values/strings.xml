@@ -25,6 +25,7 @@
     <string name="join_kitchen">Join with code</string>
     <string name="account">Account</string>
     <string name="notifications">Notifications</string>
+    <string name="notifications_with_alerts">Notifications: expiry alerts available</string>
     <string name="members">Kitchen members</string>
     <string name="back">Back</string>
     <string name="more">More actions</string>

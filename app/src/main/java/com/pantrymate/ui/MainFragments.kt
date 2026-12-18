@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.MenuItemCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -31,8 +32,12 @@ import com.pantrymate.databinding.FragmentShoppingBinding
 import com.pantrymate.viewmodel.PantryViewModel
 import com.pantrymate.viewmodel.RecipeState
 import com.pantrymate.viewmodel.DataLoadState
+import kotlinx.coroutines.flow.combine
 
-abstract class ScreenFragment(layout: Int) : Fragment(layout) {
+abstract class ScreenFragment(
+    layout: Int,
+    private val showNotifications: Boolean = false
+) : Fragment(layout) {
     protected val vm: PantryViewModel by activityViewModels()
     private var reference: ContentScreenBinding? = null
     protected val b get() = requireNotNull(reference)
@@ -49,7 +54,24 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
         b.section.isVisible = false
         b.primary.isVisible = false
         b.secondary.isVisible = false
-        b.toolbar.menu.findItem(R.id.notifications).isVisible = false
+        val notifications = b.toolbar.menu.findItem(R.id.notifications)
+        notifications.isVisible = showNotifications
+        if (showNotifications) {
+            observe {
+                combine(vm.state, vm.inventoryState) { state, inventory ->
+                    inventory == DataLoadState.Ready &&
+                        state.current.ingredients.expiryAlerts(vm.currentMemberId).isNotEmpty()
+                }.collect { hasAlerts ->
+                    notifications.setIcon(
+                        if (hasAlerts) R.drawable.ic_notification_alert else R.drawable.ic_notification
+                    )
+                    MenuItemCompat.setContentDescription(
+                        notifications,
+                        getString(if (hasAlerts) R.string.notifications_with_alerts else R.string.notifications)
+                    )
+                }
+            }
+        }
 
         b.toolbar.setOnMenuItemClickListener {
             when (it.itemId) {
@@ -322,9 +344,8 @@ class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
     }
 }
 
-class HomeFragment : ScreenFragment(R.layout.fragment_home) {
+class HomeFragment : ScreenFragment(R.layout.fragment_home, showNotifications = true) {
     override fun configure() {
-        b.toolbar.menu.findItem(R.id.notifications).isVisible = true
         b.toolbar.setNavigationIcon(R.drawable.ic_switch)
         b.toolbar.setNavigationContentDescription(R.string.switch_kitchen)
         b.toolbar.setNavigationOnClickListener { resetTo(R.id.kitchenListFragment) }
@@ -476,7 +497,7 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
     }
 }
 
-class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
+class InventoryFragment : ScreenFragment(R.layout.fragment_inventory, showNotifications = true) {
     override fun configure() {
         title(R.string.pantry, R.string.kitchens_desc)
         b.heading.setText(R.string.my_pantry)
@@ -535,7 +556,7 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
     override fun onRow(row: UiRow) = editIngredient(row.id)
 }
 
-class RecipeFragment : ScreenFragment(R.layout.fragment_recipe) {
+class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotifications = true) {
     override fun onResume() {
         super.onResume()
         vm.refreshRecipeMatches()
@@ -711,7 +732,7 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
     }
 }
 
-class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
+class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping, showNotifications = true) {
     override fun configure() {
         title(R.string.shopping_title, R.string.shopping_help)
         b.feature.isVisible = true
