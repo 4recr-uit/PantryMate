@@ -12,4 +12,5 @@
     <fragment android:id="@+id/recipeDetailFragment" android:name="com.pantrymate.ui.RecipeDetailFragment" />
     <fragment android:id="@+id/shoppingFragment" android:name="com.pantrymate.ui.ShoppingFragment" />
     <fragment android:id="@+id/notificationFragment" android:name="com.pantrymate.ui.NotificationFragment" />
+    <fragment android:id="@+id/activityFragment" android:name="com.pantrymate.ui.ActivityFragment" />
 </navigation>

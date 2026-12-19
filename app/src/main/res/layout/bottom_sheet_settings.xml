@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/space_24">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/settings" android:textAppearance="@style/Text.PantryMate.Title"
+            android:layout_marginBottom="@dimen/space_12" android:accessibilityHeading="true" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/account_settings_help" android:textAppearance="@style/Text.PantryMate.Body"
+            android:layout_marginBottom="@dimen/space_24" />
+        <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/Text.PantryMate.Section" />
+        <TextView android:id="@+id/email" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/Text.PantryMate.Body" android:layout_marginBottom="@dimen/space_24" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/editName"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/edit_account_name" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/changePassword"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/change_password"
+            style="@style/Widget.Material3.Button.OutlinedButton" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancel"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/close_settings"
+            style="@style/Widget.Material3.Button.TextButton" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

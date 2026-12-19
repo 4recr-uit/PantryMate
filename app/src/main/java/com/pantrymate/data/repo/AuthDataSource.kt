@@ -9,6 +9,9 @@ interface AuthDataSource {
     suspend fun login(email: String, password: String): AuthUser
     suspend fun signup(email: String, password: String): AuthUser
     suspend fun sendEmailVerification()
+    suspend fun sendPasswordResetEmail(email: String)
+    suspend fun changePassword(currentPassword: String, newPassword: String)
+    suspend fun reloadCurrentUser(): AuthUser
     suspend fun rollbackSignup()
     fun logout()
     fun getCurrentUser(): AuthUser?
@@ -17,5 +20,6 @@ interface AuthDataSource {
 interface ProfileDataSource {
     suspend fun createProfile(user: UserData)
     suspend fun getProfile(uid: String): UserData?
+    suspend fun updateName(uid: String, name: String)
     suspend fun deleteUser(uid: String)
 }

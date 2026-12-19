@@ -64,6 +64,7 @@ class CreateKitchenBottomSheet :
 
 class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(BottomSheetJoinKitchenBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.description.setText(R.string.join_help)
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
             b.save.isEnabled = false
@@ -156,7 +157,8 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
                     requireNotNull(quantity),
                     b.unit.text.toString(),
                     assigned,
-                    item?.purchased ?: false
+                    item?.purchased ?: false,
+                    item?.pantryIngredientId
                 ),
                 item,
                 ::complete
@@ -179,10 +181,34 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
 class AccountBottomSheet :
     BindingSheet<BottomSheetAccountBinding>(BottomSheetAccountBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.activity.setOnClickListener {
+            if (vm.state.value.selected.isNotBlank()) {
+                val host = requireActivity().supportFragmentManager.findFragmentById(R.id.navHost) as androidx.navigation.fragment.NavHostFragment
+                host.navController.navigate(R.id.activityFragment)
+                dismiss()
+            }
+        }
+        b.settings.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag("settings") == null) {
+                SettingsBottomSheet().show(parentFragmentManager, "settings")
+                dismiss()
+            }
+        }
+        val auth = (requireActivity() as MainActivity).authViewModel
+        observe {
+            auth.uiState.collect { state ->
+                isCancelable = !state.isLoading
+                b.settings.isEnabled = !state.isLoading
+                b.signOut.isEnabled = !state.isLoading
+                b.switchKitchen.isEnabled = !state.isLoading
+                b.cancel.isEnabled = !state.isLoading
+            }
+        }
         observe {
             vm.state.collect { state ->
                 b.name.text = state.displayName
                 b.email.text = state.email
+                b.activity.isVisible = state.selected.isNotBlank()
             }
         }
         b.cancel.setOnClickListener { dismiss() }
@@ -207,9 +233,9 @@ class AccountBottomSheet :
                 .setPositiveButton(R.string.sign_out) { _, _ ->
                     val activity = requireActivity() as MainActivity
 
-                    if (activity.firebaseAvailable && !vm.state.value.demo) activity.authViewModel.logout()
+                    if (activity.firebaseAvailable) activity.authViewModel.logout()
 
-                    vm.endDemo()
+                    vm.clearAccount()
                     val host = activity.supportFragmentManager.findFragmentById(R.id.navHost) as androidx.navigation.fragment.NavHostFragment
                     host.navController.navigate(
                         R.id.loginFragment,
@@ -223,6 +249,99 @@ class AccountBottomSheet :
 
                     dismiss()
                 }.show()
+        }
+    }
+}
+
+class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheetSettingsBinding::inflate) {
+    private var editDialog: androidx.appcompat.app.AlertDialog? = null
+
+    private fun editAccount(editName: Boolean) {
+        if (editDialog != null) return
+        val auth = (requireActivity() as MainActivity).authViewModel
+        if (auth.uiState.value.isLoading) return
+        val form = DialogAccountEditBinding.inflate(layoutInflater)
+        form.nameLayout.isVisible = editName
+        form.currentPasswordLayout.isVisible = !editName
+        form.newPasswordLayout.isVisible = !editName
+        form.confirmPasswordLayout.isVisible = !editName
+        if (editName) form.name.setText(vm.state.value.displayName)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(if (editName) R.string.edit_account_name else R.string.change_password)
+            .setView(form.root).setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null).create()
+        editDialog = dialog
+        dialog.setOnDismissListener { editDialog = null }
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                form.error.isVisible = false
+                listOf(form.nameLayout, form.currentPasswordLayout, form.newPasswordLayout, form.confirmPasswordLayout)
+                    .forEach { it.error = null }
+                val name = form.name.text.toString().trim()
+                val current = form.currentPassword.text.toString()
+                val password = form.newPassword.text.toString()
+                if (editName) {
+                    if (name.isEmpty() || name.length > 80) {
+                        form.nameLayout.error = getString(R.string.account_name_invalid)
+                        return@setOnClickListener
+                    }
+                } else {
+                    if (current.isEmpty()) form.currentPasswordLayout.error = getString(R.string.required)
+                    if (password.length < 6) form.newPasswordLayout.error = getString(R.string.password_short)
+                    else if (current == password) form.newPasswordLayout.error = getString(R.string.password_unchanged)
+                    if (password != form.confirmPassword.text.toString()) form.confirmPasswordLayout.error = getString(R.string.password_mismatch)
+                    if (listOf(form.currentPasswordLayout, form.newPasswordLayout, form.confirmPasswordLayout).any { it.error != null }) return@setOnClickListener
+                }
+                dialog.setCancelable(false)
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+                listOf(form.name, form.currentPassword, form.newPassword, form.confirmPassword).forEach { it.isEnabled = false }
+                auth.updateAccount(if (editName) name else null, current, password) { error ->
+                    if (!isAdded || editDialog !== dialog || !dialog.isShowing) return@updateAccount
+                    dialog.setCancelable(true)
+                    dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                    listOf(form.name, form.currentPassword, form.newPassword, form.confirmPassword).forEach { it.isEnabled = true }
+                    if (error == null) {
+                        form.currentPassword.text?.clear()
+                        form.newPassword.text?.clear()
+                        form.confirmPassword.text?.clear()
+                        dialog.dismiss()
+                        android.widget.Toast.makeText(requireContext(), R.string.account_updated, android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        form.error.text = error
+                        form.error.isVisible = true
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    override fun onDestroyView() {
+        editDialog?.dismiss()
+        editDialog = null
+        super.onDestroyView()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.editName.setOnClickListener { editAccount(true) }
+        b.changePassword.setOnClickListener { editAccount(false) }
+        b.cancel.setOnClickListener { dismiss() }
+        val auth = (requireActivity() as MainActivity).authViewModel
+        observe {
+            auth.uiState.collect { state ->
+                isCancelable = !state.isLoading
+                b.editName.isEnabled = !state.isLoading
+                b.changePassword.isEnabled = !state.isLoading
+                b.cancel.isEnabled = !state.isLoading
+            }
+        }
+        observe {
+            vm.state.collect {
+                b.name.text = it.displayName
+                b.email.text = it.email
+            }
         }
     }
 }

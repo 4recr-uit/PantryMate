@@ -3,12 +3,15 @@ package com.pantrymate.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.model.AuthException
+import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.model.UserData
 import com.pantrymate.data.model.toUserMessage
 import com.pantrymate.data.repo.AuthDataSource
 import com.pantrymate.data.repo.ProfileDataSource
 import com.pantrymate.data.repo.AuthRepo
 import com.pantrymate.data.repo.ProfileRepo
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,33 +31,90 @@ class AuthViewModel(
     val events = _events.receiveAsFlow()
     val uiState = _uiState.asStateFlow()
 
+    private var authJob: Job? = null
+    fun retrySession() {
+        if (!_uiState.value.isLoading) observeAuth()
+    }
+
     init {
         observeAuth()
     }
 
     private fun observeAuth() {
-        viewModelScope.launch {
+        authJob?.cancel()
+        authJob = viewModelScope.launch {
             authRepo.observeAuthState().collectLatest { uid ->
                 if (_uiState.value.operation != AuthOperation.Idle) return@collectLatest
                 if (uid == null) {
-                    _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null) }
+                    _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
                 } else if (_uiState.value.profile?.uid != uid) {
                     try {
-                        val profile = requireNotNull(profileRepo.getProfile(uid)) {
-                            "Không tìm thấy hồ sơ người dùng"
-                        }
-                        _uiState.update {
-                            it.copy(authState = AuthState.Authenticated(uid), profile = profile)
-                        }
+                        val current = checkNotNull(authRepo.getCurrentUser())
+                        acceptUser(if (current.isEmailVerify) authRepo.reloadCurrentUser() else current)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        if (e == AuthException.NetworkError || e is FirebaseFirestoreException && e.code in setOf(
+                                FirebaseFirestoreException.Code.UNAVAILABLE,
+                                FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+                            )) return@collectLatest
                         authRepo.logout()
-                        _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null) }
+                        _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
                         _events.send(AuthEvent.Error("Không thể tải hồ sơ. Vui lòng đăng nhập lại."))
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun acceptUser(user: AuthUser) {
+        if (!user.isEmailVerify) {
+            _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null,
+                verificationEmail = user.email.orEmpty()) }
+            return
+        }
+        val profile = requireNotNull(profileRepo.getProfile(user.uid)) { "Không tìm thấy hồ sơ người dùng" }
+        _uiState.update { it.copy(authState = AuthState.Authenticated(user.uid), profile = profile,
+            verificationEmail = null) }
+    }
+
+    private fun emailOperation(operation: AuthOperation, action: suspend () -> Unit) {
+        if (_uiState.value.isLoading) return
+        _uiState.update { it.copy(operation = operation) }
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e == AuthException.UserDisabled || e == AuthException.InvalidCredentials) authRepo.logout()
+                _events.send(AuthEvent.Error(if (e is AuthException) e.toUserMessage()
+                    else "Không thể hoàn tất yêu cầu. Vui lòng thử lại."))
+            } finally {
+                finishOperation()
+            }
+        }
+    }
+
+    fun resetPassword(email: String) = emailOperation(AuthOperation.ResetPassword) {
+        authRepo.sendPasswordResetEmail(email.trim())
+        _events.send(AuthEvent.PasswordResetSent)
+    }
+
+    fun resendVerification() {
+        if (_uiState.value.verificationEmail == null) return
+        emailOperation(AuthOperation.SendVerification) {
+            authRepo.sendEmailVerification()
+            _events.send(AuthEvent.VerificationSent)
+        }
+    }
+
+    fun checkVerification() {
+        if (_uiState.value.verificationEmail == null) return
+        emailOperation(AuthOperation.CheckVerification) {
+            val user = authRepo.reloadCurrentUser()
+            acceptUser(user)
+            if (!user.isEmailVerify) _events.send(AuthEvent.Error("Email chưa được xác minh. Hãy mở liên kết trong email rồi kiểm tra lại."))
         }
     }
 
@@ -84,17 +144,7 @@ class AuthViewModel(
             try {
                 val user = authRepo.login(email.trim(), password)
 
-                val profile = profileRepo.getProfile(user.uid)
-                if (profile == null) {
-                    authRepo.logout()
-                    _events.send(AuthEvent.Error("Không tìm thấy hồ sơ người dùng"))
-                    return@launch
-                }
-
-                _uiState.update {
-                    it.copy(authState = AuthState.Authenticated(user.uid), profile = profile)
-                }
-                _events.send(AuthEvent.LoginSuccess)
+                acceptUser(user)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AuthException) {
@@ -122,6 +172,7 @@ class AuthViewModel(
 
         viewModelScope.launch {
             var accountCreated = false
+            var profileCreated = false
 
             try {
                 val user = authRepo.signup(email.trim(), password)
@@ -134,20 +185,51 @@ class AuthViewModel(
                         displayName = displayName.trim(),
                     )
                 )
+                profileCreated = true
 
                 authRepo.sendEmailVerification()
                 _events.send(AuthEvent.SignupSuccess)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (accountCreated) authRepo.rollbackSignup()
                 val message = if (e is AuthException) e.toUserMessage() else "Đăng ký thất bại"
-                _events.send(AuthEvent.Error(message))
+                if (profileCreated) {
+                    _events.send(AuthEvent.SignupVerificationPending("Tài khoản đã được tạo nhưng chưa gửi được email xác minh. Hãy đăng nhập để gửi lại. $message"))
+                } else {
+                    if (accountCreated) authRepo.rollbackSignup()
+                    _events.send(AuthEvent.Error(message))
+                }
             } finally {
                 authRepo.logout()
 
                 finishOperation()
             }
+        }
+    }
+
+    fun updateAccount(name: String?, currentPassword: String = "", newPassword: String = "", done: (String?) -> Unit) {
+        if (_uiState.value.isLoading) return
+        val profile = _uiState.value.profile ?: return
+        if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done("Name must contain 1–80 characters.")
+        if (name == null && (currentPassword.isEmpty() || newPassword.length < 6 || currentPassword == newPassword))
+            return done("Enter your current password and a different new password of at least 6 characters.")
+        _uiState.update { it.copy(operation = AuthOperation.UpdateAccount) }
+        viewModelScope.launch {
+            val error = try {
+                check(authRepo.getCurrentUser()?.uid == profile.uid)
+                if (name != null) {
+                    val value = name.trim()
+                    profileRepo.updateName(profile.uid, value)
+                    if (_uiState.value.profile?.uid == profile.uid) _uiState.update {
+                        it.copy(profile = profile.copy(displayName = value))
+                    }
+                } else authRepo.changePassword(currentPassword, newPassword)
+                null
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (e is AuthException) e.toUserMessage() else "Could not update your account. Check your connection and try again."
+            } finally { finishOperation() }
+            if (_uiState.value.profile?.uid == profile.uid) done(error)
         }
     }
 

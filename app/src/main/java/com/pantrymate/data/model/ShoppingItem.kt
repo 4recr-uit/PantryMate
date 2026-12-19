@@ -6,5 +6,6 @@ data class ShoppingItem(
     val quantity: Double = 0.0,
     val unit: String = "",
     val assigned: String? = null,
-    val purchased: Boolean = false
+    val purchased: Boolean = false,
+    val pantryIngredientId: String? = null
 )

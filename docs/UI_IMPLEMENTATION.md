@@ -41,7 +41,7 @@ Bốn bottom sheet gồm `CreateKitchenBottomSheet`, `JoinKitchenBottomSheet`, `
 - Phông sans/Roboto hệ thống; tiêu đề màn hình 24sp, tiêu đề mục 18sp, nội dung 16sp, chú thích 12sp.
 - Khoảng cách dùng chung 4/8/12/16/24/32dp; bán kính bo góc thẻ 16dp, nút/ô nhập 12dp; vùng chạm tối thiểu 48dp.
 - `content_screen.xml` dùng chung thanh công cụ, tiêu đề, các vùng tính năng/thống kê/tiến độ tùy chọn, bộ lọc, phần hiển thị trạng thái, danh sách và nút thao tác. Mỗi Fragment cấu hình những vùng cần dùng; kho nguyên liệu và mua sắm có nút nổi để thêm mới.
-- `item_content.xml` định nghĩa bố cục hàng thống nhất. Tám layout phần tử danh sách dùng lại bố cục này. `PantryListAdapter` sử dụng các lớp binding được sinh tương ứng và DiffUtil; sự kiện được chuyển qua callback, không phụ thuộc vào repository hay Fragment.
+- `PantryListAdapter` dùng `item_content.xml` và `ItemContentBinding` cho mọi dòng danh sách. Adapter dùng `RowKind` để điều chỉnh cách hiển thị, DiffUtil để cập nhật danh sách và callback để chuyển tiếp sự kiện.
 - Chuỗi văn bản, thông báo số nhiều về hạn sử dụng/số lượng, mảng đơn vị/nơi bảo quản, style, kích thước, vector cục bộ và nền biểu tượng được tách thành tài nguyên dùng chung. Layout login_layout.xml và các Fragment thử nghiệm cũ được thay bằng giao diện mới trong com.pantrymate.ui.
 - Insets xử lý thanh hệ thống, vùng khuyết màn hình và bàn phím. Biểu mẫu và bottom sheet có thể cuộn để thao tác khi bàn phím mở. Binding của Fragment và bottom sheet được giải phóng trong `onDestroyView`; adapter được gỡ khỏi danh sách khi hủy view.
 
@@ -97,14 +97,13 @@ Các mô hình mẫu được tách riêng gồm `Kitchen`, `Member`, `Ingredien
 
 ## Kiểm tra và kiểm thử
 
-Các lệnh build/kiểm thử sử dụng JDK đi kèm Android Studio đã cài, thông qua `JAVA_HOME`:
+Lệnh build sử dụng JDK đi kèm Android Studio đã cài, thông qua `JAVA_HOME`:
 
 ```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest --console=plain
-.\gradlew.bat connectedDebugAndroidTest --console=plain
+.\gradlew.bat assembleDebug --console=plain
 ```
 
-Năm bài kiểm thử JVM mới cho repository kiểm tra việc tách dữ liệu giữa các bếp, nguyên liệu hết hạn/không đủ số lượng, tránh thêm trùng từ công thức, cập nhật trạng thái mua sắm dùng chung và kiểm tra tạo/tham gia bếp. `UiFlowTest` kiểm tra việc khởi tạo giao diện và phạm vi hiển thị thanh điều hướng dưới, kiểm tra dữ liệu/chọn ngày/lưu nguyên liệu, thêm từ công thức sang mua sắm, bottom sheet/lưu mục mua sắm, điều hướng/quay lại/chuyển bếp qua các nút trên giao diện. Ảnh chụp được lưu trong thư mục `ui-screenshots` thuộc vùng external-files của ứng dụng trên thiết bị kiểm thử.
+Mã kiểm thử tự động và dependency dành cho test đã được xóa theo yêu cầu. Kết quả kiểm tra bên dưới được giữ lại làm lịch sử của bản UI trước khi tích hợp auth.
 
 Kết quả kiểm tra cuối cùng và danh sách file thay đổi được trình bày bên dưới.
 
@@ -138,7 +137,6 @@ Thay đổi có sẵn trong `.idea/gradle.xml` không thuộc lần triển khai
 
 ### Các file mã nguồn, tài nguyên, kiểm thử và tài liệu đã tạo
 
-- `app/src/androidTest/java/com/pantrymate/UiFlowTest.kt`
 - `app/src/main/java/com/pantrymate/data/demo/DemoRepository.kt`
 - `app/src/main/java/com/pantrymate/ui/AuthFragments.kt`
 - `app/src/main/java/com/pantrymate/ui/BottomSheets.kt`
@@ -184,14 +182,6 @@ Thay đổi có sẵn trong `.idea/gradle.xml` không thuộc lần triển khai
 - `app/src/main/res/layout/fragment_signup.xml`
 - `app/src/main/res/layout/fragment_splash.xml`
 - `app/src/main/res/layout/item_content.xml`
-- `app/src/main/res/layout/item_expiring_ingredient.xml`
-- `app/src/main/res/layout/item_ingredient.xml`
-- `app/src/main/res/layout/item_kitchen.xml`
-- `app/src/main/res/layout/item_member.xml`
-- `app/src/main/res/layout/item_notification.xml`
-- `app/src/main/res/layout/item_recipe.xml`
-- `app/src/main/res/layout/item_recipe_ingredient.xml`
-- `app/src/main/res/layout/item_shopping.xml`
 - `app/src/main/res/menu/bottom_navigation.xml`
 - `app/src/main/res/menu/screen_actions.xml`
 - `app/src/main/res/navigation/nav_graph.xml`

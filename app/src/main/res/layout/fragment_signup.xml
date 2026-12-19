@@ -152,11 +152,5 @@
             android:text="@string/to_login"
             style="@style/Widget.Material3.Button.TextButton" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/demo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/demo"
-            style="@style/Widget.Material3.Button.OutlinedButton" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

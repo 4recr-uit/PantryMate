@@ -3,9 +3,12 @@ package com.pantrymate.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.widget.Toast
 import android.os.Bundle
 import android.view.View
+import android.widget.ArrayAdapter
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.MenuItemCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -13,20 +16,30 @@ import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.pantrymate.R
-import com.pantrymate.data.demo.*
+import com.pantrymate.data.repo.PantryState
 import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.assess
 import com.pantrymate.data.model.RecipeIngredient
+import com.pantrymate.data.model.RecipeFailure
+import com.pantrymate.data.model.expiryAlerts
+import com.pantrymate.notifications.ExpiryNotifications
+import com.pantrymate.MainActivity
 import com.pantrymate.databinding.ContentScreenBinding
 import com.pantrymate.databinding.FragmentInventoryBinding
 import com.pantrymate.databinding.FragmentShoppingBinding
 import com.pantrymate.viewmodel.PantryViewModel
 import com.pantrymate.viewmodel.RecipeState
 import com.pantrymate.viewmodel.DataLoadState
+import kotlinx.coroutines.flow.combine
 
-abstract class ScreenFragment(layout: Int) : Fragment(layout) {
+abstract class ScreenFragment(
+    layout: Int,
+    private val showNotifications: Boolean = false
+) : Fragment(layout) {
     protected val vm: PantryViewModel by activityViewModels()
     private var reference: ContentScreenBinding? = null
     protected val b get() = requireNotNull(reference)
@@ -34,7 +47,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         reference = ContentScreenBinding.bind(view.findViewById(R.id.content))
-        rows = PantryListAdapter(::onRow, ::onMenu) { vm.togglePurchased(it.id, ::shoppingResult) }
+        rows = PantryListAdapter(::onRow, ::onMenu, ::onToggle)
 
         b.list.layoutManager = LinearLayoutManager(requireContext())
         b.list.adapter = rows
@@ -43,7 +56,24 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
         b.section.isVisible = false
         b.primary.isVisible = false
         b.secondary.isVisible = false
-        b.toolbar.menu.findItem(R.id.notifications).isVisible = false
+        val notifications = b.toolbar.menu.findItem(R.id.notifications)
+        notifications.isVisible = showNotifications
+        if (showNotifications) {
+            observe {
+                combine(vm.state, vm.inventoryState) { state, inventory ->
+                    inventory == DataLoadState.Ready &&
+                        state.current.ingredients.expiryAlerts(vm.currentMemberId).isNotEmpty()
+                }.collect { hasAlerts ->
+                    notifications.setIcon(
+                        if (hasAlerts) R.drawable.ic_notification_alert else R.drawable.ic_notification
+                    )
+                    MenuItemCompat.setContentDescription(
+                        notifications,
+                        getString(if (hasAlerts) R.string.notifications_with_alerts else R.string.notifications)
+                    )
+                }
+            }
+        }
 
         b.toolbar.setOnMenuItemClickListener {
             when (it.itemId) {
@@ -58,24 +88,33 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
             true
         }
 
+        if (this is InventoryFragment || this is ShoppingFragment) {
+            // Scroll the FAB clearance with the content instead of clipping the viewport.
+            val content = b.root.getChildAt(0)
+            content.setPadding(
+                content.paddingLeft, content.paddingTop, content.paddingRight,
+                content.paddingBottom + resources.getDimensionPixelSize(R.dimen.touch) +
+                    resources.getDimensionPixelSize(R.dimen.space_32)
+            )
+        }
         configure()
 
         observe {
             vm.state.collect {
-                b.eyebrow.setText(if (it.demo) R.string.demo_label else R.string.shared_kitchen_label)
+                b.eyebrow.setText(R.string.shared_kitchen_label)
                 render(it)
             }
         }
-        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment) {
+        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment || this is NotificationFragment || this is HomeFragment || this is RecipeDetailFragment) {
             val loadingState = when (this) {
                 is ShoppingFragment -> vm.shoppingState
-                is InventoryFragment -> vm.inventoryState
+                is InventoryFragment, is NotificationFragment, is HomeFragment, is RecipeDetailFragment -> vm.inventoryState
                 else -> vm.loadState
             }
             b.retry.setOnClickListener {
                 when (this) {
                     is ShoppingFragment -> vm.loadShopping()
-                    is InventoryFragment -> vm.loadInventory()
+                    is InventoryFragment, is NotificationFragment, is HomeFragment, is RecipeDetailFragment -> vm.loadInventory()
                     else -> vm.refresh()
                 }
             }
@@ -117,9 +156,34 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
     }
 
     protected open fun configure() {}
-    protected abstract fun render(state: DemoState)
+    protected abstract fun render(state: PantryState)
+    protected open fun onToggle(row: UiRow) { vm.togglePurchased(row.id, ::shoppingResult) }
     protected open fun onRow(row: UiRow) {}
-    protected open fun onMenu(row: UiRow, anchor: View) {}
+    protected open fun onMenu(row: UiRow, anchor: View) {
+        if (row.kind !in setOf(RowKind.INGREDIENT, RowKind.EXPIRING, RowKind.NOTIFICATION) ||
+            vm.inventoryState.value != DataLoadState.Ready) return
+        val item = vm.state.value.current.ingredients.find { it.id == row.id } ?: return
+        if (!vm.canEdit(item)) return
+        val kitchenId = vm.state.value.selected
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(0, 1, 0, R.string.record_usage)
+            menu.add(0, 2, 1, R.string.edit)
+            setOnMenuItemClickListener {
+                if (it.itemId == 1) {
+                    if (parentFragmentManager.findFragmentByTag("consumeIngredient") == null) {
+                        ConsumeIngredientBottomSheet().apply {
+                            arguments = Bundle().apply {
+                                putString("kitchenId", kitchenId)
+                                putBundle("original", item.snapshot())
+                            }
+                        }.show(parentFragmentManager, "consumeIngredient")
+                    }
+                } else editIngredient(item.id)
+                true
+            }
+            show()
+        }
+    }
     protected fun back() {
         b.toolbar.setNavigationIcon(R.drawable.ic_back)
         b.toolbar.setNavigationContentDescription(R.string.back)
@@ -153,9 +217,10 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
     protected fun filters(
         labels: List<Pair<String, Int>>,
         selected: String,
+        group: ChipGroup = b.filters,
         changed: (String) -> Unit
     ) {
-        b.filters.isVisible = true
+        group.isVisible = true
         labels.forEach { (key, label) ->
             val chip = Chip(requireContext()).apply {
                 id = View.generateViewId()
@@ -165,7 +230,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 key == selected
                 minHeight = resources.getDimensionPixelSize(R.dimen.touch)
             }
-            b.filters.addView(chip)
+            group.addView(chip)
             chip.setOnCheckedChangeListener { _, checked -> if (checked) changed(key) }
         }
     }
@@ -189,22 +254,34 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 item.days
             ) to R.color.primary
         }
+        val owner = item.assigned?.let { uid ->
+            val name = if (uid == vm.currentMemberId) vm.state.value.displayName
+                else vm.state.value.kitchen.members[uid]?.name ?: getString(R.string.former_member)
+            getString(R.string.personal_ingredient, name)
+        } ?: getString(R.string.shared_ingredient)
         val badge =  if (item.days < 0) status else getString(if (item.days <= 3) R.string.soon else R.string.fresh) + " · " + status
 
         return UiRow(
             item.id,
             item.name,
-            getString(R.string.ingredient_summary, number(item.quantity), item.unit, item.location),
+            getString(R.string.ingredient_summary, number(item.quantity), item.unit, item.location) + " · " + owner,
             badge,
             kind,
             if (item.days < 0 || kind == RowKind.NOTIFICATION) R.drawable.ic_warning else R.drawable.ic_leaf,
-            tone
+            tone,
+            hasMenu = true,
+            menuEnabled = vm.inventoryState.value == DataLoadState.Ready && vm.canEdit(item)
         )
     }
 
-    protected fun editIngredient(id: String) = go(R.id.ingredientFormFragment, Bundle().apply {
-        putString("ingredientId", id)
-    })
+    protected fun editIngredient(id: String) {
+        val item = vm.state.value.current.ingredients.find { it.id == id } ?: return
+        if (!vm.canEdit(item)) {
+            Toast.makeText(requireContext(), R.string.ingredient_owner_only, Toast.LENGTH_SHORT).show()
+            return
+        }
+        go(R.id.ingredientFormFragment, Bundle().apply { putString("ingredientId", id) })
+    }
 
     override fun onDestroyView() {
         b.list.adapter = null
@@ -231,7 +308,7 @@ class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
         }
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         rows.submitList(state.kitchens.map {
             UiRow(
                 it.id,
@@ -275,9 +352,8 @@ class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
     }
 }
 
-class HomeFragment : ScreenFragment(R.layout.fragment_home) {
+class HomeFragment : ScreenFragment(R.layout.fragment_home, showNotifications = true) {
     override fun configure() {
-        b.toolbar.menu.findItem(R.id.notifications).isVisible = true
         b.toolbar.setNavigationIcon(R.drawable.ic_switch)
         b.toolbar.setNavigationContentDescription(R.string.switch_kitchen)
         b.toolbar.setNavigationOnClickListener { resetTo(R.id.kitchenListFragment) }
@@ -299,16 +375,15 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
         }
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         b.toolbar.title = state.kitchen.name
         b.heading.text = getString(R.string.greeting, state.displayName)
         b.statOne.text = getString(R.string.total_count, state.current.ingredients.size)
         b.statTwo.text = getString(R.string.soon_count,
-                state.current.ingredients.count { it.days in 0..3 })
+                state.current.ingredients.expiryAlerts(vm.currentMemberId).count { it.days >= 0 })
 
-        val urgent = state.current.ingredients.filter {
-            it.days in 0..3
-        }.sortedBy { it.expiry }.take(3)
+        val urgent = state.current.ingredients.expiryAlerts(vm.currentMemberId)
+            .filter { it.days >= 0 }.take(3)
 
         rows.submitList(urgent.map { ingredientRow(it, RowKind.EXPIRING) })
 
@@ -325,14 +400,17 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
             shopping.count { it.purchased },
             shopping.size
         )
-        b.secondary.text = getString(R.string.member_summary, state.kitchen.memberCount)
+        b.secondary.text = resources.getQuantityString(R.plurals.member_summary, state.kitchen.memberCount, state.kitchen.memberCount)
     }
 
     override fun onRow(row: UiRow) = editIngredient(row.id)
 }
 
 class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members) {
+    private var kitchenId = ""
+
     override fun configure() {
+        kitchenId = vm.state.value.selected
         back()
         title(R.string.members, R.string.members_help)
 
@@ -352,12 +430,25 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             )
             Snackbar.make(b.root, R.string.copied, Snackbar.LENGTH_SHORT).show()
         }
+
+        action(R.string.leave_kitchen) {
+            if (vm.canDeleteKitchen(kitchenId)) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.leave_kitchen)
+                    .setMessage(R.string.owner_leave_help)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } else confirmRemoval(vm.currentMemberId, vm.state.value.displayName)
+        }
+        observe { vm.changingMembers.collect { render(vm.state.value) } }
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         b.toolbar.title = state.kitchen.name
-        b.subtitle.text = getString(R.string.member_summary, state.kitchen.memberCount)
+        b.subtitle.text = resources.getQuantityString(R.plurals.member_summary, state.kitchen.memberCount, state.kitchen.memberCount)
         b.featureBody.text = state.kitchen.code
+        val busy = kitchenId in vm.changingMembers.value
+        b.primary.isEnabled = !busy
 
         rows.submitList(vm.members.map {
             UiRow(
@@ -365,13 +456,56 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
                 if (it.id == vm.currentMemberId) state.displayName else it.name,
                 it.role,
                 kind = RowKind.MEMBER,
-                icon = R.drawable.ic_account
+                icon = R.drawable.ic_account,
+                hasMenu = vm.canDeleteKitchen(kitchenId) && it.id != vm.currentMemberId && it.role == "Member",
+                menuEnabled = !busy
             )
         })
     }
+
+    private fun memberResult(success: Boolean) {
+        if (view == null) return
+        Snackbar.make(b.root, if (success) R.string.member_updated else R.string.member_change_failed,
+            Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun confirmRemoval(uid: String, name: String) {
+        var deleteIngredients = false
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(if (uid == vm.currentMemberId) R.string.leave_kitchen_confirm else R.string.kick_member_confirm, name))
+            .setSingleChoiceItems(arrayOf(getString(R.string.keep_member_items), getString(R.string.delete_member_items)), 0) { _, which ->
+                deleteIngredients = which == 1
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.confirm) { _, _ ->
+                vm.removeMember(kitchenId, uid, deleteIngredients, ::memberResult)
+            }
+            .show()
+    }
+
+    override fun onMenu(row: UiRow, anchor: View) {
+        if (!vm.canDeleteKitchen(kitchenId) || kitchenId in vm.changingMembers.value) return
+        val member = vm.members.find { it.id == row.id && it.role == "Member" } ?: return
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(0, 1, 0, R.string.kick_member)
+            menu.add(0, 2, 1, R.string.transfer_ownership)
+            setOnMenuItemClickListener {
+                if (it.itemId == 1) confirmRemoval(member.id, member.name)
+                else MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.transfer_ownership)
+                    .setMessage(getString(R.string.transfer_ownership_message, member.name))
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.confirm) { _, _ ->
+                        vm.transferOwnership(kitchenId, member.id, ::memberResult)
+                    }.show()
+                true
+            }
+            show()
+        }
+    }
 }
 
-class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
+class InventoryFragment : ScreenFragment(R.layout.fragment_inventory, showNotifications = true) {
     override fun configure() {
         title(R.string.pantry, R.string.kitchens_desc)
         b.heading.setText(R.string.my_pantry)
@@ -395,6 +529,19 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
             render(vm.state.value)
         }
 
+        b.ownerFilterScroll.isVisible = true
+        filters(
+            listOf(
+                "All" to R.string.all_owners,
+                "Shared" to R.string.shared_ingredient,
+                "Mine" to R.string.my_items,
+                "Others" to R.string.other_members_items
+            ), vm.inventoryOwnerFilter, b.ownerFilters
+        ) {
+            vm.inventoryOwnerFilter = it
+            render(vm.state.value)
+        }
+
         action(R.string.add_ingredient) {
             go(R.id.ingredientFormFragment)
         }
@@ -404,7 +551,7 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
         }
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         val list = vm.inventory()
         rows.submitList(list.map { ingredientRow(it) })
 
@@ -417,31 +564,76 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
     override fun onRow(row: UiRow) = editIngredient(row.id)
 }
 
-class RecipeFragment : ScreenFragment(R.layout.fragment_recipe) {
+class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotifications = true) {
+    override fun onResume() {
+        super.onResume()
+        vm.refreshRecipeMatches()
+    }
+
     override fun configure() {
         title(R.string.recipe_title, R.string.recipe_desc)
 
         b.feature.isVisible = true
+        b.recipeOptions.isVisible = true
+        b.recipeServings.isSaveEnabled = false
+        b.allowExtraIngredients.isSaveEnabled = false
+        b.recipeServings.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line,
+            (1..12).map { it.toString() }))
+        b.recipeServings.setText(vm.recipeServings.toString(), false)
+        b.allowExtraIngredients.isChecked = vm.recipeAllowExtras
+        b.recipeServings.setOnItemClickListener { _, _, position, _ ->
+            vm.setRecipeOptions(position + 1, b.allowExtraIngredients.isChecked)
+        }
+        b.allowExtraIngredients.setOnCheckedChangeListener { _, checked ->
+            vm.setRecipeOptions(vm.recipeServings, checked)
+        }
         b.featureTitle.setText(R.string.recipe_intro)
         b.featureAction.setText(R.string.generate)
         b.featureAction.setOnClickListener { vm.generate() }
-        b.retry.setOnClickListener { vm.generate() }
+        b.retry.setOnClickListener { if (vm.showSavedRecipes) vm.retrySavedRecipes() else vm.generate() }
+        secondary(R.string.cancel_recipe_generation) { vm.cancelRecipeGeneration() }
+        filters(listOf("Suggestions" to R.string.recipe_suggestions, "Saved" to R.string.saved_recipes),
+            if (vm.showSavedRecipes) "Saved" else "Suggestions") {
+            vm.showSavedRecipes = it == "Saved"
+            renderRecipes(vm.recipes.value)
+        }
+        observe { vm.savedRecipes.collect { renderRecipes(vm.recipes.value) } }
+        observe { vm.savedError.collect { renderRecipes(vm.recipes.value) } }
 
         observe { vm.recipes.collect {
             renderRecipes(it)
         }}
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         b.featureBody.text = getString(
             R.string.available_summary,
-            state.current.ingredients.count { it.days >= 0 })
+            vm.recipeIngredients().size)
+        b.featureAction.setText(R.string.generate)
         renderRecipes(vm.recipes.value)
     }
 
     private fun renderRecipes(state: RecipeState) {
+        b.primary.isVisible = false
+        b.feature.isVisible = !vm.showSavedRecipes
+        b.section.isVisible = true
+        b.section.setText(if (vm.showSavedRecipes) R.string.saved_recipes else R.string.recipe_suggestions)
+        if (vm.showSavedRecipes) {
+            b.loading.isVisible = false
+            b.secondary.isVisible = false
+            b.retry.isVisible = vm.savedError.value
+            val saved = vm.savedRecipes.value
+            b.status.isVisible = vm.savedError.value || saved.isEmpty()
+            b.status.setText(if (vm.savedError.value) R.string.saved_recipes_error else R.string.no_saved_recipes)
+            rows.submitList(saved.map { recipeRow(it.recipe.assess(vm.recipeIngredients())) })
+            return
+        }
         b.loading.isVisible = state is RecipeState.Loading
-        b.featureAction.isEnabled = state !is RecipeState.Loading
+        b.secondary.isVisible = state is RecipeState.Loading && vm.isGeneratingRecipes
+        val busy = state is RecipeState.Loading || vm.inventoryState.value != DataLoadState.Ready
+        b.featureAction.isEnabled = !busy
+        b.recipeServings.isEnabled = !busy
+        b.allowExtraIngredients.isEnabled = !busy
 
         b.retry.isVisible = state is RecipeState.Error
 
@@ -450,24 +642,41 @@ class RecipeFragment : ScreenFragment(R.layout.fragment_recipe) {
         b.status.setText(
             when (state) {
                 RecipeState.Initial -> R.string.recipe_desc
-                RecipeState.Loading -> R.string.generating
+                RecipeState.Loading -> if (vm.inventoryState.value == DataLoadState.Loading) R.string.loading else R.string.generating
                 RecipeState.Empty -> R.string.empty_recipe
-                RecipeState.Error -> R.string.recipe_error
+                RecipeState.NoMatches -> R.string.no_matching_recipes
+                is RecipeState.Error -> when (state.reason) {
+                    RecipeFailure.SETUP -> R.string.recipe_setup_error
+                    RecipeFailure.QUOTA -> R.string.recipe_quota_error
+                    RecipeFailure.NETWORK -> R.string.recipe_network_error
+                    RecipeFailure.TIMEOUT -> R.string.recipe_timeout_error
+                    RecipeFailure.RESPONSE -> R.string.recipe_response_error
+                    RecipeFailure.AUTH -> R.string.recipe_auth_error
+                    RecipeFailure.INVENTORY -> R.string.recipe_inventory_error
+                    RecipeFailure.GENERAL -> R.string.recipe_error
+                }
                 else -> R.string.done
             }
         )
 
-        rows.submitList(if (state is RecipeState.Success) state.recipes.map {
-            val missing = vm.missing(it).size
-            UiRow(
-                it.id,
-                it.name,
-                it.description + "\n" + getString(R.string.recipe_meta, it.minutes, it.servings),
-                getString(R.string.recipe_stock, it.ingredients.size - missing, missing),
-                RowKind.RECIPE,
-                R.drawable.ic_meal
-            )
-        } else emptyList())
+        if (state is RecipeState.Error && !state.diagnostic.isNullOrBlank()) {
+            b.status.append("\n\n${state.diagnostic}")
+        }
+        if (state is RecipeState.Success && state.suggestions.size < 3) {
+            b.status.isVisible = true
+            b.status.setText(R.string.recipe_fewer_results)
+        }
+        rows.submitList(if (state is RecipeState.Success) state.suggestions.map(::recipeRow) else emptyList())
+    }
+
+    private fun recipeRow(suggestion: com.pantrymate.data.model.RecipeSuggestion): UiRow {
+        val recipe = suggestion.recipe
+        return UiRow(recipe.id, recipe.name,
+            getString(R.string.recipe_meta, recipe.minutes, recipe.servings) + "\n" + recipe.description,
+            if (suggestion.readyToCook) getString(R.string.recipe_ready)
+            else getString(R.string.recipe_match, suggestion.matchPercent, suggestion.missing.size),
+            RowKind.RECIPE, R.drawable.ic_meal,
+            if (suggestion.readyToCook) R.color.primary else R.color.warning)
     }
 
     override fun onRow(row: UiRow) =
@@ -480,16 +689,32 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
     override fun configure() {
         back()
         b.hero.isVisible = true
+        observe { vm.shoppingState.collect { render(vm.state.value) } }
+        observe { vm.savedRecipes.collect { render(vm.state.value) } }
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         val recipe = vm.recipe(arguments?.getString("recipeId"))
 
         if (recipe == null) {
-            empty(true, R.string.no_item)
+            rows.submitList(emptyList())
+            b.primary.isVisible = false
+            b.details.isVisible = false
+            b.secondary.isVisible = false
+            empty(true, R.string.recipe_not_available)
             return
         }
 
+        secondary(if (vm.isRecipeSaved(recipe.id)) R.string.unsave_recipe else R.string.save_recipe) {
+            b.secondary.isEnabled = false
+            vm.toggleSavedRecipe(recipe) { success ->
+                if (view != null) {
+                    b.secondary.isEnabled = true
+                    if (!success) Toast.makeText(requireContext(), R.string.error_title, Toast.LENGTH_LONG).show()
+                    render(vm.state.value)
+                }
+            }
+        }
         b.heading.text = recipe.name
         b.subtitle.text = recipe.description + "\n" + getString(
             R.string.recipe_meta,
@@ -498,11 +723,15 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
         )
 
         val missing = vm.missing(recipe)
-        val available = recipe.ingredients.filterNot { it in missing }
+        val available = recipe.ingredients.mapNotNull { required ->
+            val shortage = missing.find { it.stockName == required.stockName && it.unit == required.unit }
+            val quantity = required.quantity - (shortage?.quantity ?: 0.0)
+            if (quantity > 1e-9) required.copy(quantity = quantity) else null
+        }
 
         fun row(it: RecipeIngredient, available: Boolean) = UiRow(
-            it.name,
-            it.name,
+            "${if (available) "available" else "missing"}-${it.stockName}-${it.unit}",
+            if (it.pantryName != null && !it.pantryName.equals(it.name, true)) "${it.name} (${it.pantryName})" else it.name,
             getString(R.string.recipe_quantity, number(it.quantity), it.unit),
             getString(if (available) R.string.available_mark else R.string.missing_mark),
             RowKind.RECIPE_INGREDIENT,
@@ -534,11 +763,15 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
                     .setAction(R.string.shopping) { mainTab(R.id.shoppingFragment) }.show()
             }
         }
-        b.primary.isEnabled = missing.isNotEmpty()
+        b.primary.isVisible = vm.allowsExtras(recipe.id)
+        b.primary.isEnabled = missing.isNotEmpty() && vm.inventoryState.value == DataLoadState.Ready &&
+            vm.shoppingState.value == DataLoadState.Ready
+        if (!vm.allowsExtras(recipe.id) && missing.isNotEmpty()) empty(true, R.string.recipe_pantry_changed)
+        else b.status.isVisible = false
     }
 }
 
-class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
+class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping, showNotifications = true) {
     override fun configure() {
         title(R.string.shopping_title, R.string.shopping_help)
         b.feature.isVisible = true
@@ -573,7 +806,7 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
         }
     }
 
-    override fun render(state: DemoState) {
+    override fun render(state: PantryState) {
         val all = state.current.shopping
         val purchased = all.count { it.purchased }
 
@@ -599,7 +832,8 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
                     number(item.quantity),
                     item.unit
                 ) + " · " + assignment,
-                getString(if (item.purchased) R.string.purchased else R.string.to_buy),
+                getString(if (item.purchased) R.string.purchased else R.string.to_buy) +
+                    if (item.pantryIngredientId != null) " · " + getString(R.string.added_to_pantry) else "",
                 RowKind.SHOPPING,
                 R.drawable.ic_shopping,
                 purchased = item.purchased
@@ -607,6 +841,24 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
         })
     }
 
+    private fun addToPantry(item: com.pantrymate.data.model.ShoppingItem) {
+        go(R.id.ingredientFormFragment, Bundle().apply {
+            putString("kitchenId", vm.state.value.selected)
+            putString("shoppingId", item.id)
+            putString("shoppingName", item.name)
+            putDouble("shoppingQuantity", item.quantity)
+            putString("shoppingUnit", item.unit)
+        })
+    }
+
+    override fun onToggle(row: UiRow) {
+        val item = vm.state.value.current.shopping.find { it.id == row.id } ?: return
+        if (item.purchased) vm.togglePurchased(row.id) { success ->
+            shoppingResult(success)
+            if (!success && view != null) rows.notifyDataSetChanged()
+        }
+        else addToPantry(item)
+    }
     override fun onRow(row: UiRow) {
         ShoppingItemBottomSheet().apply {
             arguments = Bundle().apply { putString("shoppingId", row.id) }
@@ -624,6 +876,7 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
             if (item.assigned == vm.currentMemberId) R.string.unclaim else R.string.claim
         )
 
+        if (item.pantryIngredientId == null) popup.menu.add(0, 5, 0, R.string.add_to_pantry)
         popup.menu.add(0, 2, 1,
             if (item.purchased) R.string.undo_purchased else R.string.mark_purchased
         )
@@ -633,7 +886,8 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
         popup.setOnMenuItemClickListener {
             when (it.itemId) {
                 1 -> vm.claim(row.id, ::shoppingResult)
-                2 -> vm.togglePurchased(row.id, ::shoppingResult)
+                2 -> onToggle(row)
+                5 -> addToPantry(item)
                 3 -> onRow(row)
                 4 -> MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.delete_title).setMessage(item.name)
@@ -654,10 +908,19 @@ class NotificationFragment : ScreenFragment(R.layout.fragment_notification) {
     override fun configure() {
         back()
         title(R.string.notifications, R.string.alert_sections)
+        secondary(R.string.enable_expiry_reminders) {
+            (requireActivity() as MainActivity).enableExpiryReminders()
+        }
     }
 
-    override fun render(state: DemoState) {
-        val alerts = state.current.ingredients.filter { it.days <= 3 }.sortedBy { it.days }
+    override fun onResume() {
+        super.onResume()
+        if (vm.inventoryState.value == DataLoadState.Ready) render(vm.state.value)
+    }
+
+    override fun render(state: PantryState) {
+        b.secondary.isVisible = !ExpiryNotifications.canNotify(requireContext())
+        val alerts = state.current.ingredients.expiryAlerts(vm.currentMemberId)
         val list = mutableListOf<UiRow>()
         val expired = alerts.filter { it.days < 0 }
         val soon = alerts.filter { it.days >= 0 }

@@ -1,6 +1,7 @@
 package com.pantrymate.data.repo
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.pantrymate.data.model.AuthErrorMapper
 import com.pantrymate.data.model.AuthUser
 import com.pantrymate.data.model.toAuthUser
@@ -43,8 +44,45 @@ class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : Au
 
     override fun logout() = auth.signOut()
 
-    override suspend fun sendEmailVerification(){
-        auth.currentUser?.sendEmailVerification()?.await()
+    private suspend fun emailAction(action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AuthErrorMapper.map(e)
+        }
+    }
+
+    override suspend fun sendEmailVerification() = emailAction {
+        checkNotNull(auth.currentUser).sendEmailVerification().await()
+    }
+
+    override suspend fun sendPasswordResetEmail(email: String) = emailAction {
+        try {
+            auth.sendPasswordResetEmail(email).await()
+        } catch (e: FirebaseAuthInvalidUserException) {
+            // Keep the same response whether an email is registered or not.
+            if (e.errorCode != "ERROR_USER_NOT_FOUND") throw e
+        }
+    }
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String) = emailAction {
+        val user = checkNotNull(auth.currentUser)
+        val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(checkNotNull(user.email), currentPassword)
+        user.reauthenticate(credential).await()
+        check(auth.currentUser?.uid == user.uid)
+        user.updatePassword(newPassword).await()
+    }
+
+    override suspend fun reloadCurrentUser(): AuthUser {
+        return authenticate {
+            val user = checkNotNull(auth.currentUser)
+            user.reload().await()
+            // Refresh the email_verified claim used by Firestore Rules as well.
+            user.getIdToken(true).await()
+            user
+        }
     }
 
     override suspend fun rollbackSignup() {

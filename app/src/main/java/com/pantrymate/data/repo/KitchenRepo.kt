@@ -1,5 +1,6 @@
 package com.pantrymate.data.repo
 
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldPath
 import com.pantrymate.data.model.*
@@ -38,14 +39,19 @@ open class KitchenRepo {
 
     open suspend fun listKitchens(uid: String): List<Kitchen> =
         kitchens.whereEqualTo(FieldPath.of("members", uid, "id"), uid)
-            .get().await().toObjects(Kitchen::class.java)
+            .get(Source.SERVER).await().toObjects(Kitchen::class.java)
 
     open suspend fun createKitchen(uid: String, name: String): Kitchen {
         require(name.isNotBlank())
         val id = newId()
-        val kitchen = Kitchen(id, name.trim(), id, members = mapOf(uid to member(uid, "Owner")))
+        val kitchen = Kitchen(id, name.trim(), id, members = mapOf(uid to member(uid, "Owner")), ownerId = uid)
 
-        kitchens.document(id).set(kitchen).await()
+        db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, id)
+            tx.set(kitchens.document(id), kitchen)
+            activity.append(tx, "Created kitchen", kitchen.name)
+            Unit
+        }.await()
         return kitchen
     }
 
@@ -54,7 +60,7 @@ open class KitchenRepo {
         val kitchenRef = kitchens.document(kitchenId)
         val inventoryRefs = (
             db.collection("inventories").whereEqualTo("kitchen_id", kitchenId)
-                .get().await().documents.map { it.reference }
+                .get(Source.SERVER).await().documents.map { it.reference }
                 + db.collection("inventories").document(kitchenId)
             ).distinctBy { it.path }
         check(inventoryRefs.size <= 450) { "Too many inventory documents" }
@@ -78,6 +84,55 @@ open class KitchenRepo {
             Unit
         }.await()
     }
+
+    open suspend fun transferOwnership(uid: String, kitchenId: String, target: String) {
+        val ref = kitchens.document(kitchenId)
+        db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, kitchenId)
+            val kitchen = checkNotNull(tx.get(ref).toObject(Kitchen::class.java))
+            val updated = kitchen.transferOwnership(uid, target)
+            tx.update(ref, mapOf("members" to updated.members, "ownerId" to updated.ownerId))
+            activity.append(tx, "Transferred kitchen ownership", "New owner: ${kitchen.members[target]?.name}")
+            Unit
+        }.await()
+    }
+
+    open suspend fun removeMember(uid: String, kitchenId: String, target: String, deleteIngredients: Boolean) {
+        val kitchenRef = kitchens.document(kitchenId)
+        // Include the canonical ID and any legacy inventory document.
+        val inventoryRefs = (
+            db.collection("inventories").whereEqualTo("kitchen_id", kitchenId)
+                .get(Source.SERVER).await().documents.map { it.reference } +
+                db.collection("inventories").document(kitchenId)
+            ).distinctBy { it.path }
+        check(inventoryRefs.size <= 450) { "Too many inventory documents" }
+        val shoppingRef = db.collection("shopping").document(kitchenId)
+        db.runTransaction { tx ->
+            val activity = ActivityRepo.writer(tx, kitchenId)
+            val kitchen = checkNotNull(tx.get(kitchenRef).toObject(Kitchen::class.java))
+            val updated = kitchen.removeMember(uid, target)
+            val inventories = inventoryRefs.map { tx.get(it) }
+            val shoppingSnapshot = tx.get(shoppingRef)
+            // All reads precede writes. Membership and belongings change together.
+            inventories.filter { it.exists() }.forEach { snapshot ->
+                val inventory = checkNotNull(snapshot.toObject(Inventory::class.java))
+                check(inventory.kitchen_id == kitchenId)
+                val items = KitchenData(inventory.ingredients, emptyList())
+                    .removeMemberItems(target, deleteIngredients).ingredients
+                if (items != inventory.ingredients) tx.update(snapshot.reference, "ingredients", items)
+            }
+            if (shoppingSnapshot.exists()) {
+                val shopping = checkNotNull(shoppingSnapshot.toObject(Shopping::class.java))
+                check(shopping.kitchen_id == kitchenId)
+                val items = KitchenData(emptyList(), shopping.items).removeMemberItems(target, deleteIngredients).shopping
+                if (items != shopping.items) tx.update(shoppingRef, "items", items)
+            }
+            tx.update(kitchenRef, "members", updated.members)
+            activity.append(tx, if (uid == target) "Left kitchen" else "Removed kitchen member",
+                "Member: ${kitchen.members[target]?.name}\nPersonal ingredients: ${if (deleteIngredients) "Deleted" else "Kept as shared"}\nShopping assignments: Released")
+            Unit
+        }.await()
+    }
     open suspend fun joinKitchen(uid: String, code: String): Kitchen? {
         val id = code.trim().lowercase()
 
@@ -87,12 +142,14 @@ open class KitchenRepo {
         val candidate = member(uid, "Member")
 
         return db.runTransaction { transaction ->
+            val activity = ActivityRepo.writer(transaction, id)
             val kitchen = transaction.get(ref).toObject(Kitchen::class.java)
                 ?: return@runTransaction null
 
             if (uid in kitchen.members) return@runTransaction kitchen
 
             transaction.update(ref, FieldPath.of("members", uid), candidate)
+            activity.append(transaction, "Joined kitchen", kitchen.name)
             kitchen.copy(members = kitchen.members + (uid to candidate))
         }.await()
     }
