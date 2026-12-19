@@ -35,7 +35,8 @@ object ExpiryNotifications {
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
     private fun tag(kitchenId: String) = "expiry:$kitchenId"
 
-    fun createChannel(context: Context) {
+    fun createChannel(baseContext: Context) {
+        val context = com.pantrymate.Language.wrap(baseContext)
         if (Build.VERSION.SDK_INT >= 26) {
             manager(context).createNotificationChannel(NotificationChannel(
                 CHANNEL, context.getString(R.string.expiry_channel), NotificationManager.IMPORTANCE_DEFAULT
@@ -118,7 +119,8 @@ object ExpiryNotifications {
     }
 
     @Synchronized
-    fun show(context: Context, uid: String, session: String, kitchen: Kitchen, alerts: List<Ingredient>) {
+    fun show(baseContext: Context, uid: String, session: String, kitchen: Kitchen, alerts: List<Ingredient>) {
+        val context = com.pantrymate.Language.wrap(baseContext)
         if (!isCurrent(context, uid, session)) return
         if (alerts.isEmpty()) {
             manager(context).cancel(tag(kitchen.id), 0)

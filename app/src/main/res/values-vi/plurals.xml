@@ -1,0 +1,7 @@
+<resources>
+    <plurals name="days_left"><item quantity="other">Còn %d ngày</item></plurals>
+    <plurals name="days_expired"><item quantity="other">Đã hết hạn %d ngày</item></plurals>
+    <plurals name="kitchen_members"><item quantity="other">%1$d thành viên · %2$s</item></plurals>
+    <plurals name="member_summary"><item quantity="other">%d người cùng chung một bếp</item></plurals>
+    <plurals name="recipe_expiring_count"><item quantity="other">Dùng %d nguyên liệu sắp hết hạn</item></plurals>
+</resources>

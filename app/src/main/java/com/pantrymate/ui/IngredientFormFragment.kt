@@ -20,6 +20,7 @@ import java.util.TimeZone
 
 class IngredientFormFragment :
     BindingFragment<FragmentIngredientFormBinding>(FragmentIngredientFormBinding::inflate) {
+    private var locationKey = "Fridge"
     private var expiry: Long? = null
     private var originalIngredient: Ingredient? = null
     private var editingExisting = false
@@ -54,7 +55,8 @@ class IngredientFormFragment :
         binding.name.setText(item.name)
         binding.quantity.setText(number(item.quantity))
         binding.unit.setText(item.unit, false)
-        binding.location.setText(item.location, false)
+        locationKey = item.location
+        binding.location.setText(com.pantrymate.Language.location(locationKey), false)
         setOwner(item.assigned)
         binding.expiry.setText(formatter.format(Date(item.expiry)))
         listOf(binding.nameLayout, binding.quantityLayout, binding.expiryLayout).forEach { it.error = null }
@@ -140,6 +142,12 @@ class IngredientFormFragment :
             }
         }
         binding.toolbar.menu.clear()
+        binding.toolbar.title = vm.state.value.kitchen.name
+        binding.toolbar.menu.add(0, R.id.kitchenListFragment, 0, R.string.switch_kitchen)
+            .setIcon(R.drawable.ic_switch).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+        binding.toolbar.setOnMenuItemClickListener {
+            if (it.itemId == R.id.kitchenListFragment) { resetTo(R.id.kitchenListFragment); true } else false
+        }
         binding.toolbar.setNavigationIcon(R.drawable.ic_back)
         binding.toolbar.setNavigationContentDescription(R.string.back)
         binding.toolbar.setNavigationOnClickListener {
@@ -160,10 +168,16 @@ class IngredientFormFragment :
             ArrayAdapter(
                 requireContext(),
                 android.R.layout.simple_dropdown_item_1line,
-                resources.getStringArray(R.array.locations)
+                resources.getStringArray(R.array.locations).map { com.pantrymate.Language.location(it) }
             )
         )
 
+        locationKey = savedInstanceState?.getString("storageLocation") ?: originalIngredient?.location ?: "Fridge"
+        binding.location.isSaveEnabled = false
+        binding.location.setText(com.pantrymate.Language.location(locationKey), false)
+        binding.location.setOnItemClickListener { _, _, position, _ ->
+            locationKey = resources.getStringArray(R.array.locations)[position]
+        }
         binding.owner.isSaveEnabled = false
         setOwner(if (savedInstanceState?.containsKey("ownerId") == true)
             savedInstanceState.getString("ownerId") else originalIngredient?.assigned)
@@ -184,7 +198,7 @@ class IngredientFormFragment :
                 false
             )
 
-            binding.location.setText(existing?.location ?: "Fridge", false)
+            binding.location.setText(com.pantrymate.Language.location(locationKey), false)
         }
 
         expiry =
@@ -233,7 +247,7 @@ class IngredientFormFragment :
             setBusy(true)
             val ingredient = Ingredient(
                 requireNotNull(formItemId), name, requireNotNull(quantity), binding.unit.text.toString(),
-                binding.location.text.toString(), requireNotNull(expiry), assigned = selectedOwnerId
+                locationKey, requireNotNull(expiry), assigned = selectedOwnerId
             )
             if (source == null) {
                 if (editingExisting && originalIngredient == null) {
@@ -261,6 +275,7 @@ class IngredientFormFragment :
 
     override fun onSaveInstanceState(outState: Bundle) {
         expiry?.let { outState.putLong("expiry", it) }
+        outState.putString("storageLocation", locationKey)
         outState.putString("ownerId", selectedOwnerId)
         outState.putBundle("original", originalIngredient?.snapshot())
         outState.putBoolean("editingExisting", editingExisting)

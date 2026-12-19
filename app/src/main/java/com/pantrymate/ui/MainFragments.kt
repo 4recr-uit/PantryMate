@@ -83,6 +83,7 @@ abstract class ScreenFragment(
                 )
 
                 R.id.notifications -> go(R.id.notificationFragment)
+                R.id.kitchenListFragment -> resetTo(R.id.kitchenListFragment)
             }
 
             true
@@ -98,11 +99,22 @@ abstract class ScreenFragment(
             )
         }
         configure()
+        if (this !is KitchenListFragment) {
+            if (this is HomeFragment || this is InventoryFragment || this is ShoppingFragment || this is RecipeFragment) {
+                b.toolbar.setNavigationIcon(R.drawable.ic_switch)
+                b.toolbar.setNavigationContentDescription(R.string.switch_kitchen)
+                b.toolbar.setNavigationOnClickListener { resetTo(R.id.kitchenListFragment) }
+            } else {
+                b.toolbar.menu.add(0, R.id.kitchenListFragment, 0, R.string.switch_kitchen)
+                    .setIcon(R.drawable.ic_switch).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+            }
+        }
 
         observe {
             vm.state.collect {
                 b.eyebrow.setText(R.string.shared_kitchen_label)
                 render(it)
+                if (this@ScreenFragment !is KitchenListFragment) b.toolbar.title = it.kitchen.name
             }
         }
         if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment || this is NotificationFragment || this is HomeFragment || this is RecipeDetailFragment) {
@@ -264,7 +276,7 @@ abstract class ScreenFragment(
         return UiRow(
             item.id,
             item.name,
-            getString(R.string.ingredient_summary, number(item.quantity), item.unit, item.location) + " · " + owner,
+            getString(R.string.ingredient_summary, number(item.quantity), item.unit, com.pantrymate.Language.location(item.location)) + " · " + owner,
             badge,
             kind,
             if (item.days < 0 || kind == RowKind.NOTIFICATION) R.drawable.ic_warning else R.drawable.ic_leaf,
@@ -317,7 +329,7 @@ class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
                     R.plurals.kitchen_members,
                     it.memberCount,
                     it.memberCount,
-                    vm.roleIn(it)
+                    com.pantrymate.Language.role(vm.roleIn(it))
                 ),
                 kind = RowKind.KITCHEN,
                 icon = R.drawable.ic_home,
@@ -393,9 +405,10 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home, showNotifications = 
         )
 
         val shopping = state.current.shopping
-        b.progress.isVisible = true
+        val needsShopping = shopping.any { !it.purchased }
+        b.progress.isVisible = needsShopping
         b.progress.progress = if (shopping.isEmpty()) 0 else shopping.count { it.purchased } * 100 / shopping.size
-        b.primary.text = getString(R.string.shopping_title) + " · " + getString(
+        b.primary.text = if (!needsShopping) getString(R.string.nothing_to_buy) else getString(R.string.shopping_title) + " · " + getString(
             R.string.shopping_summary,
             shopping.count { it.purchased },
             shopping.size
@@ -454,7 +467,7 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             UiRow(
                 it.id,
                 if (it.id == vm.currentMemberId) state.displayName else it.name,
-                it.role,
+                com.pantrymate.Language.role(it.role),
                 kind = RowKind.MEMBER,
                 icon = R.drawable.ic_account,
                 hasMenu = vm.canDeleteKitchen(kitchenId) && it.id != vm.currentMemberId && it.role == "Member",
@@ -540,10 +553,6 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory, showNotifi
         ) {
             vm.inventoryOwnerFilter = it
             render(vm.state.value)
-        }
-
-        action(R.string.add_ingredient) {
-            go(R.id.ingredientFormFragment)
         }
 
         FragmentInventoryBinding.bind(requireView()).fab.setOnClickListener {
@@ -791,13 +800,6 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping, showNotifica
             render(vm.state.value)
         }
 
-        action(R.string.add) {
-            ShoppingItemBottomSheet().show(
-                parentFragmentManager,
-                "shoppingItem"
-            )
-        }
-
         FragmentShoppingBinding.bind(requireView()).fab.setOnClickListener {
             ShoppingItemBottomSheet().show(
                 parentFragmentManager,
@@ -810,11 +812,14 @@ class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping, showNotifica
         val all = state.current.shopping
         val purchased = all.count { it.purchased }
 
-        b.featureBody.text = getString(R.string.shopping_summary, purchased, all.size)
+        val needsShopping = all.any { !it.purchased }
+        b.featureBody.text = if (needsShopping) getString(R.string.shopping_summary, purchased, all.size)
+            else getString(R.string.nothing_to_buy)
+        b.progress.isVisible = needsShopping
         b.progress.progress = if (all.isEmpty()) 0 else purchased * 100 / all.size
 
         val list = vm.shopping()
-        empty(list.isEmpty(), R.string.empty_shopping)
+        empty(list.isEmpty(), if (all.isEmpty()) R.string.empty_shopping else R.string.empty_shopping_filter)
 
         rows.submitList(list.map { item ->
             val assigned =

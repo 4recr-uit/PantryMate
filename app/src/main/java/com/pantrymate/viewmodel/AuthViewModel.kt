@@ -1,5 +1,7 @@
 package com.pantrymate.viewmodel
 
+import com.pantrymate.Language
+import com.pantrymate.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.model.AuthException
@@ -60,7 +62,7 @@ class AuthViewModel(
                             )) return@collectLatest
                         authRepo.logout()
                         _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
-                        _events.send(AuthEvent.Error("Không thể tải hồ sơ. Vui lòng đăng nhập lại."))
+                        _events.send(AuthEvent.Error(Language.text(R.string.auth_profile_error)))
                     }
                 }
             }
@@ -89,7 +91,7 @@ class AuthViewModel(
             } catch (e: Exception) {
                 if (e == AuthException.UserDisabled || e == AuthException.InvalidCredentials) authRepo.logout()
                 _events.send(AuthEvent.Error(if (e is AuthException) e.toUserMessage()
-                    else "Không thể hoàn tất yêu cầu. Vui lòng thử lại."))
+                    else Language.text(R.string.auth_request_error)))
             } finally {
                 finishOperation()
             }
@@ -114,14 +116,14 @@ class AuthViewModel(
         emailOperation(AuthOperation.CheckVerification) {
             val user = authRepo.reloadCurrentUser()
             acceptUser(user)
-            if (!user.isEmailVerify) _events.send(AuthEvent.Error("Email chưa được xác minh. Hãy mở liên kết trong email rồi kiểm tra lại."))
+            if (!user.isEmailVerify) _events.send(AuthEvent.Error(Language.text(R.string.auth_not_verified)))
         }
     }
 
     private fun validCredentials(email: String, password: String): Boolean {
         if (_uiState.value.isLoading) return false
         if (email.isNotBlank() && password.isNotBlank()) return true
-        _events.trySend(AuthEvent.Error("Vui lòng nhập đầy đủ thông tin"))
+        _events.trySend(AuthEvent.Error(Language.text(R.string.auth_required)))
         return false
     }
 
@@ -152,7 +154,7 @@ class AuthViewModel(
                 _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
                 authRepo.logout()
-                _events.send(AuthEvent.Error("Đăng nhập thất bại"))
+                _events.send(AuthEvent.Error(Language.text(R.string.auth_login_failed)))
             } finally {
                 finishOperation()
             }
@@ -162,7 +164,7 @@ class AuthViewModel(
     fun signup(email: String, password: String, displayName: String = "") {
         if (!validCredentials(email, password)) return
         if (password.length < 6) {
-            _events.trySend(AuthEvent.Error("Mật khẩu phải dài ít nhất 6 kí tự"))
+            _events.trySend(AuthEvent.Error(Language.text(R.string.auth_password_short)))
             return
         }
 
@@ -192,9 +194,9 @@ class AuthViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val message = if (e is AuthException) e.toUserMessage() else "Đăng ký thất bại"
+                val message = if (e is AuthException) e.toUserMessage() else Language.text(R.string.auth_signup_failed)
                 if (profileCreated) {
-                    _events.send(AuthEvent.SignupVerificationPending("Tài khoản đã được tạo nhưng chưa gửi được email xác minh. Hãy đăng nhập để gửi lại. $message"))
+                    _events.send(AuthEvent.SignupVerificationPending(Language.text(R.string.auth_signup_pending, message)))
                 } else {
                     if (accountCreated) authRepo.rollbackSignup()
                     _events.send(AuthEvent.Error(message))
@@ -210,9 +212,9 @@ class AuthViewModel(
     fun updateAccount(name: String?, currentPassword: String = "", newPassword: String = "", done: (String?) -> Unit) {
         if (_uiState.value.isLoading) return
         val profile = _uiState.value.profile ?: return
-        if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done("Name must contain 1–80 characters.")
+        if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done(Language.text(R.string.account_name_invalid))
         if (name == null && (currentPassword.isEmpty() || newPassword.length < 6 || currentPassword == newPassword))
-            return done("Enter your current password and a different new password of at least 6 characters.")
+            return done(Language.text(R.string.account_password_invalid))
         _uiState.update { it.copy(operation = AuthOperation.UpdateAccount) }
         viewModelScope.launch {
             val error = try {
@@ -227,7 +229,7 @@ class AuthViewModel(
                 null
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                if (e is AuthException) e.toUserMessage() else "Could not update your account. Check your connection and try again."
+                if (e is AuthException) e.toUserMessage() else Language.text(R.string.account_update_error)
             } finally { finishOperation() }
             if (_uiState.value.profile?.uid == profile.uid) done(error)
         }

@@ -252,4 +252,27 @@ Expiring soon</string>
     <string name="activity_empty">No activity recorded yet. New changes will appear here.</string>
     <string name="activity_error">Could not load kitchen activity. Check your connection and try again.</string>
     <string name="activity_sending">Syncing time…</string>
+    <string name="language">Language</string>
+    <string name="language_selection">Language: %1$s</string>
+    <string name="language_help">Choose the app display language.</string>
+    <string name="auth_signup_pending">Your account was created but the verification email could not be sent. Sign in to resend it. %1$s</string>
+    <string name="auth_invalid_email">Invalid email address.</string>
+    <string name="auth_credentials">Incorrect email or password.</string>
+    <string name="auth_email_used">This email is already in use.</string>
+    <string name="auth_weak">Password is too weak. Use at least 6 characters.</string>
+    <string name="auth_network">Could not connect. Please try again.</string>
+    <string name="auth_many">Too many attempts. Please try again later.</string>
+    <string name="auth_disabled">This account has been disabled.</string>
+    <string name="auth_unknown">An unexpected error occurred. Please try again.</string>
+    <string name="auth_profile_error">Could not load your profile. Please sign in again.</string>
+    <string name="auth_request_error">Could not complete the request. Please try again.</string>
+    <string name="auth_not_verified">Email is not verified. Open the link in your email, then check again.</string>
+    <string name="auth_required">Please fill in all required fields.</string>
+    <string name="auth_login_failed">Sign-in failed.</string>
+    <string name="auth_password_short">Password must contain at least 6 characters.</string>
+    <string name="auth_signup_failed">Sign-up failed.</string>
+    <string name="account_password_invalid">Enter your current password and a different new password of at least 6 characters.</string>
+    <string name="account_update_error">Could not update your account. Check your connection and try again.</string>
+    <string name="nothing_to_buy">Nothing to buy</string>
+    <string name="empty_shopping_filter">No items match this filter.</string>
 </resources>

@@ -254,6 +254,7 @@ class AccountBottomSheet :
 }
 
 class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheetSettingsBinding::inflate) {
+    private var appearanceDialog: androidx.appcompat.app.AlertDialog? = null
     private var editDialog: androidx.appcompat.app.AlertDialog? = null
 
     private fun editAccount(editName: Boolean) {
@@ -319,12 +320,52 @@ class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheet
     }
 
     override fun onDestroyView() {
+        appearanceDialog?.dismiss()
+        appearanceDialog = null
         editDialog?.dismiss()
         editDialog = null
         super.onDestroyView()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val languages = arrayOf("English", "Tiếng Việt")
+        b.language.text = getString(R.string.language_selection,
+            languages[if (com.pantrymate.Language.code(requireContext()) == "vi") 1 else 0])
+        b.language.setOnClickListener {
+            if (appearanceDialog != null) return@setOnClickListener
+            val picker = MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.language)
+                .setSingleChoiceItems(languages, if (com.pantrymate.Language.code(requireContext()) == "vi") 1 else 0) { dialog, index ->
+                    val context = requireContext()
+                    val code = if (index == 1) "vi" else "en"
+                    dialog.dismiss()
+                    if (code != com.pantrymate.Language.code(context)) {
+                        com.pantrymate.Language.select(context, code)
+                        com.pantrymate.notifications.ExpiryNotifications.createChannel(context)
+                        com.pantrymate.notifications.ExpiryNotifications.checkSoon(context)
+                        requireActivity().recreate()
+                    }
+                }.setNegativeButton(R.string.cancel, null).create()
+            appearanceDialog = picker
+            picker.setOnDismissListener { appearanceDialog = null }
+            picker.show()
+        }
+        val appearanceLabels = arrayOf(getString(R.string.appearance_light), getString(R.string.appearance_dark))
+        b.appearance.text = getString(R.string.appearance_selection,
+            appearanceLabels[com.pantrymate.Appearance.selected(requireContext())])
+        b.appearance.setOnClickListener {
+            if (appearanceDialog != null) return@setOnClickListener
+            val appContext = requireContext().applicationContext
+            val picker = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.appearance)
+                .setSingleChoiceItems(appearanceLabels, com.pantrymate.Appearance.selected(appContext)) { dialog, index ->
+                    dialog.dismiss()
+                    b.appearance.text = getString(R.string.appearance_selection, appearanceLabels[index])
+                    com.pantrymate.Appearance.select(appContext, index)
+                }.setNegativeButton(R.string.cancel, null).create()
+            appearanceDialog = picker
+            picker.setOnDismissListener { appearanceDialog = null }
+            picker.show()
+        }
         b.editName.setOnClickListener { editAccount(true) }
         b.changePassword.setOnClickListener { editAccount(false) }
         b.cancel.setOnClickListener { dismiss() }
@@ -332,6 +373,8 @@ class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheet
         observe {
             auth.uiState.collect { state ->
                 isCancelable = !state.isLoading
+                b.language.isEnabled = !state.isLoading
+                b.appearance.isEnabled = !state.isLoading
                 b.editName.isEnabled = !state.isLoading
                 b.changePassword.isEnabled = !state.isLoading
                 b.cancel.isEnabled = !state.isLoading

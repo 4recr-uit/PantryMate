@@ -134,6 +134,10 @@ class MainActivity : AppCompatActivity() {
     private val pantry: PantryViewModel by viewModels()
     val firebaseAvailable get() = FirebaseApp.getApps(this).isNotEmpty()
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(Language.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
