@@ -275,4 +275,19 @@ Expiring soon</string>
     <string name="account_update_error">Could not update your account. Check your connection and try again.</string>
     <string name="nothing_to_buy">Nothing to buy</string>
     <string name="empty_shopping_filter">No items match this filter.</string>
+    <string name="activity_filter_type">Activity type</string>
+    <string name="activity_type_inventory">Pantry changes</string>
+    <string name="activity_type_members">Kitchen and members</string>
+    <string name="activity_type_other">Other activity</string>
+    <string name="activity_filter_actor">Performed by</string>
+    <string name="activity_actor_search">Search by name…</string>
+    <string name="activity_actor_name">Name (partial names are supported)</string>
+    <string name="activity_filter_dates">Choose a date range</string>
+    <string name="activity_type_selection">Type: %1$s</string>
+    <string name="activity_actor_selection">By: %1$s</string>
+    <string name="activity_any_date">Any date</string>
+    <string name="activity_clear_dates">Clear dates</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="activity_searching">Searching kitchen activity…</string>
+    <string name="activity_no_matches">No activity matches these filters. Change or clear the filters to see more.</string>
 </resources>

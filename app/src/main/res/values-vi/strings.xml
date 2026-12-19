@@ -278,4 +278,19 @@
     <string name="you">Bạn</string>
     <string name="nothing_to_buy">Không cần mua thêm</string>
     <string name="empty_shopping_filter">Không có món phù hợp với bộ lọc này.</string>
+    <string name="activity_filter_type">Loại hoạt động</string>
+    <string name="activity_type_inventory">Thay đổi trong kho</string>
+    <string name="activity_type_members">Bếp và thành viên</string>
+    <string name="activity_type_other">Hoạt động khác</string>
+    <string name="activity_filter_actor">Người thực hiện</string>
+    <string name="activity_actor_search">Tìm theo tên…</string>
+    <string name="activity_actor_name">Tên (có thể nhập một phần)</string>
+    <string name="activity_filter_dates">Chọn khoảng ngày</string>
+    <string name="activity_type_selection">Loại: %1$s</string>
+    <string name="activity_actor_selection">Người: %1$s</string>
+    <string name="activity_any_date">Mọi thời gian</string>
+    <string name="activity_clear_dates">Bỏ lọc ngày</string>
+    <string name="clear_filters">Xóa bộ lọc</string>
+    <string name="activity_searching">Đang tìm trong lịch sử bếp…</string>
+    <string name="activity_no_matches">Không có hoạt động phù hợp. Thay đổi hoặc xóa bộ lọc để xem thêm.</string>
 </resources>

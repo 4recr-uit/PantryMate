@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.repo.SessionStore
 import com.pantrymate.data.repo.PantryState
 import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.searchText
 import com.pantrymate.data.model.IngredientWriteResult
 import com.pantrymate.data.model.IngredientConflictException
 import com.pantrymate.data.model.Inventory
@@ -382,7 +383,9 @@ class PantryViewModel(
         }
     }
 
-    fun inventory(): List<Ingredient> = state.value.current.ingredients
+    fun inventory(): List<Ingredient> {
+        val query = inventoryQuery.searchText()
+        return state.value.current.ingredients
         .filter {
             (inventoryFilter == "All" || it.location == inventoryFilter) &&
                 when (inventoryOwnerFilter) {
@@ -391,9 +394,10 @@ class PantryViewModel(
                     "Others" -> it.assigned != null && it.assigned != currentMemberId
                     else -> true
                 } &&
-                it.name.contains(inventoryQuery, ignoreCase = true)
+                it.name.searchText().contains(query)
         }
         .sortedBy { it.expiry }
+    }
 
     fun shopping(): List<ShoppingItem> = state.value.current.shopping
         .filter {

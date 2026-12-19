@@ -29,6 +29,7 @@ import com.pantrymate.data.model.expiryAlerts
 import com.pantrymate.notifications.ExpiryNotifications
 import com.pantrymate.MainActivity
 import com.pantrymate.databinding.ContentScreenBinding
+import com.pantrymate.databinding.FragmentHomeBinding
 import com.pantrymate.databinding.FragmentInventoryBinding
 import com.pantrymate.databinding.FragmentShoppingBinding
 import com.pantrymate.viewmodel.PantryViewModel
@@ -380,7 +381,9 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home, showNotifications = 
 
         b.section.isVisible = true
         action(R.string.shopping_title) { mainTab(R.id.shoppingFragment) }
-        secondary(R.string.members) { go(R.id.kitchenMembersFragment) }
+        FragmentHomeBinding.bind(requireView()).membersFooter.setOnClickListener {
+            go(R.id.kitchenMembersFragment)
+        }
         (b.progress.parent as android.view.ViewGroup).let { container ->
             container.removeView(b.progress)
             container.addView(b.progress, container.indexOfChild(b.primary))
@@ -406,6 +409,7 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home, showNotifications = 
 
         val shopping = state.current.shopping
         val needsShopping = shopping.any { !it.purchased }
+        b.primary.isVisible = needsShopping
         b.progress.isVisible = needsShopping
         b.progress.progress = if (shopping.isEmpty()) 0 else shopping.count { it.purchased } * 100 / shopping.size
         b.primary.text = if (!needsShopping) getString(R.string.nothing_to_buy) else getString(R.string.shopping_title) + " · " + getString(
@@ -413,7 +417,8 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home, showNotifications = 
             shopping.count { it.purchased },
             shopping.size
         )
-        b.secondary.text = resources.getQuantityString(R.plurals.member_summary, state.kitchen.memberCount, state.kitchen.memberCount)
+        FragmentHomeBinding.bind(requireView()).membersFooter.text = resources.getQuantityString(
+            R.plurals.member_summary, state.kitchen.memberCount, state.kitchen.memberCount)
     }
 
     override fun onRow(row: UiRow) = editIngredient(row.id)
