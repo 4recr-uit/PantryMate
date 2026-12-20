@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recipe_add_missing_short">Thêm phần thiếu</string>
+    <string name="recipe_detail_eyebrow">Công thức · Tiếng Anh</string>
+    <string name="recipe_ingredients_title">Nguyên liệu</string>
+    <string name="recipe_jump_steps">Tới cách nấu</string>
     <string name="recipes_heading">Nấu gì hôm nay?</string>
     <string name="recipes_subtitle">Từ đồ chung và đồ riêng còn hạn của bạn.</string>
     <string name="recipes_saved_heading">Món muốn nấu lại</string>

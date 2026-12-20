@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:gravity="center_vertical" android:paddingVertical="12dp">
+        <ImageView android:id="@+id/icon" android:layout_width="22dp" android:layout_height="22dp" android:importantForAccessibility="no" />
+        <LinearLayout android:id="@+id/info" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginEnd="12dp">
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/Text.PantryMate.Section" android:textSize="16sp" />
+            <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:textAppearance="@style/Text.PantryMate.Body" />
+            <TextView android:id="@+id/badge" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textAppearance="@style/Text.PantryMate.Caption" />
+        </LinearLayout>
+        <TextView android:id="@+id/quantity" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:maxWidth="104dp" android:gravity="end" android:textAppearance="@style/Text.PantryMate.Body" />
+    </LinearLayout>
+    <View android:id="@+id/divider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" />
+</LinearLayout>

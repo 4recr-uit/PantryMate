@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="recipe_add_missing_short">Add missing items</string>
+    <string name="recipe_detail_eyebrow">Recipe · English</string>
+    <string name="recipe_ingredients_title">Ingredients</string>
+    <string name="recipe_jump_steps">How to cook</string>
     <string name="recipes_heading">What’s cooking today?</string>
     <string name="recipes_subtitle">From shared ingredients and your own unexpired food.</string>
     <string name="recipes_saved_heading">Meals to make again</string>

@@ -83,14 +83,14 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 if (this@ScreenFragment !is KitchenListFragment) b.toolbar.title = it.kitchen.name
             }
         }
-        if (this is KitchenListFragment || this is NotificationFragment || this is RecipeDetailFragment) {
+        if (this is KitchenListFragment || this is NotificationFragment) {
             val loadingState = when (this) {
-                is NotificationFragment, is RecipeDetailFragment -> vm.inventoryState
+                is NotificationFragment -> vm.inventoryState
                 else -> vm.loadState
             }
             b.retry.setOnClickListener {
                 when (this) {
-                    is NotificationFragment, is RecipeDetailFragment -> vm.loadInventory()
+                    is NotificationFragment -> vm.loadInventory()
                     else -> vm.refresh()
                 }
             }
@@ -348,123 +348,6 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             }
             show()
         }
-    }
-}
-
-class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
-    override fun configure() {
-        back()
-        b.hero.isVisible = true
-        observe { vm.shoppingState.collect { render(vm.state.value) } }
-        observe { vm.savedRecipes.collect { render(vm.state.value) } }
-    }
-
-    override fun render(state: PantryState) {
-        val recipe = vm.recipe(arguments?.getString("recipeId"))
-
-        if (recipe == null) {
-            rows.submitList(emptyList())
-            b.primary.isVisible = false
-            b.details.isVisible = false
-            b.secondary.isVisible = false
-            empty(true, R.string.recipe_not_available)
-            return
-        }
-
-        secondary(if (vm.isRecipeSaved(recipe.id)) R.string.unsave_recipe else R.string.save_recipe) {
-            b.secondary.isEnabled = false
-            vm.toggleSavedRecipe(recipe) { success ->
-                if (view != null) {
-                    b.secondary.isEnabled = true
-                    if (!success) Toast.makeText(requireContext(), R.string.error_title, Toast.LENGTH_LONG).show()
-                    render(vm.state.value)
-                }
-            }
-        }
-        b.heading.text = recipe.name.foodTitle()
-        b.subtitle.text = if (recipe.snapshot != null) recipeSummary(recipe) else recipe.description + "\n" + getString(
-            R.string.recipe_meta,
-            recipe.minutes,
-            recipe.servings
-        )
-
-        val stock = vm.recipeIngredients()
-        val assessment = recipe.assess(stock)
-        val missing = assessment.missing
-        val available = assessment.availableForRecipe()
-
-        fun row(it: RecipeIngredient, available: Boolean) = UiRow(
-            "${if (available) "available" else "missing"}-${it.stockName}-${it.unit}",
-            if (it.pantryName != null && !it.pantryName.equals(it.name, true)) "${it.name.foodTitle()} (${it.pantryName.foodTitle()})" else it.name.foodTitle(),
-            getString(R.string.recipe_quantity, number(it.quantity), it.unit),
-            getString(if (available) R.string.available_mark else R.string.missing_mark),
-            RowKind.RECIPE_INGREDIENT,
-            if (available) R.drawable.ic_check else R.drawable.ic_shopping,
-            if (available) R.color.primary else R.color.warning
-        )
-
-        val result = mutableListOf<UiRow>()
-        recipe.wasteReductionTip?.let { tip ->
-            result += UiRow("waste-tip", getString(R.string.waste_reduction_tip), tip, kind = RowKind.HEADER)
-        }
-        if (assessment.stale) {
-            result += UiRow("stale", getString(R.string.refresh_recipe),
-                recipe.ingredients.joinToString(", ") { it.name.foodTitle() }, kind = RowKind.HEADER)
-        }
-        val toReview = assessment.toReview
-        if (toReview.isNotEmpty()) {
-            result += UiRow("review", getString(R.string.review_recipe), kind = RowKind.HEADER)
-            result += toReview.mapIndexed { index, item ->
-                val required = if (item.quantity > 0 && item.unit.isNotBlank() && item.unit != "unknown")
-                    getString(R.string.recipe_required, number(item.quantity), item.unit)
-                else getString(R.string.recipe_unknown_amount)
-                val inStock = stock.filter {
-                    it.name.trim().equals(item.stockName, true) || it.name.trim().equals(item.name, true)
-                }.joinToString(" + ") { getString(R.string.recipe_quantity, number(it.quantity), it.unit) }
-                UiRow(
-                    "review-$index-${item.name}", item.name.foodTitle(), required,
-                    if (inStock.isBlank()) getString(R.string.recipe_check_amount)
-                    else getString(R.string.recipe_in_stock, inStock),
-                    RowKind.RECIPE_INGREDIENT, R.drawable.ic_warning, R.color.warning
-                )
-            }
-        }
-        if (available.isNotEmpty()) result += UiRow("available", getString(R.string.available), kind = RowKind.HEADER)
-        result += available.map { row(it, true) }
-        if (missing.isNotEmpty()) result += UiRow(
-            "missing",
-            getString(R.string.missing),
-            kind = RowKind.HEADER
-        )
-        result += missing.map { row(it, false) }
-
-        rows.submitList(result)
-        b.details.isVisible = true
-        b.details.text =
-            getString(R.string.instructions) + "\n\n" + recipe.steps.mapIndexed { i, step -> "${i + 1}. $step" }
-                .joinToString("\n\n")
-
-        fun addConfirmed() {
-            vm.addMissing(recipe) { success ->
-                if (view == null) return@addMissing
-                if (!success) return@addMissing shoppingResult(false)
-                Snackbar.make(b.root, R.string.added_missing, Snackbar.LENGTH_LONG)
-                    .setAction(R.string.shopping) { mainTab(R.id.shoppingFragment) }.show()
-            }
-        }
-        action(R.string.add_missing) {
-            if (recipe.requiresConfirmation || assessment.needsReview) {
-                MaterialAlertDialogBuilder(requireContext())
-                    .setMessage(R.string.confirm_recipe)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok) { _, _ -> addConfirmed() }.show()
-            } else addConfirmed()
-        }
-        b.primary.isVisible = vm.allowsExtras(recipe.id)
-        b.primary.isEnabled = missing.isNotEmpty() && vm.inventoryState.value == DataLoadState.Ready &&
-            vm.shoppingState.value == DataLoadState.Ready
-        if (!vm.allowsExtras(recipe.id) && missing.isNotEmpty()) empty(true, R.string.recipe_pantry_changed)
-        else b.status.isVisible = false
     }
 }
 
