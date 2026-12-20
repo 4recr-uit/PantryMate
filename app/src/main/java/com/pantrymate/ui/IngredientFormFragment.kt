@@ -6,7 +6,7 @@ import android.widget.ArrayAdapter
 import androidx.core.view.isVisible
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.datepicker.MaterialDatePicker
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.appcompat.app.AlertDialog
 import com.pantrymate.R
 import android.widget.Toast
 import com.pantrymate.data.model.ShoppingItem
@@ -26,6 +26,19 @@ class IngredientFormFragment :
     private var editingExisting = false
     private var selectedOwnerId: String? = null
     private var ownerIds: List<String?> = emptyList()
+    private var actionDialog: AlertDialog? = null
+
+    private fun updateFormMode() {
+        val fromShopping = arguments?.getString("shoppingId") != null
+        binding.eyebrow.setText(if (fromShopping) R.string.shopping_title else R.string.pantry_screen_title)
+        binding.title.setText(when {
+            fromShopping -> R.string.add_to_pantry
+            editingExisting -> R.string.edit_ingredient
+            else -> R.string.add_ingredient
+        })
+        binding.purchaseHint.isVisible = fromShopping
+        binding.save.setText(if (fromShopping) R.string.add_to_pantry else R.string.ingredient_save_action)
+    }
 
     private fun setOwner(uid: String?) {
         selectedOwnerId = uid
@@ -60,8 +73,7 @@ class IngredientFormFragment :
         setOwner(item.assigned)
         binding.expiry.setText(formatter.format(Date(item.expiry)))
         listOf(binding.nameLayout, binding.quantityLayout, binding.expiryLayout).forEach { it.error = null }
-        binding.title.setText(R.string.edit_ingredient)
-        binding.delete.isVisible = true
+        updateFormMode()
     }
     private var formItemId: String? = null
     private var formKitchenId: String? = null
@@ -98,7 +110,10 @@ class IngredientFormFragment :
         formKitchenId = kitchenId
         fun setBusy(busy: Boolean) {
             binding.save.isEnabled = !busy
-            binding.delete.isEnabled = !busy
+            binding.cancel.isEnabled = !busy
+            binding.progress.isVisible = busy
+            listOf(binding.nameLayout, binding.quantityLayout, binding.unitLayout,
+                binding.locationLayout, binding.expiryLayout, binding.ownerLayout).forEach { it.isEnabled = !busy }
         }
         fun complete(success: Boolean) {
             if (this.view !== view) return
@@ -115,48 +130,33 @@ class IngredientFormFragment :
                 IngredientWriteResult.Error -> complete(false)
                 is IngredientWriteResult.Conflict -> {
                     val latest = result.latest
-                    val dialog = MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(if (latest == null) R.string.ingredient_deleted_title else R.string.ingredient_changed_title)
-                        .setMessage(if (latest == null) getString(R.string.ingredient_deleted_message)
-                            else getString(R.string.ingredient_changed_message, latest.name, number(latest.quantity), latest.unit))
-                        .setNegativeButton(R.string.keep_editing, null)
-                    if (latest != null) {
-                        dialog.setPositiveButton(R.string.load_latest) { _, _ ->
-                            if (this.view === view) loadLatest(latest)
-                        }
-                    } else {
-                        dialog.setPositiveButton(R.string.close) { _, _ ->
-                            if (this.view === view) findNavController().navigateUp()
-                        }.setNeutralButton(R.string.save_as_new) { _, _ ->
+                    val actions = if (latest != null) listOf(
+                        IngredientAction(R.string.load_latest) { if (this.view === view) loadLatest(latest) },
+                        IngredientAction(R.string.keep_editing) {}
+                    ) else listOf(
+                        IngredientAction(R.string.save_as_new) {
                             if (this.view === view) {
                                 originalIngredient = null
                                 editingExisting = false
                                 formItemId = newId()
-                                binding.title.setText(R.string.add_ingredient)
-                                binding.delete.isVisible = false
+                                updateFormMode()
                             }
-                        }
-                    }
-                    dialog.show()
+                        },
+                        IngredientAction(R.string.close) { if (this.view === view) findNavController().navigateUp() },
+                        IngredientAction(R.string.keep_editing) {}
+                    )
+                    actionDialog = ingredientDialog(
+                        title = if (latest == null) R.string.ingredient_deleted_title else R.string.ingredient_changed_title,
+                        message = getString(if (latest == null) R.string.ingredient_deleted_message else R.string.ingredient_conflict_intro),
+                        summary = latest,
+                        note = if (latest != null) getString(R.string.ingredient_conflict_note) else null,
+                        actions = actions
+                    )
                 }
             }
         }
-        binding.toolbar.isVisible = false
-        binding.toolbar.menu.clear()
-        binding.toolbar.title = vm.state.value.kitchen.name
-        binding.toolbar.menu.add(0, R.id.kitchenListFragment, 0, R.string.switch_kitchen)
-            .setIcon(R.drawable.ic_switch).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
-        binding.toolbar.setOnMenuItemClickListener {
-            if (it.itemId == R.id.kitchenListFragment) { resetTo(R.id.kitchenListFragment); true } else false
-        }
-        binding.toolbar.setNavigationIcon(R.drawable.ic_back)
-        binding.toolbar.setNavigationContentDescription(R.string.back)
-        binding.toolbar.setNavigationOnClickListener {
-            findNavController().navigateUp()
-        }
-
-        binding.title.setText(if (source != null) R.string.add_to_pantry else if (editingExisting) R.string.edit_ingredient else R.string.add_ingredient
-        )
+        updateFormMode()
+        binding.cancel.setOnClickListener { findNavController().navigateUp() }
         binding.unit.setAdapter(
             ArrayAdapter(
                 requireContext(),
@@ -211,6 +211,7 @@ class IngredientFormFragment :
         expiry?.let { binding.expiry.setText(formatter.format(Date(it))) }
         binding.expiry.isFocusable = false
         binding.expiry.isClickable = true
+        binding.expiryLayout.setEndIconOnClickListener { binding.expiry.performClick() }
 
         binding.expiry.setOnClickListener {
             if (parentFragmentManager.findFragmentByTag("expiryPicker") != null)
@@ -237,7 +238,13 @@ class IngredientFormFragment :
 
             binding.expiryLayout.error =
                 if (expiry == null) getString(R.string.date_required) else null
-            if (binding.nameLayout.error != null || binding.quantityLayout.error != null || binding.expiryLayout.error != null) return@setOnClickListener
+            val invalid = listOf(binding.nameLayout, binding.quantityLayout, binding.expiryLayout)
+                .firstOrNull { it.error != null }
+            if (invalid != null) {
+                invalid.editText?.requestFocus()
+                invalid.requestRectangleOnScreen(android.graphics.Rect(0, 0, invalid.width, invalid.height), false)
+                return@setOnClickListener
+            }
 
             if (kitchenId != vm.state.value.selected) return@setOnClickListener complete(false)
             if (selectedOwnerId != null && vm.members.none { it.id == selectedOwnerId }
@@ -257,21 +264,13 @@ class IngredientFormFragment :
             }
             else vm.addPurchase(kitchenId, source, ingredient, ::complete)
         }
-        binding.delete.isVisible = editingExisting && source == null
-        binding.delete.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.delete_title)
-                .setMessage(originalIngredient?.name).setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.delete) { _, _ ->
-                    if (kitchenId != vm.state.value.selected) return@setPositiveButton complete(false)
-                    val original = originalIngredient
-                    if (original == null) completeIngredient(IngredientWriteResult.Conflict(null))
-                    else {
-                        setBusy(true)
-                        vm.deleteIngredient(original, ::completeIngredient)
-                    }
-                }
-                .show()
-        }
+
+    }
+
+    override fun onDestroyView() {
+        actionDialog?.dismiss()
+        actionDialog = null
+        super.onDestroyView()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

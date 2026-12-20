@@ -95,4 +95,24 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
+    <style name="Widget.PantryMate.OwnerFilter" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:button">@null</item>
+        <item name="buttonCompat">@null</item>
+        <item name="android:background">@drawable/bg_owner_filter</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/navigation_item</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+    <style name="Widget.PantryMate.LocationFilter" parent="Widget.PantryMate.OwnerFilter">
+        <item name="android:background">@drawable/bg_location_filter</item>
+        <item name="android:textColor">@color/location_filter_text</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
 </resources>

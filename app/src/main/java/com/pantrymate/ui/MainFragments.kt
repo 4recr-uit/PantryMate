@@ -28,7 +28,6 @@ import com.pantrymate.data.model.expiryAlerts
 import com.pantrymate.notifications.ExpiryNotifications
 import com.pantrymate.MainActivity
 import com.pantrymate.databinding.ContentScreenBinding
-import com.pantrymate.databinding.FragmentInventoryBinding
 import com.pantrymate.databinding.FragmentShoppingBinding
 import com.pantrymate.viewmodel.PantryViewModel
 import com.pantrymate.viewmodel.RecipeState
@@ -68,7 +67,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
             true
         }
 
-        if (this is InventoryFragment || this is ShoppingFragment) {
+        if (this is ShoppingFragment) {
             // Scroll the FAB clearance with the content instead of clipping the viewport.
             val content = b.root.getChildAt(0)
             content.setPadding(
@@ -87,22 +86,21 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 if (this@ScreenFragment !is KitchenListFragment) b.toolbar.title = it.kitchen.name
             }
         }
-        if (this is KitchenListFragment || this is InventoryFragment || this is ShoppingFragment || this is NotificationFragment || this is RecipeDetailFragment) {
+        if (this is KitchenListFragment || this is ShoppingFragment || this is NotificationFragment || this is RecipeDetailFragment) {
             val loadingState = when (this) {
                 is ShoppingFragment -> vm.shoppingState
-                is InventoryFragment, is NotificationFragment, is RecipeDetailFragment -> vm.inventoryState
+                is NotificationFragment, is RecipeDetailFragment -> vm.inventoryState
                 else -> vm.loadState
             }
             b.retry.setOnClickListener {
                 when (this) {
                     is ShoppingFragment -> vm.loadShopping()
-                    is InventoryFragment, is NotificationFragment, is RecipeDetailFragment -> vm.loadInventory()
+                    is NotificationFragment, is RecipeDetailFragment -> vm.loadInventory()
                     else -> vm.refresh()
                 }
             }
             val fab = when (this) {
                 is ShoppingFragment -> FragmentShoppingBinding.bind(view).fab
-                is InventoryFragment -> FragmentInventoryBinding.bind(view).fab
                 else -> null
             }
             observe {
@@ -141,7 +139,7 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
     protected abstract fun render(state: PantryState)
     protected open fun onToggle(row: UiRow) { vm.togglePurchased(row.id, ::shoppingResult) }
     protected open fun onRow(row: UiRow) {}
-    protected open fun onMenu(row: UiRow, anchor: View) = showIngredientMenu(vm, row, anchor)
+    protected open fun onMenu(row: UiRow, anchor: View) = showIngredientMenu(vm, row)
     protected fun back() {
         b.toolbar.setNavigationIcon(R.drawable.ic_back)
         b.toolbar.setNavigationContentDescription(R.string.back)
@@ -364,61 +362,6 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             show()
         }
     }
-}
-
-class InventoryFragment : ScreenFragment(R.layout.fragment_inventory) {
-    override fun configure() {
-        title(R.string.pantry, R.string.kitchens_desc)
-        b.heading.setText(R.string.my_pantry)
-        b.searchLayout.isVisible = true
-        b.search.setText(vm.inventoryQuery)
-
-        b.search.doAfterTextChanged {
-            vm.inventoryQuery = it.toString()
-            render(vm.state.value)
-        }
-
-        filters(
-            listOf(
-                "All" to R.string.all,
-                "Fridge" to R.string.fridge,
-                "Freezer" to R.string.freezer,
-                "Pantry" to R.string.storage_pantry
-            ), vm.inventoryFilter
-        ) {
-            vm.inventoryFilter = it
-            render(vm.state.value)
-        }
-
-        b.ownerFilterScroll.isVisible = true
-        filters(
-            listOf(
-                "All" to R.string.all_owners,
-                "Shared" to R.string.shared_ingredient,
-                "Mine" to R.string.my_items,
-                "Others" to R.string.other_members_items
-            ), vm.inventoryOwnerFilter, b.ownerFilters
-        ) {
-            vm.inventoryOwnerFilter = it
-            render(vm.state.value)
-        }
-
-        FragmentInventoryBinding.bind(requireView()).fab.setOnClickListener {
-            go(R.id.ingredientFormFragment)
-        }
-    }
-
-    override fun render(state: PantryState) {
-        val list = vm.inventory()
-        rows.submitList(list.map { ingredientRow(it) })
-
-        empty(
-            list.isEmpty(),
-            if (state.current.ingredients.isEmpty()) R.string.empty_pantry else R.string.empty_search
-        )
-    }
-
-    override fun onRow(row: UiRow) = editIngredient(row.id)
 }
 
 class RecipeFragment : ScreenFragment(R.layout.fragment_recipe) {

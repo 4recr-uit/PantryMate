@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.combine
 class HomeFragment : BindingFragment<FragmentHomeBinding>(FragmentHomeBinding::inflate) {
     private val priorities = HomeIngredientAdapter(
         click = { openIngredient(vm, it.id) },
-        menu = { row, anchor -> showIngredientMenu(vm, row, anchor) }
+        menu = { row, _ -> showIngredientMenu(vm, row) }
     )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -79,11 +79,10 @@ class HomeFragment : BindingFragment<FragmentHomeBinding>(FragmentHomeBinding::i
         val remaining = items.count { !it.purchased }
         binding.shoppingSummary.isVisible = shopping == DataLoadState.Ready && remaining > 0
         binding.shoppingTitle.text = resources.getQuantityString(R.plurals.home_items_to_buy, remaining, remaining)
-        binding.shoppingDetail.text = getString(R.string.shopping_summary, items.count { it.purchased }, items.size)
-        binding.shoppingProgress.progress = if (items.isEmpty()) 0 else items.count { it.purchased } * 100 / items.size
+        binding.shoppingItems.text = items.filter { !it.purchased }.joinToString(", ") { it.name }
         val names = state.kitchen.members.values.map { it.name }.filter { it.isNotBlank() }.take(3)
         val count = resources.getQuantityString(R.plurals.home_member_count, state.kitchen.memberCount, state.kitchen.memberCount)
-        binding.membersFooter.text = (if (names.isEmpty()) count else names.joinToString(", ") + " · " + count) + "  →"
+        binding.membersFooter.text = if (names.isEmpty()) count else names.joinToString(", ") + " · " + count
         binding.membersFooter.contentDescription = getString(R.string.members) + ": " + binding.membersFooter.text
     }
 

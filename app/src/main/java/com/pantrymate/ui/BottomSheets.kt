@@ -214,7 +214,9 @@ class AccountBottomSheet :
         b.cancel.setOnClickListener { dismiss() }
 
         b.switchKitchen.setOnClickListener {
-            (parentFragment as? androidx.navigation.fragment.NavHostFragment)?.navController?.navigate(
+            val host = requireActivity().supportFragmentManager.findFragmentById(R.id.navHost)
+                as androidx.navigation.fragment.NavHostFragment
+            host.navController.navigate(
                 R.id.kitchenListFragment,
                 null,
                 androidx.navigation.navOptions {
@@ -222,7 +224,7 @@ class AccountBottomSheet :
                         inclusive = true
                     }
                     launchSingleTop = true
-                }) ?: run { requireParentFragment().resetTo(R.id.kitchenListFragment) }
+                })
 
             dismiss()
         }

@@ -43,7 +43,8 @@
                     android:text="@string/home_priorities" android:textAppearance="@style/Text.PantryMate.Section" android:textSize="16sp" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/viewAll"
                     style="@style/Widget.PantryMate.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/home_view_all" android:paddingEnd="0dp" />
+                    android:text="@string/home_view_all" android:paddingEnd="0dp"
+                    app:icon="@drawable/ic_arrow_up_right" app:iconGravity="textEnd" app:iconSize="22dp" app:iconPadding="6dp" />
             </LinearLayout>
             <com.google.android.material.progressindicator.CircularProgressIndicator android:id="@+id/loading"
                 android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center"
@@ -70,7 +71,8 @@
                             android:layout_marginTop="8dp" android:text="@string/home_recipe_hint" android:textAppearance="@style/Text.PantryMate.Caption" />
                         <com.google.android.material.button.MaterialButton android:id="@+id/findRecipes"
                             style="@style/Widget.PantryMate.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="@string/home_find_recipes" android:paddingStart="0dp" android:paddingEnd="0dp" />
+                            android:text="@string/home_find_recipes" android:paddingStart="0dp" android:paddingEnd="0dp"
+                            app:icon="@drawable/ic_arrow_forward" app:iconGravity="textEnd" app:iconSize="22dp" app:iconPadding="6dp" />
                     </LinearLayout>
                     <ImageView android:layout_width="0dp" android:layout_height="160dp" android:layout_weight="1"
                         android:src="@drawable/illustration_pasta" android:scaleType="centerCrop" android:rotation="-13"
@@ -88,14 +90,12 @@
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                         <TextView android:id="@+id/shoppingTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:textAppearance="@style/Text.PantryMate.Section" android:textSize="14sp" />
-                        <TextView android:id="@+id/shoppingDetail" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp" android:textAppearance="@style/Text.PantryMate.Caption" />
-                        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/shoppingProgress"
-                            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                            app:trackThickness="2dp" app:trackColor="@color/outline" />
+                        <TextView android:id="@+id/shoppingItems" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" android:maxLines="2" android:ellipsize="end"
+                            android:textAppearance="@style/Text.PantryMate.Caption" />
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp"
-                        android:text="→" android:textColor="@color/primary" android:textSize="20sp" android:importantForAccessibility="no" />
+                    <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_marginStart="12dp"
+                        android:src="@drawable/ic_arrow_forward" android:importantForAccessibility="no" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -104,5 +104,6 @@
     <com.google.android.material.button.MaterialButton android:id="@+id/membersFooter"
         style="@style/Widget.PantryMate.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="@color/text_secondary" android:textSize="13sp"
-        android:text="@string/members" />
+        android:text="@string/members" app:icon="@drawable/ic_arrow_forward" app:iconGravity="textEnd"
+        app:iconSize="22dp" app:iconPadding="8dp" app:iconTint="@color/text_secondary" />
 </LinearLayout>

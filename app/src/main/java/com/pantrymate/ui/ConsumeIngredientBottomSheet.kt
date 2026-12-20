@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.R
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.IngredientWriteResult
@@ -76,28 +75,34 @@ class ConsumeIngredientBottomSheet :
                     IngredientWriteResult.Error -> b.quantityLayout.error = getString(R.string.usage_failed)
                     is IngredientWriteResult.Conflict -> {
                         val latest = result.latest
-                        val builder = MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(if (latest == null) R.string.ingredient_deleted_title else R.string.ingredient_changed_title)
-                        if (latest == null) {
-                            builder.setMessage(R.string.usage_deleted)
-                                .setCancelable(false)
-                                .setPositiveButton(R.string.close) { _, _ -> dismissAllowingStateLoss() }
-                        } else {
-                            builder.setMessage(getString(R.string.usage_changed, latest.name, quantityText(latest.quantity), latest.unit))
-                                .setNegativeButton(R.string.cancel, null)
-                                .setPositiveButton(R.string.load_latest) { _, _ ->
+                        conflictDialog = ingredientDialog(
+                            title = if (latest == null) R.string.ingredient_deleted_title else R.string.ingredient_changed_title,
+                            message = getString(if (latest == null) R.string.usage_deleted else R.string.usage_conflict_intro),
+                            summary = latest,
+                            cancelable = latest != null,
+                            actions = if (latest == null) listOf(
+                                IngredientAction(R.string.close) { dismissAllowingStateLoss() }
+                            ) else listOf(
+                                IngredientAction(R.string.load_latest) {
                                     if (this.view === view) {
                                         original = latest
                                         b.quantity.text?.clear()
                                         showIngredient()
                                     }
-                                }
-                        }
-                        conflictDialog = builder.show()
+                                },
+                                IngredientAction(R.string.cancel) {}
+                            )
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? com.google.android.material.bottomsheet.BottomSheetDialog)?.behavior?.state =
+            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

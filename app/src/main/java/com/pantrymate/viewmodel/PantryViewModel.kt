@@ -33,6 +33,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.pantrymate.data.repo.KitchenRepo
 import com.pantrymate.data.model.Kitchen
 
+enum class InventorySort { EXPIRY, NAME, NEWEST }
+
 class PantryViewModel(
     private val remote: KitchenRepo = KitchenRepo(),
     private val inventories: InventoryRepo = InventoryRepo(),
@@ -106,6 +108,7 @@ class PantryViewModel(
     var inventoryQuery = ""
     var inventoryFilter = "All"
     var inventoryOwnerFilter = "All"
+    var inventorySort = InventorySort.EXPIRY
     var shoppingFilter = "All"
     private val savedRepo = com.pantrymate.data.repo.SavedRecipeRepo()
     private var savedJob: Job? = null
@@ -320,6 +323,7 @@ class PantryViewModel(
         inventoryQuery = ""
         inventoryFilter = "All"
         inventoryOwnerFilter = "All"
+        inventorySort = InventorySort.EXPIRY
         shoppingFilter = "All"
     }
 
@@ -385,7 +389,7 @@ class PantryViewModel(
 
     fun inventory(): List<Ingredient> {
         val query = inventoryQuery.searchText()
-        return state.value.current.ingredients
+        val items = state.value.current.ingredients
         .filter {
             (inventoryFilter == "All" || it.location == inventoryFilter) &&
                 when (inventoryOwnerFilter) {
@@ -396,7 +400,12 @@ class PantryViewModel(
                 } &&
                 it.name.searchText().contains(query)
         }
-        .sortedBy { it.expiry }
+        return when (inventorySort) {
+            InventorySort.EXPIRY -> items.sortedBy { it.expiry }
+            InventorySort.NAME -> items.sortedWith(compareBy<Ingredient> { it.name.searchText() }.thenBy { it.name })
+            // New ingredients are appended; editing and recording usage keep their position.
+            InventorySort.NEWEST -> items.reversed()
+        }
     }
 
     fun shopping(): List<ShoppingItem> = state.value.current.shopping

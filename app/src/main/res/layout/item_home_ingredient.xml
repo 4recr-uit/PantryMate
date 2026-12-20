@@ -21,7 +21,7 @@
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/more"
             android:layout_width="48dp" android:layout_height="48dp" android:padding="15dp"
             android:src="@drawable/ic_more" app:tint="@color/text_secondary"
-            android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/more" />
+            android:background="@drawable/bg_icon_button" android:contentDescription="@string/more" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" />
 </LinearLayout>

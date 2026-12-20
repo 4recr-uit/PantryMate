@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -6,9 +6,99 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:theme="@style/Theme.PantryMate">
 
-    <include
-        android:id="@+id/content"
-        layout="@layout/content_screen" />
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp"
+            android:paddingTop="12dp" android:paddingBottom="96dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/pantry_eyebrow" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:layout_marginBottom="20dp"
+                android:text="@string/pantry_screen_title" android:textAppearance="@style/Text.PantryMate.Display" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/searchLayout"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                app:hintEnabled="false" app:boxBackgroundColor="@color/primary_container"
+                app:boxStrokeWidth="0dp" app:boxStrokeWidthFocused="1dp"
+                app:startIconDrawable="@drawable/ic_search" app:startIconTint="@color/text_secondary"
+                app:endIconMode="clear_text" app:endIconContentDescription="@string/pantry_clear_search">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/search"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="56dp" android:hint="@string/pantry_search_hint"
+                    android:inputType="textCapSentences" android:singleLine="true"
+                    android:imeOptions="actionSearch" android:textSize="16sp" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:scrollbars="none">
+                <RadioGroup android:id="@+id/locations" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:orientation="horizontal"
+                    android:paddingVertical="4dp" android:saveEnabled="false">
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/locationAll"
+                        style="@style/Widget.PantryMate.LocationFilter" android:text="@string/all" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/locationFridge"
+                        style="@style/Widget.PantryMate.LocationFilter" android:text="@string/fridge" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/locationFreezer"
+                        style="@style/Widget.PantryMate.LocationFilter" android:text="@string/freezer" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/locationPantry"
+                        style="@style/Widget.PantryMate.LocationFilter" android:text="@string/storage_pantry" />
+                </RadioGroup>
+            </HorizontalScrollView>
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:scrollbars="none">
+                <RadioGroup android:id="@+id/owners" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:orientation="horizontal" android:saveEnabled="false">
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/ownerAll"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/all_owners" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/ownerShared"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/shared_ingredient" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/ownerMine"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/my_items" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/ownerOthers"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/other_members_items" />
+                </RadioGroup>
+            </HorizontalScrollView>
+            <LinearLayout android:id="@+id/rowMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:layout_marginBottom="4dp" android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <TextView android:id="@+id/count" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:textAppearance="@style/Text.PantryMate.Caption" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/sortOrder"
+                    style="@style/Widget.PantryMate.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" android:text="@string/pantry_sorted_expiry"
+                    android:paddingEnd="0dp" android:paddingStart="8dp"
+                    app:icon="@drawable/ic_switch" app:iconGravity="textEnd" app:iconSize="18dp" app:iconPadding="4dp" />
+            </LinearLayout>
+            <com.google.android.material.progressindicator.CircularProgressIndicator android:id="@+id/loading"
+                android:layout_width="40dp" android:layout_height="40dp" android:layout_marginTop="32dp"
+                android:layout_gravity="center" android:indeterminate="true" android:visibility="gone" />
+            <TextView android:id="@+id/loadMessage" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:gravity="center" android:text="@string/loading"
+                android:textAppearance="@style/Text.PantryMate.Body" android:visibility="gone"
+                android:accessibilityLiveRegion="polite" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+            <LinearLayout android:id="@+id/emptyState" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:gravity="center" android:paddingTop="36dp" android:paddingBottom="24dp"
+                android:visibility="gone" android:accessibilityLiveRegion="polite">
+                <ImageView android:id="@+id/emptyIcon" android:layout_width="72dp" android:layout_height="72dp"
+                    android:padding="20dp" android:background="@drawable/bg_icon" android:src="@drawable/ic_pantry"
+                    app:tint="@color/primary" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/emptyTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp" android:gravity="center"
+                    android:textAppearance="@style/Text.PantryMate.Display" android:textSize="26sp" />
+                <TextView android:id="@+id/emptyDescription" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:gravity="center" android:textAppearance="@style/Text.PantryMate.Body" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/clearFilters"
+                    style="@style/Widget.PantryMate.TextButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/pantry_clear_filters" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/retry"
+                    style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/retry" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab"
@@ -17,5 +107,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/space_16"
         android:contentDescription="@string/add_ingredient"
+        app:backgroundTint="@color/primary"
+        app:tint="@color/on_primary"
         app:srcCompat="@drawable/ic_add" />
 </FrameLayout>
