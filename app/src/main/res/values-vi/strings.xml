@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="shopping_eyebrow">Chuyến đi chợ tiếp theo</string>
+    <string name="shopping_assigned_none">Chưa có món giao cho bạn</string>
+    <string name="shopping_empty_title">Đã đủ đồ rồi.</string>
+    <string name="shopping_empty_help">Chưa có món cần mua. Bấm + khi bạn cần bổ sung.</string>
+    <string name="shopping_filter_empty_title">Chưa có món ở đây</string>
+    <string name="shopping_filter_empty_help">Chọn bộ lọc khác để xem các món còn lại.</string>
+    <string name="shopping_load_error">Chưa tải được danh sách mua sắm. Vui lòng thử lại.</string>
+    <string name="shopping_add_title">Thêm món cần mua</string>
+    <string name="shopping_edit_title">Sửa món cần mua</string>
+    <string name="shopping_add_action">Thêm vào danh sách</string>
+    <string name="shopping_save_action">Lưu thay đổi</string>
+    <string name="shopping_item_example">Ví dụ: Bông cải xanh</string>
+    <string name="shopping_you_buy">Bạn nhận mua</string>
+    <string name="shopping_delete_confirm">Xóa “%1$s” khỏi danh sách mua sắm?</string>
     <string name="pantry_sort_title">Sắp xếp nguyên liệu</string>
     <string name="pantry_sorted_name">Tên A–Z</string>
     <string name="pantry_sorted_newest">Mới thêm gần đây</string>
@@ -17,7 +31,7 @@
     <string name="ingredient_delete_action">Xóa nguyên liệu</string>
     <string name="ingredient_name_example">Ví dụ: Cà chua bi</string>
     <string name="ingredient_form_owner_help">Đồ chung dùng cho cả bếp. Đồ riêng chỉ tính vào công thức và nhắc hạn của người sở hữu.</string>
-    <string name="ingredient_purchase_help">Hoàn tất thông tin rồi lưu. Món này sẽ được xóa khỏi danh sách mua sắm sau khi thêm vào kho thành công.</string>
+    <string name="ingredient_purchase_help">Hoàn tất thông tin rồi lưu. Món sẽ được thêm vào kho và đánh dấu đã mua. Món vẫn nằm trong danh sách mua sắm đến khi bạn tự xóa.</string>
     <string name="ingredient_form_saving">Đang lưu…</string>
     <string name="pantry_eyebrow">Bảo quản tốt. Dùng đúng lúc.</string>
     <string name="pantry_screen_title">Kho thực phẩm</string>

@@ -47,16 +47,21 @@ open class ShoppingRepo {
             val current = KitchenData(inventory.ingredients, list.items)
             val updated = current.addPurchase(original, ingredient)
             if (updated != current) {
-                if (ingredient.assigned != null) {
+                val added = updated.ingredients.firstOrNull { item -> inventory.ingredients.none { it.id == item.id } }
+                if (added?.assigned != null) {
                     val kitchen = checkNotNull(tx.get(db.collection("kitchens").document(target.kitchen_id))
                         .toObject(Kitchen::class.java))
-                    check(ingredient.assigned in kitchen.members) { "This member left the kitchen" }
+                    check(added.assigned in kitchen.members) { "This member left the kitchen" }
                 }
-                tx.update(inventoryRef, mapOf("ingredients" to updated.ingredients,
-                    "ingredientChange" to mapOf("beforeIndex" to -1,
-                        "afterIndex" to updated.ingredients.indexOfFirst { item -> inventory.ingredients.none { it.id == item.id } })))
+                if (added != null) {
+                    tx.update(inventoryRef, mapOf("ingredients" to updated.ingredients,
+                        "ingredientChange" to mapOf("beforeIndex" to -1,
+                            "afterIndex" to updated.ingredients.indexOfFirst { it.id == added.id })))
+                }
                 tx.update(shoppingRef, "items", updated.shopping)
-                activity.append(tx, "Moved purchase to pantry", "Shopping: ${activity.shopping(original)}\nPantry: ${activity.ingredient(ingredient)}")
+                if (added != null) activity.append(tx, "Moved purchase to pantry",
+                    "Shopping: ${activity.shopping(original)}\nPantry: ${activity.ingredient(added)}")
+                else activity.append(tx, "Updated shopping item", activity.shoppingChanges(list.items, updated.shopping))
             }
             Unit
         }.await()

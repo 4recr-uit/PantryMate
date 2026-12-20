@@ -1,4 +1,8 @@
 <resources>
+    <plurals name="shopping_assigned_count">
+        <item quantity="one">%d item assigned to you</item>
+        <item quantity="other">%d items assigned to you</item>
+    </plurals>
     <plurals name="pantry_ingredient_count">
         <item quantity="one">%d ingredient</item>
         <item quantity="other">%d ingredients</item>

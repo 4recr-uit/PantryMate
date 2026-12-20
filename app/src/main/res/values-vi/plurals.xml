@@ -1,4 +1,7 @@
 <resources>
+    <plurals name="shopping_assigned_count">
+        <item quantity="other">Bạn nhận mua %d món</item>
+    </plurals>
     <plurals name="pantry_ingredient_count">
         <item quantity="other">%d nguyên liệu</item>
     </plurals>

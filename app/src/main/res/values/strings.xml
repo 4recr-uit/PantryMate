@@ -1,5 +1,19 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="shopping_eyebrow">Your next grocery run</string>
+    <string name="shopping_assigned_none">No items assigned to you</string>
+    <string name="shopping_empty_title">All stocked up.</string>
+    <string name="shopping_empty_help">Nothing to buy yet. Tap + when you need something.</string>
+    <string name="shopping_filter_empty_title">No items here</string>
+    <string name="shopping_filter_empty_help">Choose another filter to see the rest of your list.</string>
+    <string name="shopping_load_error">The shopping list could not be loaded. Please try again.</string>
+    <string name="shopping_add_title">Add shopping item</string>
+    <string name="shopping_edit_title">Edit shopping item</string>
+    <string name="shopping_add_action">Add to list</string>
+    <string name="shopping_save_action">Save changes</string>
+    <string name="shopping_item_example">e.g. Broccoli</string>
+    <string name="shopping_you_buy">You are buying</string>
+    <string name="shopping_delete_confirm">Remove “%1$s” from the shopping list?</string>
     <string name="pantry_sort_title">Sort ingredients</string>
     <string name="pantry_sorted_name">Name A–Z</string>
     <string name="pantry_sorted_newest">Newest first</string>
@@ -17,7 +31,7 @@
     <string name="ingredient_delete_action">Delete ingredient</string>
     <string name="ingredient_name_example">e.g. Cherry tomatoes</string>
     <string name="ingredient_form_owner_help">Shared ingredients are for everyone. Personal ingredients only count toward recipes and expiry reminders for their owner.</string>
-    <string name="ingredient_purchase_help">Complete the details and save. This item will be removed from the shopping list once it is added to your pantry.</string>
+    <string name="ingredient_purchase_help">Complete the details and save. The item will be added to your pantry and marked as purchased. It stays in the shopping list until you delete it.</string>
     <string name="ingredient_form_saving">Saving…</string>
     <string name="pantry_eyebrow">Store well. Use it in time.</string>
     <string name="pantry_screen_title">Food pantry</string>

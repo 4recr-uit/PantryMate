@@ -22,15 +22,17 @@ data class KitchenData(
             check(ingredients.any { it.id == ingredient.id })
             return this
         }
-        val remaining = shopping.filterNot { it.id == current.id }
-        // Clean up items transferred by the previous version without adding stock again.
-        if (current.pantryIngredientId != null) return copy(shopping = remaining)
+        fun purchased(pantryId: String) = shopping.map {
+            if (it.id == current.id) it.copy(purchased = true, pantryIngredientId = pantryId) else it
+        }
+        // Repeated saves only restore the checkmark; the stock must not be added twice.
+        if (current.pantryIngredientId != null) return copy(shopping = purchased(current.pantryIngredientId))
         check(current.name == original.name && current.quantity == original.quantity && current.unit == original.unit) {
             "This shopping item changed. Reopen the form."
         }
         require(ingredient.name.isNotBlank() && ingredient.quantity.isFinite() && ingredient.quantity > 0)
         require(ingredient.unit.isNotBlank() && ingredient.location.isNotBlank() && ingredient.expiry > 0)
         check(ingredients.none { it.id == ingredient.id })
-        return copy(ingredients = ingredients + ingredient, shopping = remaining)
+        return copy(ingredients = ingredients + ingredient, shopping = purchased(ingredient.id))
     }
 }

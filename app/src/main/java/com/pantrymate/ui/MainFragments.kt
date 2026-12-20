@@ -28,7 +28,6 @@ import com.pantrymate.data.model.expiryAlerts
 import com.pantrymate.notifications.ExpiryNotifications
 import com.pantrymate.MainActivity
 import com.pantrymate.databinding.ContentScreenBinding
-import com.pantrymate.databinding.FragmentShoppingBinding
 import com.pantrymate.viewmodel.PantryViewModel
 import com.pantrymate.viewmodel.RecipeState
 import com.pantrymate.viewmodel.DataLoadState
@@ -67,15 +66,6 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
             true
         }
 
-        if (this is ShoppingFragment) {
-            // Scroll the FAB clearance with the content instead of clipping the viewport.
-            val content = b.root.getChildAt(0)
-            content.setPadding(
-                content.paddingLeft, content.paddingTop, content.paddingRight,
-                content.paddingBottom + resources.getDimensionPixelSize(R.dimen.touch) +
-                    resources.getDimensionPixelSize(R.dimen.space_32)
-            )
-        }
         configure()
         b.toolbar.isVisible = this is KitchenListFragment
         b.eyebrow.isVisible = false
@@ -86,29 +76,19 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 if (this@ScreenFragment !is KitchenListFragment) b.toolbar.title = it.kitchen.name
             }
         }
-        if (this is KitchenListFragment || this is ShoppingFragment || this is NotificationFragment || this is RecipeDetailFragment) {
+        if (this is KitchenListFragment || this is NotificationFragment || this is RecipeDetailFragment) {
             val loadingState = when (this) {
-                is ShoppingFragment -> vm.shoppingState
                 is NotificationFragment, is RecipeDetailFragment -> vm.inventoryState
                 else -> vm.loadState
             }
             b.retry.setOnClickListener {
                 when (this) {
-                    is ShoppingFragment -> vm.loadShopping()
                     is NotificationFragment, is RecipeDetailFragment -> vm.loadInventory()
                     else -> vm.refresh()
                 }
             }
-            val fab = when (this) {
-                is ShoppingFragment -> FragmentShoppingBinding.bind(view).fab
-                else -> null
-            }
             observe {
                 loadingState.collect { state ->
-                    if (fab != null) {
-                        b.primary.isEnabled = state is DataLoadState.Ready
-                        fab.isEnabled = b.primary.isEnabled
-                    }
                     b.loading.isVisible = state is DataLoadState.Loading
                     b.retry.isVisible = state is DataLoadState.Error
                     b.list.isVisible = state is DataLoadState.Ready
@@ -568,135 +548,6 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
             vm.shoppingState.value == DataLoadState.Ready
         if (!vm.allowsExtras(recipe.id) && missing.isNotEmpty()) empty(true, R.string.recipe_pantry_changed)
         else b.status.isVisible = false
-    }
-}
-
-class ShoppingFragment : ScreenFragment(R.layout.fragment_shopping) {
-    override fun configure() {
-        title(R.string.shopping_title, R.string.shopping_help)
-        b.feature.isVisible = true
-        b.featureTitle.setText(R.string.progress_title)
-        b.featureAction.isVisible = false
-        b.progress.isVisible = true
-
-        filters(
-            listOf(
-                "All" to R.string.all,
-                "To Buy" to R.string.to_buy,
-                "My Items" to R.string.my_items,
-                "Purchased" to R.string.purchased
-            ), vm.shoppingFilter
-        ) {
-            vm.shoppingFilter = it
-            render(vm.state.value)
-        }
-
-        FragmentShoppingBinding.bind(requireView()).fab.setOnClickListener {
-            ShoppingItemBottomSheet().show(
-                parentFragmentManager,
-                "shoppingItem"
-            )
-        }
-    }
-
-    override fun render(state: PantryState) {
-        val all = state.current.shopping
-        val purchased = all.count { it.purchased }
-
-        val needsShopping = all.any { !it.purchased }
-        b.featureBody.text = if (needsShopping) getString(R.string.shopping_summary, purchased, all.size)
-            else getString(R.string.nothing_to_buy)
-        b.progress.isVisible = needsShopping
-        b.progress.progress = if (all.isEmpty()) 0 else purchased * 100 / all.size
-
-        val list = vm.shopping()
-        empty(list.isEmpty(), if (all.isEmpty()) R.string.empty_shopping else R.string.empty_shopping_filter)
-
-        rows.submitList(list.map { item ->
-            val assigned =
-                item.assigned?.let { id -> if (id == vm.currentMemberId) state.displayName else state.kitchen.members[id]?.name }
-
-            val assignment = assigned?.let {
-                getString(R.string.assigned_to, it)
-            } ?: getString(R.string.unassigned)
-
-            UiRow(
-                item.id,
-                item.name,
-                getString(
-                    R.string.recipe_quantity,
-                    number(item.quantity),
-                    item.unit
-                ) + " · " + assignment,
-                getString(if (item.purchased) R.string.purchased else R.string.to_buy) +
-                    if (item.pantryIngredientId != null) " · " + getString(R.string.added_to_pantry) else "",
-                RowKind.SHOPPING,
-                R.drawable.ic_shopping,
-                purchased = item.purchased
-            )
-        })
-    }
-
-    private fun addToPantry(item: com.pantrymate.data.model.ShoppingItem) {
-        go(R.id.ingredientFormFragment, Bundle().apply {
-            putString("kitchenId", vm.state.value.selected)
-            putString("shoppingId", item.id)
-            putString("shoppingName", item.name)
-            putDouble("shoppingQuantity", item.quantity)
-            putString("shoppingUnit", item.unit)
-        })
-    }
-
-    override fun onToggle(row: UiRow) {
-        val item = vm.state.value.current.shopping.find { it.id == row.id } ?: return
-        if (item.purchased) vm.togglePurchased(row.id) { success ->
-            shoppingResult(success)
-            if (!success && view != null) rows.notifyDataSetChanged()
-        }
-        else addToPantry(item)
-    }
-    override fun onRow(row: UiRow) {
-        ShoppingItemBottomSheet().apply {
-            arguments = Bundle().apply { putString("shoppingId", row.id) }
-        }.show(parentFragmentManager, "shoppingItem")
-    }
-
-    override fun onMenu(row: UiRow, anchor: View) {
-        val item = vm.state.value.current.shopping.find { it.id == row.id } ?: return
-        val popup = PopupMenu(requireContext(), anchor)
-
-        if (item.assigned == null || item.assigned == vm.currentMemberId) popup.menu.add(
-            0,
-            1,
-            0,
-            if (item.assigned == vm.currentMemberId) R.string.unclaim else R.string.claim
-        )
-
-        if (item.pantryIngredientId == null) popup.menu.add(0, 5, 0, R.string.add_to_pantry)
-        popup.menu.add(0, 2, 1,
-            if (item.purchased) R.string.undo_purchased else R.string.mark_purchased
-        )
-        popup.menu.add(0, 3, 2, R.string.edit)
-        popup.menu.add(0, 4, 3, R.string.delete)
-
-        popup.setOnMenuItemClickListener {
-            when (it.itemId) {
-                1 -> vm.claim(row.id, ::shoppingResult)
-                2 -> onToggle(row)
-                5 -> addToPantry(item)
-                3 -> onRow(row)
-                4 -> MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.delete_title).setMessage(item.name)
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.delete) { _, _ ->
-                        vm.deleteShopping(row.id, ::shoppingResult)
-                    }.show()
-            }
-
-            true
-        }
-
-        popup.show()
     }
 }
 

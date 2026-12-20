@@ -82,14 +82,21 @@ class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(Botto
 }
 
 class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(BottomSheetShoppingItemBinding::inflate) {
+    private var deleteDialog: androidx.appcompat.app.AlertDialog? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val editId = arguments?.getString("shoppingId")
         val item = vm.state.value.current.shopping.find { it.id == editId }
         if (editId != null && item == null) return dismissAllowingStateLoss()
         val kitchenId = vm.state.value.selected
+        b.title.setText(if (item == null) R.string.shopping_add_title else R.string.shopping_edit_title)
+        b.save.setText(if (item == null) R.string.shopping_add_action else R.string.shopping_save_action)
         fun busy(value: Boolean) {
             b.save.isEnabled = !value
             b.delete.isEnabled = !value
+            b.cancel.isEnabled = !value
+            b.loading.isVisible = value
+            isCancelable = !value
+            listOf(b.nameLayout, b.quantityLayout, b.unitLayout, b.memberLayout).forEach { it.isEnabled = !value }
         }
         fun complete(success: Boolean) {
             if (this.view !== view) return
@@ -165,17 +172,36 @@ class ShoppingItemBottomSheet : BindingSheet<BottomSheetShoppingItemBinding>(Bot
             )
         }
         b.delete.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.delete_title)
-                .setMessage(item?.name).setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.delete) { _, _ ->
-                    if (item != null && kitchenId == vm.state.value.selected) {
-                        busy(true)
-                        vm.deleteShopping(item.id, ::complete)
-                    }
-                }
-                .show()
+            if (deleteDialog?.isShowing == true) return@setOnClickListener
+            deleteDialog = ingredientDialog(
+                title = R.string.delete_title,
+                message = getString(R.string.shopping_delete_confirm, item?.name.orEmpty()),
+                danger = true,
+                actions = listOf(
+                    IngredientAction(R.string.delete) {
+                        if (this.view === view && item != null && kitchenId == vm.state.value.selected) {
+                            busy(true)
+                            vm.deleteShopping(item.id, ::complete)
+                        }
+                    },
+                    IngredientAction(R.string.cancel) {}
+                )
+            )
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? com.google.android.material.bottomsheet.BottomSheetDialog)?.behavior?.state =
+            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+    }
+
+    override fun onDestroyView() {
+        deleteDialog?.dismiss()
+        deleteDialog = null
+        super.onDestroyView()
+    }
+
 }
 
 class AccountBottomSheet :
