@@ -15,7 +15,7 @@ import com.pantrymate.data.model.Recipe
 import com.pantrymate.data.model.suggest
 import com.pantrymate.data.model.assess
 import com.pantrymate.data.model.RecipeFailure
-import com.pantrymate.data.repo.GeminiRecipeRepo
+import com.pantrymate.data.repo.AiRecipeRepo
 import com.pantrymate.data.repo.RecipeGenerationException
 import com.google.firebase.auth.FirebaseAuth
 import com.pantrymate.data.model.ShoppingItem
@@ -39,7 +39,7 @@ class PantryViewModel(
     private val remote: KitchenRepo = KitchenRepo(),
     private val inventories: InventoryRepo = InventoryRepo(),
     private val shoppingRepo: ShoppingRepo = ShoppingRepo(),
-    private val recipeRepo: GeminiRecipeRepo = GeminiRecipeRepo()
+    private val recipeRepo: AiRecipeRepo = AiRecipeRepo()
 ) : ViewModel() {
     private val _changingMembers = MutableStateFlow<Set<String>>(emptySet())
     val changingMembers = _changingMembers.asStateFlow()
@@ -162,8 +162,6 @@ class PantryViewModel(
         recipeResult.value = RecipeState.Initial
     }
     var showSavedRecipes = false
-    var recipeServings = 1
-        private set
     var recipeAllowExtras = true
         private set
     private val recipeResult = MutableStateFlow<RecipeState>(RecipeState.Initial)
@@ -224,7 +222,6 @@ class PantryViewModel(
 
     private fun clearSession() {
         session++
-        recipeServings = 1
         recipeAllowExtras = true
         _changingMembers.value = emptySet()
         _deletingKitchens.value = emptySet()
@@ -515,11 +512,13 @@ class PantryViewModel(
     }
     fun recipe(id: String?) = (recipeResult.value as? RecipeState.Success)?.suggestions?.find { it.recipe.id == id }?.recipe ?: savedRecipes.value.find { it.recipe.id == id }?.recipe
 
-    fun setRecipeOptions(servings: Int, allowExtras: Boolean) {
-        require(servings in 1..12)
-        if (recipeServings == servings && recipeAllowExtras == allowExtras) return
-        recipeServings = servings
+    fun setRecipeOptions(allowExtras: Boolean) {
+        if (recipeAllowExtras == allowExtras) return
         recipeAllowExtras = allowExtras
+        resetSuggestions()
+    }
+
+    fun resetSuggestions() {
         recipeJob?.cancel()
         recipeJob = null
         recipeResult.value = RecipeState.Initial
@@ -557,7 +556,7 @@ class PantryViewModel(
         }
     }
 
-    fun generate() {
+    fun generate(excludedIngredients: List<String>) {
         if (recipeJob?.isActive == true) return
         if (inventoryState.value == DataLoadState.Error) { loadInventory(); return }
         if (inventoryState.value != DataLoadState.Ready) return
@@ -569,15 +568,14 @@ class PantryViewModel(
         }
         val started = session
         val kitchenId = state.value.selected
-        val servings = recipeServings
         val allowExtras = recipeAllowExtras
         recipeResult.value = RecipeState.Loading
         recipeJob = viewModelScope.launch {
             try {
-                val generated = recipeRepo.generate(stock, servings, allowExtras)
-                if (started == session && kitchenId == state.value.selected && recipeServings == servings && recipeAllowExtras == allowExtras) {
+                val generated = recipeRepo.generate(stock, excludedIngredients)
+                if (started == session && kitchenId == state.value.selected && recipeAllowExtras == allowExtras) {
                     recipeResult.value = if (generated.isEmpty()) RecipeState.NoMatches
-                        else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras, servings)
+                        else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras)
                 }
             } catch (e: CancellationException) {
                 throw e

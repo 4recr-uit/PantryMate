@@ -164,7 +164,7 @@
     <string name="fridge">Ngăn mát</string>
     <string name="full_name">Họ và tên</string>
     <string name="generate">Tạo công thức</string>
-    <string name="generating">Gemini đang chuẩn bị công thức…</string>
+    <string name="generating">Đang chuẩn bị công thức…</string>
     <string name="greeting">Xin chào, %1$s</string>
     <string name="home">Trang chủ</string>
     <string name="home_ai_desc">Khám phá công thức và thêm nguyên liệu còn thiếu vào danh sách mua sắm.</string>
@@ -243,7 +243,7 @@
     <string name="purchased">Đã mua</string>
     <string name="quantity">Số lượng</string>
     <string name="recipe_auth_error">Đăng nhập bằng email đã xác minh để tạo công thức.</string>
-    <string name="recipe_desc">Tạo công thức bằng tiếng Anh từ đồ chung và đồ riêng còn hạn của bạn. Chọn số khẩu phần và có cho phép mua thêm nguyên liệu hay không.</string>
+    <string name="recipe_desc">Tạo công thức bằng tiếng Anh từ đồ chung và đồ riêng còn hạn của bạn. Chọn có cho phép mua thêm và loại trừ những nguyên liệu không muốn dùng.</string>
     <string name="recipe_error">Không thể tải công thức. Vui lòng thử lại.</string>
     <string name="recipe_fewer_results">Tìm được ít hơn 3 công thức hợp lệ với kho và tùy chọn hiện tại. Bạn có thể cho phép thêm nguyên liệu hoặc tạo lại.</string>
     <string name="recipe_hero">Bữa ăn từ nguyên liệu trong kho</string>
@@ -258,8 +258,7 @@
     <string name="recipe_quota_error">Dịch vụ công thức đã đạt giới hạn yêu cầu. Vui lòng thử lại sau.</string>
     <string name="recipe_ready">Sẵn sàng nấu</string>
     <string name="recipe_response_error">Không thể xác thực kết quả công thức. Vui lòng tạo lại.</string>
-    <string name="recipe_servings">Khẩu phần</string>
-    <string name="recipe_setup_error">Dịch vụ công thức chưa sẵn sàng. Kiểm tra Firebase AI Logic và App Check.</string>
+    <string name="recipe_setup_error">Dịch vụ công thức chưa sẵn sàng. Kiểm tra cấu hình dịch vụ gợi ý công thức.</string>
     <string name="recipe_stock">Có %1$d · thiếu %2$d</string>
     <string name="recipe_suggestions">Gợi ý</string>
     <string name="recipe_timeout_error">Yêu cầu công thức mất quá nhiều thời gian. Vui lòng thử lại.</string>
@@ -360,4 +359,19 @@
     <string name="facebook_email_required">Facebook chưa cung cấp email. Cho phép chia sẻ email và dùng tài khoản Facebook có email, hoặc đăng nhập bằng Google hay email/mật khẩu.</string>
     <string name="social_password_title">Mật khẩu tài khoản liên kết</string>
     <string name="social_password_help">Tài khoản này chưa có mật khẩu riêng cho PantryMate. Quản lý mật khẩu tại tài khoản Google hoặc Facebook đã dùng để đăng nhập.</string>
+    <string name="review_recipe">Kiểm tra lượng nguyên liệu</string>
+    <string name="refresh_recipe">Kho đã thay đổi. Tạo gợi ý mới để cập nhật số lượng.</string>
+    <string name="recipe_required">Cần %1$s %2$s</string>
+    <string name="recipe_unknown_amount">Chưa rõ số lượng</string>
+    <string name="recipe_in_stock">Trong kho: %1$s</string>
+    <string name="recipe_check_amount">Kiểm tra số lượng</string>
+    <string name="confirm_recipe">Thêm lượng nguyên liệu còn thiếu được liệt kê vào danh sách mua sắm?</string>
+    <string name="excluded_ingredients">Nguyên liệu không muốn dùng</string>
+    <string name="exclusion_help">Ngăn cách các tên bằng dấu phẩy, rồi bấm + hoặc Tạo công thức.</string>
+    <string name="add_exclusion">Loại trừ nguyên liệu</string>
+    <string name="remove_exclusion">Bỏ %1$s khỏi danh sách loại trừ</string>
+    <string name="exclusion_limit">Tối đa 100 nguyên liệu, mỗi tên không quá 100 ký tự.</string>
+    <string name="waste_reduction_tip">Gợi ý giảm lãng phí</string>
+    <string name="recipe_match_review">Khớp %1$d%% nguyên liệu · thiếu %2$d · cần kiểm tra %3$d</string>
+    <string name="recipe_match_ready">Khớp %1$d%% nguyên liệu · Sẵn sàng nấu</string>
 </resources>
