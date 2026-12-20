@@ -31,6 +31,8 @@ import com.pantrymate.viewmodel.DataLoadState
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.notifications.ExpiryNotifications
 import com.pantrymate.ui.selectMainTab
+import com.pantrymate.ui.AccountBottomSheet
+import com.pantrymate.data.model.expiryAlerts
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -144,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.networkRetry.setOnClickListener { checkConnection(retry = true) }
+        binding.bottomNavigation.isItemActiveIndicatorEnabled = false
         checkConnection()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
@@ -158,6 +161,16 @@ class MainActivity : AppCompatActivity() {
         val nav =
             (supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
 
+        binding.kitchenHeader.back.setOnClickListener { nav.navigateUp() }
+        binding.kitchenHeader.notifications.setOnClickListener {
+            if (nav.currentDestination?.id != R.id.notificationFragment) nav.navigate(R.id.notificationFragment)
+        }
+        binding.kitchenHeader.account.setOnClickListener {
+            if (!supportFragmentManager.isStateSaved && supportFragmentManager.findFragmentByTag("account") == null) {
+                AccountBottomSheet().show(supportFragmentManager, "account")
+            }
+        }
+
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             nav.selectMainTab(item.itemId)
             true
@@ -167,6 +180,12 @@ class MainActivity : AppCompatActivity() {
             val tab = binding.bottomNavigation.menu.findItem(destination.id)
             tab?.isChecked = true
             binding.bottomNavigation.isVisible = tab != null
+            binding.kitchenHeader.root.isVisible = destination.id in setOf(
+                R.id.homeFragment, R.id.inventoryFragment, R.id.recipeFragment, R.id.shoppingFragment,
+                R.id.kitchenMembersFragment, R.id.ingredientFormFragment, R.id.recipeDetailFragment,
+                R.id.notificationFragment, R.id.activityFragment
+            )
+            binding.kitchenHeader.back.isVisible = tab == null
             if (intent.hasExtra(ExpiryNotifications.EXTRA_KITCHEN)) binding.root.post {
                 if (!isDestroyed && !isFinishing) openExpiryNotification()
             }
@@ -179,6 +198,17 @@ class MainActivity : AppCompatActivity() {
                 combine(pantry.state, pantry.loadState, pantry.inventoryState) { state, load, inventory ->
                     Triple(state, load, inventory)
                 }.collect { (state, load, inventory) ->
+                    binding.kitchenHeader.kitchenName.text = state.kitchen.name
+                    val name = state.displayName.trim().ifBlank { getString(R.string.app_name) }
+                    val words = name.split(Regex("\\s+"))
+                    binding.kitchenHeader.avatar.text = (if (words.size == 1) words.first().take(2)
+                        else words.first().take(1) + words.last().take(1)).uppercase(resources.configuration.locales[0])
+                    val hasAlerts = inventory == DataLoadState.Ready &&
+                        state.current.ingredients.expiryAlerts(pantry.currentMemberId).isNotEmpty()
+                    binding.kitchenHeader.notifications.setImageResource(
+                        if (hasAlerts) R.drawable.ic_notification_alert else R.drawable.ic_notification)
+                    binding.kitchenHeader.notifications.contentDescription =
+                        getString(if (hasAlerts) R.string.notifications_with_alerts else R.string.notifications)
                     val removed = previousKitchen.isNotBlank()
                         && state.kitchens.none { it.id == previousKitchen }
                     previousKitchen = state.selected

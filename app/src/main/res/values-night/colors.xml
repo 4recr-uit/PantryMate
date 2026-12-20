@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#94D5A6</color>
+    <color name="primary">#A3D1A9</color>
     <color name="on_primary">#103922</color>
-    <color name="primary_container">#263F30</color>
-    <color name="background">#111713</color>
-    <color name="surface">#1A231D</color>
-    <color name="text_primary">#E2ECE3</color>
-    <color name="text_secondary">#B1BFB4</color>
-    <color name="outline">#536257</color>
+    <color name="primary_container">#293A2E</color>
+    <color name="background">#151C18</color>
+    <color name="surface">#1E2821</color>
+    <color name="text_primary">#EDF1E7</color>
+    <color name="text_secondary">#B0BAAE</color>
+    <color name="outline">#364238</color>
     <color name="warning">#F2BD69</color>
-    <color name="warning_text">#FFD99B</color>
-    <color name="warning_container">#49351B</color>
+    <color name="warning_text">#F1BD81</color>
+    <color name="warning_container">#3E3022</color>
     <color name="error">#FFB4AB</color>
     <color name="error_text">#FFB4AB</color>
     <color name="error_container">#542A28</color>

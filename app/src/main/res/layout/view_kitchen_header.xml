@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:gravity="center_vertical" android:orientation="horizontal"
+    android:paddingStart="16dp" android:paddingEnd="12dp" android:paddingTop="4dp" android:paddingBottom="8dp"
+    android:background="@color/background">
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/back" android:layout_width="48dp" android:layout_height="48dp"
+        android:src="@drawable/ic_back" app:tint="@color/text_primary"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/back" android:visibility="gone" />
+    <LinearLayout
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:minHeight="48dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/selected_kitchen" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+            <TextView android:id="@+id/kitchenName" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
+                android:textAppearance="@style/Text.PantryMate.Section" android:textSize="16sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/notifications"
+        android:layout_width="48dp" android:layout_height="48dp" android:padding="13dp"
+        android:src="@drawable/ic_notification" android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/notifications" />
+    <FrameLayout android:id="@+id/account" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true"
+        android:contentDescription="@string/account">
+        <TextView android:id="@+id/avatar" android:layout_width="32dp" android:layout_height="32dp"
+            android:layout_gravity="center" android:gravity="center" android:background="@drawable/bg_avatar"
+            android:textColor="@color/primary" android:textSize="12sp" android:textStyle="bold"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+</LinearLayout>

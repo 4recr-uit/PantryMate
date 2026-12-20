@@ -1,5 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="selected_kitchen">Selected kitchen</string>
+    <string name="home_greeting">Hello %1$s,\nwhat’s cooking today?</string>
+    <string name="home_stock_label">ingredients\nin stock</string>
+    <string name="home_expiry_label">to use\nsoon</string>
+    <string name="home_priorities">Today’s priorities</string>
+    <string name="home_view_all">View all ↗</string>
+    <string name="home_recipe_title">A good meal,\nfrom what you have.</string>
+    <string name="home_recipe_hint">Turn shared ingredients and your own into your next meal.</string>
+    <string name="home_recipe_ingredients">Use %1$s before they expire.</string>
+    <string name="home_find_recipes">Find recipes →</string>
     <string name="app_name">PantryMate</string>
     <string name="tagline">Better meals. Less waste.</string>
     <string name="home">Home</string>

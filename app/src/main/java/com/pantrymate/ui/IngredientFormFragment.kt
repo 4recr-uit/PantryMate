@@ -141,6 +141,7 @@ class IngredientFormFragment :
                 }
             }
         }
+        binding.toolbar.isVisible = false
         binding.toolbar.menu.clear()
         binding.toolbar.title = vm.state.value.kitchen.name
         binding.toolbar.menu.add(0, R.id.kitchenListFragment, 0, R.string.switch_kitchen)

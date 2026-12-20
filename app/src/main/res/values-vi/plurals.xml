@@ -1,4 +1,10 @@
 <resources>
+    <plurals name="home_items_to_buy">
+        <item quantity="other">Còn %d món cần mua</item>
+    </plurals>
+    <plurals name="home_member_count">
+        <item quantity="other">%d thành viên</item>
+    </plurals>
     <plurals name="days_left"><item quantity="other">Còn %d ngày</item></plurals>
     <plurals name="days_expired"><item quantity="other">Đã hết hạn %d ngày</item></plurals>
     <plurals name="kitchen_members"><item quantity="other">%1$d thành viên · %2$s</item></plurals>

@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="selected_kitchen">Bếp đang chọn</string>
+    <string name="home_greeting">Chào %1$s,\nhôm nay nấu gì?</string>
+    <string name="home_stock_label">nguyên liệu\ntrong kho</string>
+    <string name="home_expiry_label">cần dùng\nsớm</string>
+    <string name="home_priorities">Ưu tiên hôm nay</string>
+    <string name="home_view_all">Xem tất cả ↗</string>
+    <string name="home_recipe_title">Một bữa ngon,\ntừ đồ sẵn có.</string>
+    <string name="home_recipe_hint">Nấu món ngon từ đồ chung và nguyên liệu của bạn.</string>
+    <string name="home_recipe_ingredients">Dùng %1$s trước khi hết hạn.</string>
+    <string name="home_find_recipes">Tìm công thức →</string>
     <string name="account">Tài khoản</string>
     <string name="account_name">Tên hiển thị</string>
     <string name="account_name_invalid">Nhập tên có từ 1–80 ký tự.</string>
