@@ -293,4 +293,11 @@
     <string name="clear_filters">Xóa bộ lọc</string>
     <string name="activity_searching">Đang tìm trong lịch sử bếp…</string>
     <string name="activity_no_matches">Không có hoạt động phù hợp. Thay đổi hoặc xóa bộ lọc để xem thêm.</string>
+    <string name="google_sign_in">Tiếp tục với Google</string>
+    <string name="google_setup_error">Chưa cấu hình đăng nhập Google. Bật Google trong Firebase Authentication, thêm SHA-1 của bản app, thay google-services.json rồi build lại.</string>
+    <string name="google_sign_in_failed">Không thể đăng nhập Google. Kiểm tra kết nối, Google Play services và cấu hình Google Sign-In rồi thử lại.</string>
+    <string name="google_unavailable">Chưa lấy được thông tin đăng nhập Google. Kiểm tra tài khoản Google và Google Play services trên máy rồi thử lại.</string>
+    <string name="google_existing_account">Email này đang dùng phương thức đăng nhập khác. Đăng nhập bằng phương thức đó để vào tài khoản hiện có.</string>
+    <string name="google_password_title">Mật khẩu tài khoản Google</string>
+    <string name="google_password_help">Tài khoản này chưa có mật khẩu riêng cho PantryMate. Quản lý mật khẩu tại phần cài đặt Tài khoản Google của bạn.</string>
 </resources>

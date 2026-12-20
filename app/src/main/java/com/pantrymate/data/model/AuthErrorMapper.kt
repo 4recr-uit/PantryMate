@@ -26,6 +26,9 @@ object AuthErrorMapper {
                     "ERROR_INVALID_CREDENTIAL" ->
                         AuthException.InvalidCredentials
 
+                    "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL",
+                    "ERROR_CREDENTIAL_ALREADY_IN_USE" -> AuthException.DifferentProvider
+                    "ERROR_OPERATION_NOT_ALLOWED", "ERROR_INVALID_OAUTH_CLIENT_ID", "ERROR_INVALID_IDP_RESPONSE" -> AuthException.GoogleSetup
                     "ERROR_EMAIL_ALREADY_IN_USE" ->
                         AuthException.EmailAlreadyInUse
 

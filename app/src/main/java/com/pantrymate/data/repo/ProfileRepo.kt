@@ -14,6 +14,17 @@ class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         usersCollection.document(user.uid).set(user).await()
     }
 
+    override suspend fun ensureProfile(user: UserData): UserData {
+        val ref = usersCollection.document(user.uid)
+        return db.runTransaction { tx ->
+            val existing = tx.get(ref).toObject(UserData::class.java)
+            if (existing != null) existing else {
+                tx.set(ref, user)
+                user
+            }
+        }.await()
+    }
+
     override suspend fun getProfile(uid: String): UserData? {
         return usersCollection.document(uid).get(Source.SERVER)
             .await().toObject(UserData::class.java)

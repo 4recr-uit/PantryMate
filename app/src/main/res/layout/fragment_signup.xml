@@ -146,6 +146,13 @@
             android:text="@string/sign_up" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/googleSignIn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/google_sign_in"
+            style="@style/Widget.Material3.Button.OutlinedButton" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/alternate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

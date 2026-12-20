@@ -10,6 +10,9 @@ sealed class AuthException(message: String) : Exception(message) {
     data object NetworkError : AuthException("")
     data object TooManyRequests : AuthException("")
     data object UserDisabled : AuthException("")
+    data object DifferentProvider : AuthException("")
+    data object GoogleSetup : AuthException("")
+    data object GoogleUnavailable : AuthException("")
     data object Unknown : AuthException("")
 }
 
@@ -36,6 +39,9 @@ fun AuthException.toUserMessage(): String {
         AuthException.UserDisabled ->
             Language.text(R.string.auth_disabled)
 
+        AuthException.DifferentProvider -> Language.text(R.string.google_existing_account)
+        AuthException.GoogleSetup -> Language.text(R.string.google_setup_error)
+        AuthException.GoogleUnavailable -> Language.text(R.string.google_unavailable)
         AuthException.Unknown ->
             Language.text(R.string.auth_unknown)
     }

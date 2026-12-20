@@ -84,6 +84,11 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
 
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
+        binding.googleSignIn.isEnabled = available
+        binding.googleSignIn.setOnClickListener {
+            binding.error.isVisible = false
+            startGoogleSignIn(auth)
+        }
         binding.submit.isEnabled = available
         binding.forgotPassword.isEnabled = available
         binding.forgotPassword.setOnClickListener { showPasswordReset() }
@@ -131,6 +136,7 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                     binding.emailLayout.isVisible = !pending
                     binding.passwordLayout.isVisible = !pending
                     binding.submit.isVisible = !pending
+                    binding.googleSignIn.isVisible = !pending
                     binding.forgotPassword.isVisible = !pending
                     binding.alternate.isVisible = !pending
                     binding.title.setText(if (pending) R.string.verify_email_title else R.string.welcome)
@@ -141,6 +147,7 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                     }
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
+                    binding.googleSignIn.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
                     binding.forgotPassword.isEnabled = !state.isLoading
                     binding.checkVerification.isEnabled = !state.isLoading
@@ -192,6 +199,11 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
 
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
+        binding.googleSignIn.isEnabled = available
+        binding.googleSignIn.setOnClickListener {
+            binding.error.isVisible = false
+            startGoogleSignIn(auth)
+        }
         binding.submit.isEnabled = available
 
         if (!available) {
@@ -229,7 +241,14 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                 auth.uiState.collect { state ->
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
+                    binding.googleSignIn.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
+                    if (!state.isLoading && state.authState is AuthState.Authenticated &&
+                        findNavController().currentDestination?.id == R.id.signupFragment) {
+                        val profile = requireNotNull(state.profile)
+                        vm.authenticated(profile.displayName, profile.email, profile.uid)
+                        resetTo(R.id.kitchenListFragment)
+                    }
                 }
             }
             launch {

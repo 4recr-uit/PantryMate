@@ -75,7 +75,10 @@ class AuthViewModel(
                 verificationEmail = user.email.orEmpty()) }
             return
         }
-        val profile = requireNotNull(profileRepo.getProfile(user.uid)) { "Không tìm thấy hồ sơ người dùng" }
+        val profile = profileRepo.getProfile(user.uid) ?: if ("google.com" in user.providers) {
+            profileRepo.ensureProfile(UserData(uid = user.uid, email = user.email.orEmpty(),
+                displayName = user.displayName.trim().ifBlank { user.email.orEmpty().substringBefore("@").ifBlank { "PantryMate" } }.take(80)))
+        } else error("Missing user profile")
         _uiState.update { it.copy(authState = AuthState.Authenticated(user.uid), profile = profile,
             verificationEmail = null) }
     }
@@ -161,6 +164,36 @@ class AuthViewModel(
         }
     }
 
+    val canChangePassword get() = authRepo.getCurrentUser()?.providers?.contains("password") == true
+
+    fun beginGoogleSignIn(): Boolean {
+        if (_uiState.value.isLoading) return false
+        _uiState.update { it.copy(operation = AuthOperation.GooglePicker) }
+        return true
+    }
+
+    fun cancelGoogleSignIn(message: String? = null) {
+        if (_uiState.value.operation != AuthOperation.GooglePicker) return
+        finishOperation()
+        if (message != null) _events.trySend(AuthEvent.Error(message))
+    }
+
+    fun loginGoogle(idToken: String) {
+        if (_uiState.value.operation != AuthOperation.GooglePicker) return
+        _uiState.update { it.copy(operation = AuthOperation.GoogleLogin) }
+        viewModelScope.launch {
+            try {
+                authRepo.loginGoogle(idToken)
+                acceptUser(authRepo.reloadCurrentUser())
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                authRepo.logout()
+                _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
+                _events.send(AuthEvent.Error(if (e is AuthException) e.toUserMessage() else Language.text(R.string.google_sign_in_failed)))
+            } finally { finishOperation() }
+        }
+    }
+
     fun signup(email: String, password: String, displayName: String = "") {
         if (!validCredentials(email, password)) return
         if (password.length < 6) {
@@ -212,6 +245,7 @@ class AuthViewModel(
     fun updateAccount(name: String?, currentPassword: String = "", newPassword: String = "", done: (String?) -> Unit) {
         if (_uiState.value.isLoading) return
         val profile = _uiState.value.profile ?: return
+        if (name == null && !canChangePassword) return done(Language.text(R.string.google_password_help))
         if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done(Language.text(R.string.account_name_invalid))
         if (name == null && (currentPassword.isEmpty() || newPassword.length < 6 || currentPassword == newPassword))
             return done(Language.text(R.string.account_password_invalid))
@@ -239,7 +273,13 @@ class AuthViewModel(
         if (_uiState.value.isLoading) return
 
         authRepo.logout()
-        _uiState.value = AuthUiState(authState = AuthState.Unauthenticated)
+        _uiState.value = AuthUiState(authState = AuthState.Unauthenticated, operation = AuthOperation.Logout)
         _events.trySend(AuthEvent.LogoutSuccess)
+        viewModelScope.launch {
+            try { kotlinx.coroutines.withTimeoutOrNull(5_000) { authRepo.clearCredentialState() } }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Firebase session is already signed out. */ }
+            finally { finishOperation() }
+        }
     }
 }
