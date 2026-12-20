@@ -4,7 +4,9 @@ data class RecipeIngredient(
     val name: String,
     val quantity: Double,
     val unit: String,
-    val pantryName: String? = null
+    val pantryName: String? = null,
+    val apiMissing: Double? = null,
+    val review: Boolean = false
 ) {
     val stockName get() = pantryName ?: name
 }

@@ -9,22 +9,62 @@ data class Recipe(
     val minutes: Int,
     val servings: Int,
     val ingredients: List<RecipeIngredient>,
-    val steps: List<String>
-)
+    val steps: List<String>,
+    val snapshot: String? = null,
+    val requiresConfirmation: Boolean = false,
+    val aiReason: String? = null
+) {
+    // Saved API recipes also store attribution on separate lines in the description.
+    val cardDescription: String
+        get() = if (snapshot == null) description else description.lineSequence()
+            .filterNot { line ->
+                val text = line.trim()
+                text.startsWith("https://") || text.startsWith("http://") || text.startsWith("CC-BY")
+            }.joinToString("\n").trim()
+}
 
 data class RecipeSuggestion(
     val recipe: Recipe,
     val missing: List<RecipeIngredient>,
     val coverage: Double,
-    val expiringCount: Int
+    val expiringCount: Int,
+    val needsReview: Boolean = false,
+    val stale: Boolean = false
 ) {
-    val readyToCook get() = missing.isEmpty()
+    val readyToCook get() = !needsReview && missing.isEmpty()
+    val toReview get() = if (stale) emptyList() else recipe.ingredients.filter { it.review }
+
+    fun availableForRecipe(): List<RecipeIngredient> {
+        if (stale) return emptyList()
+        return recipe.ingredients.filterNot { it.review }.mapNotNull { item ->
+            val shortage = item.apiMissing ?: missing.find {
+                it.stockName == item.stockName && it.unit == item.unit
+            }?.quantity ?: 0.0
+            val used = item.quantity - shortage
+            if (used > 1e-9) item.copy(quantity = used) else null
+        }
+    }
     val matchPercent get() = kotlin.math.round(coverage * 100).toInt()
         .coerceIn(0, if (readyToCook) 100 else 99)
 }
 
+fun List<Ingredient>.recipeSnapshot(): String {
+    val entries = filter { it.quantity > 0 && it.days >= 0 }.map {
+        "${it.name.length}:${it.name}:${it.unit.length}:${it.unit}:${it.quantity}:${it.days}"
+    }.sorted()
+    return java.math.BigInteger(1, java.security.MessageDigest.getInstance("SHA-256")
+        .digest(entries.joinToString("\n").toByteArray())).toString(16)
+}
+
 fun Recipe.assess(stock: List<Ingredient>): RecipeSuggestion {
     val usable = stock.filter { it.quantity.isFinite() && it.quantity > 0 && it.expiry > 0 && it.days >= 0 }
+    if (snapshot != null) {
+        if (snapshot != usable.recipeSnapshot()) return RecipeSuggestion(this, emptyList(), 0.0, 0, true, stale = true)
+        val known = ingredients.filter { !it.review && it.apiMissing != null && it.quantity > 0 }
+        val missing = known.filter { it.apiMissing!! > 0 }.map { it.copy(quantity = it.apiMissing!!) }
+        val match = known.sumOf { 1 - it.apiMissing!! / it.quantity } / ingredients.size.coerceAtLeast(1)
+        return RecipeSuggestion(this, missing, match, 0, known.size != ingredients.size)
+    }
     var coverage = 0.0
     var expiringCount = 0
     val missing = ingredients.mapNotNull { required ->
@@ -41,7 +81,10 @@ fun Recipe.assess(stock: List<Ingredient>): RecipeSuggestion {
 }
 
 fun List<Recipe>.suggest(stock: List<Ingredient>): List<RecipeSuggestion> =
-    map { it.assess(stock) }.filter { it.coverage > 0 }.sortedWith(
+    map { it.assess(stock) }.filter {
+        // A server match can have no measurable coverage when units are incompatible.
+        it.coverage > 0 || (it.needsReview && !it.stale)
+    }.sortedWith(
         compareByDescending<RecipeSuggestion> { it.readyToCook }
             .thenByDescending { it.coverage }
             .thenByDescending { it.expiringCount }

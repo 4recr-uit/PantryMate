@@ -82,7 +82,7 @@ Bản mã nguồn hiện tại chưa có `google-services.json`. Plugin Google S
 
 Nhánh feat/auth đã cung cấp đăng ký, gửi email xác minh, lưu/kiểm tra hồ sơ và ánh xạ lỗi. UI dùng AuthUiState/AuthEvent; chỉ vào ứng dụng sau LoginSuccess, sau bước kiểm tra hồ sơ. Cần cung cấp cấu hình Firebase hợp lệ để kiểm thử dịch vụ thật. Khi thiếu cấu hình, cả đăng nhập và đăng ký bị vô hiệu hóa, lối vào demo vẫn hoạt động. Không hiển thị chức năng quên mật khẩu vì dự án chưa hỗ trợ.
 
-Lập trình viên 1 tiếp tục phụ trách tích hợp bếp/kho nguyên liệu/Room/Firestore thực tế, xử lý lời mời và phân quyền. Lập trình viên 2 cần kết nối tạo công thức Gemini qua Firebase AI Logic, phân tích kết quả có cấu trúc, xử lý hủy và ánh xạ lỗi; kết nối cập nhật mua sắm cộng tác với repository đã thống nhất; bổ sung lập lịch nhắc hạn sử dụng bằng WorkManager. Hiện tại chưa gửi thông báo Android hay yêu cầu AI thực tế.
+Lập trình viên 1 tiếp tục phụ trách tích hợp bếp/kho nguyên liệu/Room/Firestore thực tế, xử lý lời mời và phân quyền. Màn hình công thức gọi FastAPI qua Retrofit để nhận gợi ý từ Ollama. Lập trình viên 2 cần kết nối cập nhật mua sắm cộng tác với repository đã thống nhất; bổ sung lập lịch nhắc hạn sử dụng bằng WorkManager. Hiện tại chưa gửi thông báo Android.
 
 ## Các hợp đồng dữ liệu cần thống nhất trước khi tích hợp
 
@@ -119,7 +119,7 @@ Kết quả kiểm tra cuối cùng và danh sách file thay đổi được tr�
 - `git diff --check`: đạt. Các file mã nguồn xác thực cần bảo toàn không có thay đổi.
 - Ảnh chụp nằm trong `docs/screenshots`, gồm 11 màn hình có thể dừng để quan sát, 4 bottom sheet và 1 trạng thái công thức sau khi tạo. Splash chuyển màn hình ngay, không thêm thời gian chờ giả chỉ để chụp ảnh.
 
-Không còn lỗi biên dịch, liên kết tài nguyên, lỗi lint hay lỗi kiểm thử thiết bị chưa được xử lý. Chưa kiểm thử đăng nhập Firebase thực tế vì bản mã nguồn này thiếu cấu hình ứng dụng Firebase. Dữ liệu dùng chung thực tế, Gemini và thông báo theo lịch vẫn là các hạng mục tích hợp nêu trên. Trước khi phát hành, cần mở rộng kiểm thử trên API tối thiểu và các kích thước thiết bị khác.
+Không còn lỗi biên dịch, liên kết tài nguyên, lỗi lint hay lỗi kiểm thử thiết bị chưa được xử lý. Chưa kiểm thử đăng nhập Firebase thực tế vì bản mã nguồn này thiếu cấu hình ứng dụng Firebase. Dữ liệu dùng chung thực tế và thông báo theo lịch vẫn là các hạng mục tích hợp nêu trên. Trước khi phát hành, cần mở rộng kiểm thử trên API tối thiểu và các kích thước thiết bị khác.
 
 Sandbox Windows không khởi chạy được tiến trình do lỗi 1920, nên các lệnh trên máy chủ đã được phê duyệt được sử dụng để kiểm tra repository, chạy Gradle và trình giả lập. File và nhật ký của trình giả lập tạm nằm trong `app/build/ui-avd` và `app/build`, là các thư mục được Git bỏ qua; script tạm dùng để sinh XML đã được xóa.
 

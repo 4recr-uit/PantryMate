@@ -52,7 +52,7 @@
     <string name="cook">What can I cook?</string>
     <string name="recipe_title">Recipes</string>
     <string name="recipe_intro">Cook with what you have</string>
-    <string name="recipe_desc">Generate recipes in English using shared ingredients and your own unexpired ingredients. Choose your servings and whether to include ingredients to buy.</string>
+    <string name="recipe_desc">Get suggestions using shared ingredients and your own unexpired ingredients.</string>
     <string name="available_summary">%1$d ingredients ready to inspire your next meal</string>
     <string name="use_first">Use these first</string>
     <string name="view_pantry">View pantry</string>
@@ -85,7 +85,7 @@
     <string name="invalid_code">Check the invitation code and try again.</string>
     <string name="auth_error">Unable to sign in. Check your credentials and connection.</string>
     <string name="loading">Loading your kitchen…</string>
-    <string name="generating">Gemini is preparing your recipes…</string>
+    <string name="generating">Preparing your recipes…</string>
     <string name="retry">Try again</string>
     <string name="empty">Nothing here yet</string>
     <string name="empty_pantry">Your pantry is ready for its first ingredient.</string>
@@ -213,10 +213,11 @@ Expiring soon</string>
     <string name="no_matching_recipes">No recipes met these pantry requirements. Try again or allow extra ingredients.</string>
     <string name="recipe_ready">Ready to cook</string>
     <string name="recipe_match">%1$d%% pantry match · %2$d missing</string>
-    <string name="recipe_servings">Servings</string>
+    <string name="recipe_match_review">%1$d%% pantry match · %2$d missing · %3$d to check</string>
+    <string name="recipe_match_ready">%1$d%% pantry match · Ready to cook</string>
     <string name="allow_extra_ingredients">Allow extra ingredients</string>
     <string name="allow_extra_ingredients_help">Turn off to require all recipe ingredients and quantities to be available in your pantry.</string>
-    <string name="recipe_setup_error">Recipe service is not ready. Check Firebase AI Logic and App Check setup for this app.</string>
+    <string name="recipe_setup_error">Recipe service is not ready. Check your recipe provider configuration.</string>
     <string name="recipe_quota_error">The recipe service has reached its request limit. Please try again later.</string>
     <string name="recipe_network_error">Could not reach the recipe service. Check your internet connection and try again.</string>
     <string name="recipe_timeout_error">The recipe request took too long. Please try again.</string>
@@ -252,4 +253,11 @@ Expiring soon</string>
     <string name="activity_empty">No activity recorded yet. New changes will appear here.</string>
     <string name="activity_error">Could not load kitchen activity. Check your connection and try again.</string>
     <string name="activity_sending">Syncing time…</string>
+    <string name="review_recipe">Check quantities</string>
+    <string name="refresh_recipe">Pantry changed. Generate new suggestions to update quantities.</string>
+    <string name="recipe_required">Needs %1$s %2$s</string>
+    <string name="recipe_unknown_amount">Quantity unknown</string>
+    <string name="recipe_in_stock">In pantry %1$s</string>
+    <string name="recipe_check_amount">Check amount</string>
+    <string name="confirm_recipe">Add the listed missing quantities to your shopping list?</string>
 </resources>
