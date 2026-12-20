@@ -29,8 +29,6 @@ import com.pantrymate.MainActivity
 import com.pantrymate.databinding.ContentScreenBinding
 import com.pantrymate.viewmodel.PantryViewModel
 import com.pantrymate.viewmodel.RecipeState
-import com.pantrymate.viewmodel.DataLoadState
-import kotlinx.coroutines.flow.combine
 
 internal fun String.foodTitle() = trim().replaceFirstChar { it.titlecase() }
 
@@ -74,40 +72,16 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
         }
 
         configure()
-        b.toolbar.isVisible = this is KitchenListFragment
+        b.toolbar.isVisible = false
         b.eyebrow.isVisible = false
         observe {
             vm.state.collect {
                 b.eyebrow.setText(R.string.shared_kitchen_label)
                 render(it)
-                if (this@ScreenFragment !is KitchenListFragment) b.toolbar.title = it.kitchen.name
+                b.toolbar.title = it.kitchen.name
             }
         }
-        if (this is KitchenListFragment) {
-            val loadingState = vm.loadState
-            b.retry.setOnClickListener {
-                vm.refresh()
-            }
-            observe {
-                loadingState.collect { state ->
-                    b.loading.isVisible = state is DataLoadState.Loading
-                    b.retry.isVisible = state is DataLoadState.Error
-                    b.list.isVisible = state is DataLoadState.Ready
-                    when (state) {
-                        DataLoadState.Ready -> render(vm.state.value)
-                        DataLoadState.Loading -> {
-                            b.status.isVisible = true
-                            b.status.setText(R.string.loading)
-                        }
 
-                        DataLoadState.Error -> {
-                            b.status.isVisible = true
-                            b.status.setText(R.string.error_title)
-                        }
-                    }
-                }
-            }
-        }
     }
 
     protected fun shoppingResult(success: Boolean) {
@@ -181,68 +155,6 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
         b.list.adapter = null
         reference = null
         super.onDestroyView()
-    }
-}
-
-class KitchenListFragment : ScreenFragment(R.layout.fragment_kitchen_list) {
-    override fun configure() {
-        title(R.string.kitchens, R.string.kitchens_desc)
-        observe { vm.deletingKitchens.collect { render(vm.state.value) } }
-        action(R.string.create_kitchen) {
-            CreateKitchenBottomSheet().show(
-                parentFragmentManager,
-                "createKitchen"
-            )
-        }
-        secondary(R.string.join_kitchen) {
-            JoinKitchenBottomSheet().show(
-                parentFragmentManager,
-                "joinKitchen"
-            )
-        }
-    }
-
-    override fun render(state: PantryState) {
-        rows.submitList(state.kitchens.map {
-            UiRow(
-                it.id,
-                it.name,
-                resources.getQuantityString(
-                    R.plurals.kitchen_members,
-                    it.memberCount,
-                    it.memberCount,
-                    com.pantrymate.Language.role(vm.roleIn(it))
-                ),
-                kind = RowKind.KITCHEN,
-                icon = R.drawable.ic_home,
-                hasMenu = vm.canDeleteKitchen(it.id),
-                menuEnabled = it.id !in vm.deletingKitchens.value
-            )
-        })
-
-        empty(state.kitchens.isEmpty(), R.string.empty_kitchens)
-    }
-
-    override fun onMenu(row: UiRow, anchor: View) {
-        if (!vm.canDeleteKitchen(row.id) || row.id in vm.deletingKitchens.value) return
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.delete_kitchen)
-            .setMessage(getString(R.string.delete_kitchen_message, row.title))
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.delete) { _, _ ->
-                vm.deleteKitchen(row.id) { success ->
-                    if (view != null) Snackbar.make(
-                        b.root,
-                        if (success) R.string.kitchen_deleted else R.string.delete_kitchen_failed,
-                        Snackbar.LENGTH_LONG
-                    ).show()
-                }
-            }.show()
-    }
-    override fun onRow(row: UiRow) {
-        if (row.id in vm.deletingKitchens.value) return
-        vm.selectKitchen(row.id)
-        resetTo(R.id.homeFragment)
     }
 }
 

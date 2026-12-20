@@ -393,4 +393,12 @@
     <string name="waste_reduction_tip">Gợi ý giảm lãng phí</string>
     <string name="recipe_match_review">Khớp %1$d%% nguyên liệu · thiếu %2$d · cần kiểm tra %3$d</string>
     <string name="recipe_match_ready">Khớp %1$d%% nguyên liệu · Sẵn sàng nấu</string>
+    <string name="kitchen_choose_help">Chọn không gian bạn muốn chăm chút.</string>
+    <string name="kitchen_create_eyebrow">Không gian chung mới</string>
+    <string name="kitchen_join_eyebrow">Một lời mời vào bếp</string>
+    <string name="kitchen_create_heading">Đặt tên căn bếp</string>
+    <string name="kitchen_join_heading">Tham gia bếp</string>
+    <string name="kitchen_create_placeholder">Ví dụ: Bếp nhà mình</string>
+    <string name="kitchen_join_placeholder">Dán mã mời</string>
+    <string name="kitchen_owner_help">Bạn sẽ là chủ bếp. Có thể mời thành viên sau khi tạo.</string>
 </resources>

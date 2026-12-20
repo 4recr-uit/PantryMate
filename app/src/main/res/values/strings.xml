@@ -390,4 +390,12 @@ Expiring soon</string>
     <string name="remove_exclusion">Remove %1$s from exclusions</string>
     <string name="exclusion_limit">Use up to 100 ingredients and 100 characters per name.</string>
     <string name="waste_reduction_tip">Food waste tip</string>
+    <string name="kitchen_choose_help">Choose the space you want to care for.</string>
+    <string name="kitchen_create_eyebrow">A new shared space</string>
+    <string name="kitchen_join_eyebrow">An invitation to cook together</string>
+    <string name="kitchen_create_heading">Name your kitchen</string>
+    <string name="kitchen_join_heading">Join a kitchen</string>
+    <string name="kitchen_create_placeholder">For example: Our kitchen</string>
+    <string name="kitchen_join_placeholder">Paste invitation code</string>
+    <string name="kitchen_owner_help">You will be the owner. Invite members after creating your kitchen.</string>
 </resources>

@@ -44,33 +44,56 @@ class CreateKitchenBottomSheet :
     BindingSheet<BottomSheetCreateKitchenBinding>(BottomSheetCreateKitchenBinding::inflate) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        fun busy(value: Boolean) {
+            b.save.isEnabled = !value
+            b.cancel.isEnabled = !value
+            b.nameLayout.isEnabled = !value
+            b.loading.isVisible = value
+            isCancelable = !value
+        }
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
             val name = b.name.text.toString().trim()
             b.nameLayout.error = if (name.isBlank()) getString(R.string.required) else null
 
             if (name.isNotBlank()) {
-                b.save.isEnabled = false
+                busy(true)
                 vm.createKitchen(name) { success ->
                     if (this.view !== view) return@createKitchen
-                    b.save.isEnabled = true
+                    busy(false)
                     if (success == true) dismissAllowingStateLoss()
                     else b.nameLayout.error = getString(R.string.error_title)
                 }
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? com.google.android.material.bottomsheet.BottomSheetDialog)?.behavior?.state =
+            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+    }
 }
 
 class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(BottomSheetJoinKitchenBinding::inflate) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        fun busy(value: Boolean) {
+            b.save.isEnabled = !value
+            b.cancel.isEnabled = !value
+            b.codeLayout.isEnabled = !value
+            b.loading.isVisible = value
+            isCancelable = !value
+        }
         b.description.setText(R.string.join_help)
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
-            b.save.isEnabled = false
-            vm.joinKitchen(b.code.text.toString()) { success ->
+            val code = b.code.text.toString().trim()
+            b.codeLayout.error = if (code.isBlank()) getString(R.string.required) else null
+            if (code.isBlank()) return@setOnClickListener
+            busy(true)
+            vm.joinKitchen(code) { success ->
                 if (this.view !== view) return@joinKitchen
-                b.save.isEnabled = true
+                busy(false)
                 when (success) {
                     true -> dismissAllowingStateLoss()
                     false -> b.codeLayout.error = getString(R.string.invalid_code)
@@ -78,6 +101,12 @@ class JoinKitchenBottomSheet : BindingSheet<BottomSheetJoinKitchenBinding>(Botto
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? com.google.android.material.bottomsheet.BottomSheetDialog)?.behavior?.state =
+            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
     }
 }
 
