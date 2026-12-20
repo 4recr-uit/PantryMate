@@ -4,7 +4,7 @@
     android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
     android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="14dp">
+        android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:paddingVertical="14dp">
         <ImageView android:id="@+id/icon" android:layout_width="44dp" android:layout_height="44dp"
             android:background="@drawable/bg_icon" android:padding="10dp" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
@@ -15,7 +15,7 @@
                 android:layout_marginTop="4dp" android:textAppearance="@style/Text.PantryMate.Caption" />
         </LinearLayout>
         <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:maxWidth="88dp" android:background="@drawable/bg_expiry_badge"
+            android:maxWidth="88dp" android:background="@drawable/bg_expiry_badge" android:gravity="center" android:textAlignment="center"
             android:paddingHorizontal="6dp" android:paddingVertical="4dp" android:textSize="12sp" />
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/more"
             android:layout_width="48dp" android:layout_height="48dp" android:padding="15dp"

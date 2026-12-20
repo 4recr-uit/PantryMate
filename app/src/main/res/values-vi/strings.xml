@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="expiry_screen_eyebrow">Ưu tiên dùng trước</string>
+    <string name="expiry_screen_title">Nhắc hạn dùng</string>
+    <string name="expiry_screen_subtitle">Chỉ đồ chung và đồ riêng của bạn.</string>
+    <string name="expiry_next_days">Trong 3 ngày tới</string>
+    <string name="expiry_empty_title">Nguyên liệu vẫn tươi ngon</string>
+    <string name="expiry_phone_title">Nhắc trên điện thoại</string>
+    <string name="expiry_permission_on">Thông báo nhắc hạn sử dụng đang được bật.</string>
+    <string name="expiry_permission_off">Thông báo đang tắt. Bật để nhận nhắc hạn sử dụng.</string>
+    <string name="expiry_open_settings">Cài đặt thông báo</string>
     <string name="recipe_add_missing_short">Thêm phần thiếu</string>
     <string name="recipe_detail_eyebrow">Công thức · Tiếng Anh</string>
     <string name="recipe_ingredients_title">Nguyên liệu</string>

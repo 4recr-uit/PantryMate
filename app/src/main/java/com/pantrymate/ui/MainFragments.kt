@@ -83,16 +83,10 @@ abstract class ScreenFragment(layout: Int) : Fragment(layout) {
                 if (this@ScreenFragment !is KitchenListFragment) b.toolbar.title = it.kitchen.name
             }
         }
-        if (this is KitchenListFragment || this is NotificationFragment) {
-            val loadingState = when (this) {
-                is NotificationFragment -> vm.inventoryState
-                else -> vm.loadState
-            }
+        if (this is KitchenListFragment) {
+            val loadingState = vm.loadState
             b.retry.setOnClickListener {
-                when (this) {
-                    is NotificationFragment -> vm.loadInventory()
-                    else -> vm.refresh()
-                }
+                vm.refresh()
             }
             observe {
                 loadingState.collect { state ->
@@ -348,54 +342,5 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             }
             show()
         }
-    }
-}
-
-class NotificationFragment : ScreenFragment(R.layout.fragment_notification) {
-    override fun configure() {
-        back()
-        title(R.string.notifications, R.string.alert_sections)
-        secondary(R.string.enable_expiry_reminders) {
-            (requireActivity() as MainActivity).enableExpiryReminders()
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (vm.inventoryState.value == DataLoadState.Ready) render(vm.state.value)
-    }
-
-    override fun render(state: PantryState) {
-        b.secondary.isVisible = !ExpiryNotifications.canNotify(requireContext())
-        val alerts = state.current.ingredients.expiryAlerts(vm.currentMemberId)
-        val list = mutableListOf<UiRow>()
-        val expired = alerts.filter { it.days < 0 }
-        val soon = alerts.filter { it.days >= 0 }
-        if (expired.isNotEmpty()) {
-            list += UiRow(
-                "expired",
-                getString(R.string.expired),
-                kind = RowKind.HEADER
-            )
-
-            list += expired.map {
-                ingredientRow(it, RowKind.NOTIFICATION)
-            }
-        }
-        if (soon.isNotEmpty()) {
-            list += UiRow(
-                "soon",
-                getString(R.string.soon),
-                kind = RowKind.HEADER
-            )
-
-            list += soon.map { ingredientRow(it, RowKind.NOTIFICATION) }
-        }
-        rows.submitList(list)
-        empty(alerts.isEmpty(), R.string.empty_notifications)
-    }
-
-    override fun onRow(row: UiRow) {
-        if (row.kind != RowKind.HEADER) editIngredient(row.id)
     }
 }

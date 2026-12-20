@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="header_divider">#657262</color>
     <color name="primary">#A3D1A9</color>
     <color name="on_primary">#103922</color>
     <color name="primary_container">#293A2E</color>

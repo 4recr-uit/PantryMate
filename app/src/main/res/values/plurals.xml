@@ -1,4 +1,8 @@
 <resources>
+    <plurals name="expiry_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
     <plurals name="shopping_assigned_count">
         <item quantity="one">%d item assigned to you</item>
         <item quantity="other">%d items assigned to you</item>

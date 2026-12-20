@@ -2,6 +2,6 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape><solid android:color="@color/background" /></shape></item>
     <item android:height="1dp" android:gravity="bottom" android:left="16dp" android:right="16dp">
-        <shape><solid android:color="@color/outline" /></shape>
+        <shape><solid android:color="@color/header_divider" /></shape>
     </item>
 </layer-list>

@@ -1,5 +1,14 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="expiry_screen_eyebrow">Use these first</string>
+    <string name="expiry_screen_title">Expiry reminders</string>
+    <string name="expiry_screen_subtitle">Shared ingredients and your own food only.</string>
+    <string name="expiry_next_days">Within the next 3 days</string>
+    <string name="expiry_empty_title">Everything looks fresh</string>
+    <string name="expiry_phone_title">Phone reminders</string>
+    <string name="expiry_permission_on">Notifications are enabled for expiry reminders.</string>
+    <string name="expiry_permission_off">Notifications are off. Enable them to receive expiry reminders.</string>
+    <string name="expiry_open_settings">Notification settings</string>
     <string name="recipe_add_missing_short">Add missing items</string>
     <string name="recipe_detail_eyebrow">Recipe · English</string>
     <string name="recipe_ingredients_title">Ingredients</string>
