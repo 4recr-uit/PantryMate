@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 interface AuthDataSource {
     fun observeAuthState(): Flow<String?>
     suspend fun login(email: String, password: String): AuthUser
+    suspend fun loginFacebook(accessToken: String): AuthUser
     suspend fun loginGoogle(idToken: String): AuthUser
     suspend fun clearCredentialState()
     suspend fun signup(email: String, password: String): AuthUser

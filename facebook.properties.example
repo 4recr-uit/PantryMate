@@ -1,0 +1,4 @@
+# Copy to facebook.properties and enter your Meta App ID and Client Token.
+# App Secret belongs only in Firebase Console.
+appId=
+clientToken=

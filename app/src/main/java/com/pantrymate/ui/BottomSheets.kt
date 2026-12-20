@@ -262,8 +262,8 @@ class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheet
         val auth = (requireActivity() as MainActivity).authViewModel
         if (auth.uiState.value.isLoading) return
         if (!editName && !auth.canChangePassword) {
-            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.google_password_title)
-                .setMessage(R.string.google_password_help).setPositiveButton(R.string.close, null).show()
+            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.social_password_title)
+                .setMessage(R.string.social_password_help).setPositiveButton(R.string.close, null).show()
             return
         }
         val form = DialogAccountEditBinding.inflate(layoutInflater)
@@ -382,7 +382,7 @@ class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheet
                 b.appearance.isEnabled = !state.isLoading
                 b.editName.isEnabled = !state.isLoading
                 b.changePassword.isEnabled = !state.isLoading
-                b.changePassword.setText(if (auth.canChangePassword) R.string.change_password else R.string.google_password_title)
+                b.changePassword.setText(if (auth.canChangePassword) R.string.change_password else R.string.social_password_title)
                 b.cancel.isEnabled = !state.isLoading
             }
         }

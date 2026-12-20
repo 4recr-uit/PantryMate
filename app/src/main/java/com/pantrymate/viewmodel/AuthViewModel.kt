@@ -75,7 +75,7 @@ class AuthViewModel(
                 verificationEmail = user.email.orEmpty()) }
             return
         }
-        val profile = profileRepo.getProfile(user.uid) ?: if ("google.com" in user.providers) {
+        val profile = profileRepo.getProfile(user.uid) ?: if (user.providers.any { it == "google.com" || it == "facebook.com" }) {
             profileRepo.ensureProfile(UserData(uid = user.uid, email = user.email.orEmpty(),
                 displayName = user.displayName.trim().ifBlank { user.email.orEmpty().substringBefore("@").ifBlank { "PantryMate" } }.take(80)))
         } else error("Missing user profile")
@@ -166,30 +166,43 @@ class AuthViewModel(
 
     val canChangePassword get() = authRepo.getCurrentUser()?.providers?.contains("password") == true
 
-    fun beginGoogleSignIn(): Boolean {
+    fun beginGoogleSignIn() = beginSocialSignIn("google.com")
+    fun cancelGoogleSignIn(message: String? = null) = cancelSocialSignIn("google.com", message)
+    fun loginGoogle(idToken: String) = loginSocial("google.com") { authRepo.loginGoogle(idToken) }
+    fun loginFacebook(accessToken: String) = loginSocial("facebook.com") { authRepo.loginFacebook(accessToken) }
+
+    fun beginSocialSignIn(provider: String): Boolean {
+        require(provider == "google.com" || provider == "facebook.com")
         if (_uiState.value.isLoading) return false
-        _uiState.update { it.copy(operation = AuthOperation.GooglePicker) }
+        _uiState.update { it.copy(operation = AuthOperation.SocialPicker(provider)) }
         return true
     }
 
-    fun cancelGoogleSignIn(message: String? = null) {
-        if (_uiState.value.operation != AuthOperation.GooglePicker) return
+    fun cancelSocialSignIn(provider: String, message: String? = null) {
+        if (_uiState.value.operation != AuthOperation.SocialPicker(provider)) return
         finishOperation()
         if (message != null) _events.trySend(AuthEvent.Error(message))
     }
 
-    fun loginGoogle(idToken: String) {
-        if (_uiState.value.operation != AuthOperation.GooglePicker) return
-        _uiState.update { it.copy(operation = AuthOperation.GoogleLogin) }
+    private fun loginSocial(provider: String, signIn: suspend () -> AuthUser) {
+        if (_uiState.value.operation != AuthOperation.SocialPicker(provider)) return
+        _uiState.update { it.copy(operation = AuthOperation.SocialLogin(provider)) }
         viewModelScope.launch {
             try {
-                authRepo.loginGoogle(idToken)
-                acceptUser(authRepo.reloadCurrentUser())
+                signIn()
+                val user = authRepo.reloadCurrentUser()
+                if (user.email.isNullOrBlank()) throw if (provider == "facebook.com") AuthException.FacebookEmailRequired else AuthException.InvalidEmail
+                acceptUser(user)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 authRepo.logout()
                 _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
-                _events.send(AuthEvent.Error(if (e is AuthException) e.toUserMessage() else Language.text(R.string.google_sign_in_failed)))
+                val message = when {
+                    provider == "facebook.com" && e == AuthException.GoogleSetup -> Language.text(R.string.facebook_setup_error)
+                    e is AuthException -> e.toUserMessage()
+                    else -> Language.text(if (provider == "facebook.com") R.string.facebook_sign_in_failed else R.string.google_sign_in_failed)
+                }
+                _events.send(AuthEvent.Error(message))
             } finally { finishOperation() }
         }
     }
@@ -245,7 +258,7 @@ class AuthViewModel(
     fun updateAccount(name: String?, currentPassword: String = "", newPassword: String = "", done: (String?) -> Unit) {
         if (_uiState.value.isLoading) return
         val profile = _uiState.value.profile ?: return
-        if (name == null && !canChangePassword) return done(Language.text(R.string.google_password_help))
+        if (name == null && !canChangePassword) return done(Language.text(R.string.social_password_help))
         if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done(Language.text(R.string.account_name_invalid))
         if (name == null && (currentPassword.isEmpty() || newPassword.length < 6 || currentPassword == newPassword))
             return done(Language.text(R.string.account_password_invalid))

@@ -44,6 +44,7 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
 
 class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding::inflate) {
     private val auth: AuthViewModel by activityViewModels()
+    private val facebook = FacebookSignIn(this) { auth }
     private var resetDialog: AlertDialog? = null
 
     private fun showPasswordReset() {
@@ -84,6 +85,11 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
 
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
+        binding.facebookSignIn.isEnabled = available
+        binding.facebookSignIn.setOnClickListener {
+            binding.error.isVisible = false
+            facebook.launch()
+        }
         binding.googleSignIn.isEnabled = available
         binding.googleSignIn.setOnClickListener {
             binding.error.isVisible = false
@@ -137,6 +143,7 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                     binding.passwordLayout.isVisible = !pending
                     binding.submit.isVisible = !pending
                     binding.googleSignIn.isVisible = !pending
+                    binding.facebookSignIn.isVisible = !pending
                     binding.forgotPassword.isVisible = !pending
                     binding.alternate.isVisible = !pending
                     binding.title.setText(if (pending) R.string.verify_email_title else R.string.welcome)
@@ -148,6 +155,7 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
                     binding.googleSignIn.isEnabled = !state.isLoading
+                    binding.facebookSignIn.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
                     binding.forgotPassword.isEnabled = !state.isLoading
                     binding.checkVerification.isEnabled = !state.isLoading
@@ -185,6 +193,7 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
 
 class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBinding::inflate) {
     private val auth: AuthViewModel by activityViewModels()
+    private val facebook = FacebookSignIn(this) { auth }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.alternate.setOnClickListener {
@@ -199,6 +208,11 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
 
 
         val available = (requireActivity() as MainActivity).firebaseAvailable
+        binding.facebookSignIn.isEnabled = available
+        binding.facebookSignIn.setOnClickListener {
+            binding.error.isVisible = false
+            facebook.launch()
+        }
         binding.googleSignIn.isEnabled = available
         binding.googleSignIn.setOnClickListener {
             binding.error.isVisible = false
@@ -242,6 +256,7 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                     binding.loading.isVisible = state.isLoading
                     binding.submit.isEnabled = !state.isLoading
                     binding.googleSignIn.isEnabled = !state.isLoading
+                    binding.facebookSignIn.isEnabled = !state.isLoading
                     binding.alternate.isEnabled = !state.isLoading
                     if (!state.isLoading && state.authState is AuthState.Authenticated &&
                         findNavController().currentDestination?.id == R.id.signupFragment) {

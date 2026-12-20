@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,6 +14,13 @@ tasks.matching { it.name.startsWith("process") && it.name.endsWith("GoogleServic
     onlyIf { configPresent }
 }
 
+val facebookConfig = Properties().apply {
+    val config = rootProject.file("facebook.properties")
+    if (config.exists()) config.inputStream().use { load(it) }
+}
+val facebookAppId = facebookConfig.getProperty("appId", "0").trim().ifBlank { "0" }
+val facebookClientToken = facebookConfig.getProperty("clientToken", "").trim()
+
 android {
     namespace = "com.pantrymate"
     compileSdk {
@@ -24,6 +33,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        resValue("string", "facebook_app_id", facebookAppId)
+        resValue("string", "facebook_client_token", facebookClientToken)
+        resValue("string", "fb_login_protocol_scheme", "fb$facebookAppId")
 
     }
 
@@ -39,6 +51,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        resValues = true
         buildConfig = true
         compose = true
         viewBinding = true
@@ -73,5 +86,6 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.googleid)
+    implementation("com.facebook.android:facebook-login:19.0.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

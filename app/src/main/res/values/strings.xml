@@ -297,4 +297,10 @@ Expiring soon</string>
     <string name="google_existing_account">This email uses another sign-in method. Sign in with that method to access your existing account.</string>
     <string name="google_password_title">Google account password</string>
     <string name="google_password_help">This account does not have a PantryMate password. Manage its password in your Google Account settings.</string>
+    <string name="facebook_sign_in">Continue with Facebook</string>
+    <string name="facebook_setup_error">Facebook sign-in is not configured. Add the Meta App ID and Client Token to facebook.properties, enable Facebook in Firebase Authentication, then rebuild.</string>
+    <string name="facebook_sign_in_failed">Could not sign in with Facebook. Check your connection, Meta app configuration and test-user access, then try again.</string>
+    <string name="facebook_email_required">Facebook did not provide an email address. Allow email sharing and use a Facebook account with an email address, or sign in with Google or email/password.</string>
+    <string name="social_password_title">Linked account password</string>
+    <string name="social_password_help">This account does not have a PantryMate password. Manage its password with the Google or Facebook account used to sign in.</string>
 </resources>

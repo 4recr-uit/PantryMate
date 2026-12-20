@@ -300,4 +300,10 @@
     <string name="google_existing_account">Email này đang dùng phương thức đăng nhập khác. Đăng nhập bằng phương thức đó để vào tài khoản hiện có.</string>
     <string name="google_password_title">Mật khẩu tài khoản Google</string>
     <string name="google_password_help">Tài khoản này chưa có mật khẩu riêng cho PantryMate. Quản lý mật khẩu tại phần cài đặt Tài khoản Google của bạn.</string>
+    <string name="facebook_sign_in">Tiếp tục với Facebook</string>
+    <string name="facebook_setup_error">Chưa cấu hình đăng nhập Facebook. Điền Meta App ID và Client Token trong facebook.properties, bật Facebook trên Firebase Authentication rồi build lại.</string>
+    <string name="facebook_sign_in_failed">Không thể đăng nhập Facebook. Kiểm tra kết nối, cấu hình Meta và quyền tài khoản thử nghiệm rồi thử lại.</string>
+    <string name="facebook_email_required">Facebook chưa cung cấp email. Cho phép chia sẻ email và dùng tài khoản Facebook có email, hoặc đăng nhập bằng Google hay email/mật khẩu.</string>
+    <string name="social_password_title">Mật khẩu tài khoản liên kết</string>
+    <string name="social_password_help">Tài khoản này chưa có mật khẩu riêng cho PantryMate. Quản lý mật khẩu tại tài khoản Google hoặc Facebook đã dùng để đăng nhập.</string>
 </resources>

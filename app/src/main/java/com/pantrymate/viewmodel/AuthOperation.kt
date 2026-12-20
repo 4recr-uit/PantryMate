@@ -2,8 +2,8 @@ package com.pantrymate.viewmodel
 
 sealed class AuthOperation {
     data object UpdateAccount: AuthOperation()
-    data object GooglePicker: AuthOperation()
-    data object GoogleLogin: AuthOperation()
+    data class SocialPicker(val provider: String): AuthOperation()
+    data class SocialLogin(val provider: String): AuthOperation()
     data object Idle: AuthOperation()
     data object Login: AuthOperation()
     data object Logout: AuthOperation()
