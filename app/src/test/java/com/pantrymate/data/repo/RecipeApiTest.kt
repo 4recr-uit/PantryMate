@@ -59,6 +59,7 @@ class RecipeApiTest {
             assertEquals("/api/recipes/suggest", request.path)
             val body = JsonParser.parseString(request.body.readUtf8()).asJsonObject
             assertTrue(body["useAI"].asBoolean)
+            assertEquals("en", body["language"].asString)
             val item = body["ingredients"].asJsonArray.single().asJsonObject
             assertEquals("Trứng", item["name"].asString)
             assertEquals("piece", item["unit"].asString)

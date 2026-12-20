@@ -19,7 +19,11 @@ import java.util.concurrent.TimeUnit
 class RecipeGenerationException(val reason: RecipeFailure, val diagnostic: String? = null) : Exception()
 
 internal data class StockDto(val name: String, val quantity: Double, val unit: String, val daysUntilExpiry: Int)
-internal data class SuggestRequest(val ingredients: List<StockDto>, val useAI: Boolean = false)
+internal data class SuggestRequest(
+    val ingredients: List<StockDto>,
+    val useAI: Boolean,
+    val language: String
+)
 internal data class SuggestResponse(val success: Boolean, val recipes: List<RecipeDto?>?)
 internal data class IngredientDto(
     val name: String?, val requiredQuantity: Double?, val unit: String?,
@@ -65,7 +69,7 @@ class AiRecipeRepo(private val baseUrl: String = BuildConfig.PANTRY_API_URL) {
                 else -> unit
             }
             StockDto(it.name.trim(), it.quantity, apiUnit, it.days)
-        }, useAI = true)
+        }, useAI = true, language = "en")
         try {
             api.suggest(request).toRecipes(stock)
         } catch (e: HttpException) {
