@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recipes_heading">Nấu gì hôm nay?</string>
+    <string name="recipes_subtitle">Từ đồ chung và đồ riêng còn hạn của bạn.</string>
+    <string name="recipes_saved_heading">Món muốn nấu lại</string>
+    <string name="recipes_saved_subtitle">Đã lưu trong bếp này. Luôn đối chiếu với kho hiện tại.</string>
+    <string name="recipes_start_help">Bắt đầu từ kho của bạn. Chọn tùy chọn và tạo gợi ý khi bạn sẵn sàng.</string>
+    <string name="recipes_english_note">Công thức được tạo bằng tiếng Anh. Kiểm tra nguyên liệu và số lượng trước khi nấu. Hình ảnh chỉ để minh họa.</string>
     <string name="shopping_eyebrow">Chuyến đi chợ tiếp theo</string>
     <string name="shopping_assigned_none">Chưa có món giao cho bạn</string>
     <string name="shopping_empty_title">Đã đủ đồ rồi.</string>

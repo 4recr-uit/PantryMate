@@ -1,5 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="recipes_heading">What’s cooking today?</string>
+    <string name="recipes_subtitle">From shared ingredients and your own unexpired food.</string>
+    <string name="recipes_saved_heading">Meals to make again</string>
+    <string name="recipes_saved_subtitle">Saved in this kitchen. Check them against your current pantry.</string>
+    <string name="recipes_start_help">Start with your pantry. Choose your preferences and generate recipes when you are ready.</string>
+    <string name="recipes_english_note">Recipes are generated in English. Check ingredients and quantities before cooking. Images are illustrative.</string>
     <string name="shopping_eyebrow">Your next grocery run</string>
     <string name="shopping_assigned_none">No items assigned to you</string>
     <string name="shopping_empty_title">All stocked up.</string>

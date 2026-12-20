@@ -18,8 +18,6 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.pantrymate.R
-import com.pantrymate.data.repo.parseExclusions
-import com.pantrymate.data.repo.validExclusions
 import com.pantrymate.data.repo.PantryState
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.assess
@@ -36,7 +34,7 @@ import kotlinx.coroutines.flow.combine
 
 internal fun String.foodTitle() = trim().replaceFirstChar { it.titlecase() }
 
-private fun recipeSummary(recipe: com.pantrymate.data.model.Recipe) =
+internal fun recipeSummary(recipe: com.pantrymate.data.model.Recipe) =
     listOfNotNull(
         recipe.cardDescription.takeIf { it.isNotBlank() },
         recipe.aiReason
@@ -351,185 +349,6 @@ class KitchenMembersFragment : ScreenFragment(R.layout.fragment_kitchen_members)
             show()
         }
     }
-}
-
-class RecipeFragment : ScreenFragment(R.layout.fragment_recipe) {
-    private val preferences get() = requireContext().getSharedPreferences("recipe_exclusions", Context.MODE_PRIVATE)
-    private var owner: String? = null
-    private var exclusions = emptyList<String>()
-
-    private fun loadExclusions() {
-        owner = vm.currentMemberId
-        exclusions = parseExclusions(preferences.getString(owner, "").orEmpty())
-        b.exclusionInput.text?.clear()
-        showExclusions()
-    }
-
-    private fun showExclusions() {
-        b.exclusionChips.removeAllViews()
-        exclusions.forEach { name ->
-            b.exclusionChips.addView(Chip(requireContext()).apply {
-                text = name
-                isCloseIconVisible = true
-                closeIconContentDescription = getString(R.string.remove_exclusion, name)
-                setOnCloseIconClickListener { saveExclusions(exclusions - name) }
-            })
-        }
-    }
-
-    private fun saveExclusions(names: List<String>) {
-        if (owner != vm.currentMemberId) return loadExclusions()
-        if (names == exclusions) return
-        exclusions = names
-        preferences.edit().putString(owner, names.joinToString("\n")).apply()
-        vm.resetSuggestions()
-        showExclusions()
-    }
-
-    private fun applyExclusions(): Boolean {
-        if (owner != vm.currentMemberId) {
-            loadExclusions()
-            return false
-        }
-        val names = parseExclusions(exclusions.joinToString("\n") + "\n" + b.exclusionInput.text)
-        if (!names.validExclusions()) {
-            b.exclusionLayout.error = getString(R.string.exclusion_limit)
-            return false
-        }
-        saveExclusions(names)
-        b.exclusionInput.text?.clear()
-        return true
-    }
-
-    private fun requestRecipes() {
-        if (applyExclusions()) vm.generate(exclusions)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        vm.refreshRecipeMatches()
-    }
-
-    override fun configure() {
-        title(R.string.recipe_title, R.string.recipe_desc)
-
-        b.feature.isVisible = true
-        b.recipeOptions.isVisible = true
-        loadExclusions()
-        b.exclusionLayout.setEndIconOnClickListener { applyExclusions() }
-        b.exclusionInput.doAfterTextChanged { b.exclusionLayout.error = null }
-        b.exclusionInput.setOnEditorActionListener { _, action, _ ->
-            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) false
-            else !applyExclusions()
-        }
-        b.allowExtraIngredients.isSaveEnabled = false
-        b.allowExtraIngredients.isChecked = vm.recipeAllowExtras
-        b.allowExtraIngredients.setOnCheckedChangeListener { _, checked ->
-            vm.setRecipeOptions(checked)
-        }
-        b.featureTitle.setText(R.string.recipe_intro)
-        b.featureAction.setText(R.string.generate)
-        b.featureAction.setOnClickListener { requestRecipes() }
-        b.retry.setOnClickListener { if (vm.showSavedRecipes) vm.retrySavedRecipes() else requestRecipes() }
-        secondary(R.string.cancel_recipe_generation) { vm.cancelRecipeGeneration() }
-        filters(listOf("Suggestions" to R.string.recipe_suggestions, "Saved" to R.string.saved_recipes),
-            if (vm.showSavedRecipes) "Saved" else "Suggestions") {
-            vm.showSavedRecipes = it == "Saved"
-            renderRecipes(vm.recipes.value)
-        }
-        observe { vm.savedRecipes.collect { renderRecipes(vm.recipes.value) } }
-        observe { vm.savedError.collect { renderRecipes(vm.recipes.value) } }
-
-        observe { vm.recipes.collect {
-            renderRecipes(it)
-        }}
-    }
-
-    override fun render(state: PantryState) {
-        if (owner != vm.currentMemberId) loadExclusions()
-        b.featureBody.text = getString(
-            R.string.available_summary,
-            vm.recipeIngredients().size)
-        b.featureAction.setText(R.string.generate)
-        renderRecipes(vm.recipes.value)
-    }
-
-    private fun renderRecipes(state: RecipeState) {
-        b.primary.isVisible = false
-        b.feature.isVisible = !vm.showSavedRecipes
-        b.section.isVisible = true
-        b.section.setText(if (vm.showSavedRecipes) R.string.saved_recipes else R.string.recipe_suggestions)
-        if (vm.showSavedRecipes) {
-            b.loading.isVisible = false
-            b.secondary.isVisible = false
-            b.retry.isVisible = vm.savedError.value
-            val saved = vm.savedRecipes.value
-            b.status.isVisible = vm.savedError.value || saved.isEmpty()
-            b.status.setText(if (vm.savedError.value) R.string.saved_recipes_error else R.string.no_saved_recipes)
-            rows.submitList(saved.map { recipeRow(it.recipe.assess(vm.recipeIngredients())) })
-            return
-        }
-        b.loading.isVisible = state is RecipeState.Loading
-        b.secondary.isVisible = state is RecipeState.Loading && vm.isGeneratingRecipes
-        val busy = state is RecipeState.Loading || vm.inventoryState.value != DataLoadState.Ready
-        b.featureAction.isEnabled = !busy
-        b.allowExtraIngredients.isEnabled = !busy
-        b.exclusionLayout.isEnabled = !busy
-        for (i in 0 until b.exclusionChips.childCount) b.exclusionChips.getChildAt(i).isEnabled = !busy
-
-        b.retry.isVisible = state is RecipeState.Error
-
-        b.status.isVisible = state !is RecipeState.Success && state !is RecipeState.Initial
-
-        b.status.setText(
-            when (state) {
-                RecipeState.Initial -> R.string.recipe_desc
-                RecipeState.Loading -> if (vm.inventoryState.value == DataLoadState.Loading) R.string.loading else R.string.generating
-                RecipeState.Empty -> R.string.empty_recipe
-                RecipeState.NoMatches -> R.string.no_matching_recipes
-                is RecipeState.Error -> when (state.reason) {
-                    RecipeFailure.SETUP -> R.string.recipe_setup_error
-                    RecipeFailure.QUOTA -> R.string.recipe_quota_error
-                    RecipeFailure.NETWORK -> R.string.recipe_network_error
-                    RecipeFailure.TIMEOUT -> R.string.recipe_timeout_error
-                    RecipeFailure.RESPONSE -> R.string.recipe_response_error
-                    RecipeFailure.AUTH -> R.string.recipe_auth_error
-                    RecipeFailure.INVENTORY -> R.string.recipe_inventory_error
-                    RecipeFailure.GENERAL -> R.string.recipe_error
-                }
-                else -> R.string.done
-            }
-        )
-
-        if (state is RecipeState.Error && !state.diagnostic.isNullOrBlank()) {
-            b.status.append("\n\n${state.diagnostic}")
-        }
-        if (state is RecipeState.Success && state.suggestions.size < 3) {
-            b.status.isVisible = true
-            b.status.setText(R.string.recipe_fewer_results)
-        }
-        rows.submitList(if (state is RecipeState.Success) state.suggestions.map(::recipeRow) else emptyList())
-    }
-
-    private fun recipeRow(suggestion: com.pantrymate.data.model.RecipeSuggestion): UiRow {
-        val recipe = suggestion.recipe
-        return UiRow(recipe.id, recipe.name.foodTitle(),
-            if (recipe.snapshot != null) recipeSummary(recipe) else getString(R.string.recipe_meta, recipe.minutes, recipe.servings) + "\n" + recipe.description,
-            when {
-                suggestion.stale -> getString(R.string.recipe_pantry_changed)
-                suggestion.readyToCook -> getString(R.string.recipe_match_ready, suggestion.matchPercent)
-                suggestion.needsReview -> getString(R.string.recipe_match_review, suggestion.matchPercent,
-                    suggestion.missing.size, suggestion.toReview.size)
-                else -> getString(R.string.recipe_match, suggestion.matchPercent, suggestion.missing.size)
-            },
-            RowKind.RECIPE, R.drawable.ic_meal,
-            if (suggestion.readyToCook) R.color.primary else R.color.warning)
-    }
-
-    override fun onRow(row: UiRow) =
-        go(R.id.recipeDetailFragment, Bundle().apply {
-            putString("recipeId", row.id)
-        })
 }
 
 class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
