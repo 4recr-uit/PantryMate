@@ -22,18 +22,26 @@ internal data class StockDto(val name: String, val quantity: Double, val unit: S
 internal data class SuggestRequest(
     val ingredients: List<StockDto>,
     val useAI: Boolean,
-    val language: String
+    val language: String,
+    val excludedIngredients: List<String>
 )
+internal fun parseExclusions(text: String): List<String> =
+    text.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+internal fun List<String>.validExclusions() =
+    size <= 100 && all { it.isNotBlank() && it.codePointCount(0, it.length) <= 100 }
 internal data class SuggestResponse(val success: Boolean, val recipes: List<RecipeDto?>?)
 internal data class IngredientDto(
     val name: String?, val requiredQuantity: Double?, val unit: String?,
     val missingQuantity: Double?, val status: String?, val availableQuantity: Double?,
     val canonicalName: String? = null
 )
+internal data class WasteReductionDto(val tip: String?)
 internal data class RecipeDto(
     val sourceRecipeId: String?, val name: String?, val description: String?,
     val ingredients: List<IngredientDto?>?, val steps: List<String?>?,
-    val aiReason: String?, val sourceUrl: String?, val license: String?, val requiresConfirmation: Boolean = false
+    val aiReason: String?, val sourceUrl: String?, val license: String?, val requiresConfirmation: Boolean = false,
+    val wasteReduction: WasteReductionDto? = null
 )
 
 internal interface RecipeApi {
@@ -59,7 +67,8 @@ class AiRecipeRepo(private val baseUrl: String = BuildConfig.PANTRY_API_URL) {
         }
     }
 
-    suspend fun generate(stock: List<Ingredient>) = withContext(Dispatchers.IO) {
+    suspend fun generate(stock: List<Ingredient>, excludedIngredients: List<String>) = withContext(Dispatchers.IO) {
+        if (!excludedIngredients.validExclusions()) throw RecipeGenerationException(RecipeFailure.INVENTORY)
         if (stock.size !in 1..100) throw RecipeGenerationException(RecipeFailure.INVENTORY, "Expected 1–100 ingredients.")
         // Android enforces the per-host HTTP policy for each build variant.
         val request = SuggestRequest(stock.map {
@@ -69,7 +78,7 @@ class AiRecipeRepo(private val baseUrl: String = BuildConfig.PANTRY_API_URL) {
                 else -> unit
             }
             StockDto(it.name.trim(), it.quantity, apiUnit, it.days)
-        }, useAI = true, language = "en")
+        }, useAI = true, language = "en", excludedIngredients = excludedIngredients)
         try {
             api.suggest(request).toRecipes(stock)
         } catch (e: HttpException) {
@@ -113,7 +122,8 @@ internal fun SuggestResponse.toRecipes(stock: List<Ingredient>): List<Recipe> {
         val reason = dto.aiReason?.trim()?.takeIf { it.isNotEmpty() && it != dto.description?.trim() }
         val description = listOfNotNull(dto.description, dto.sourceUrl, dto.license)
             .filter { it.isNotBlank() }.joinToString("\n")
-        Recipe("api_$id", dto.name, description, 0, 0, items, steps, snapshot, dto.requiresConfirmation, reason)
+        Recipe("api_$id", dto.name, description, 0, 0, items, steps, snapshot, dto.requiresConfirmation, reason,
+            wasteReductionTip = dto.wasteReduction?.tip?.trim()?.takeIf { it.isNotEmpty() })
     }.distinctBy { it.id }.take(3)
     if (recipes.isNotEmpty() && valid.isEmpty()) throw RecipeGenerationException(RecipeFailure.RESPONSE)
     return valid

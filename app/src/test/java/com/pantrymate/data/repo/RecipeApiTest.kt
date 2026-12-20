@@ -10,6 +10,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RecipeApiTest {
+    @Test fun exclusionListRespectsBackendLimits() {
+        assertTrue(parseExclusions(" , ; ").isEmpty())
+        assertTrue(List(100) { "item$it" }.validExclusions())
+        assertFalse(List(101) { "item$it" }.validExclusions())
+        assertFalse(listOf("a".repeat(101)).validExclusions())
+    }
+
     @Test fun potatoCountCannotConfirmWeightAndDoesNotHideAvailableItems() {
         val stock = listOf(Ingredient(name = "Potato", quantity = 5.0, unit = "pcs", expiry = today() + DAY * 11))
         val potato = IngredientDto("khoai tây", 1000.0, "g", null, "incompatible_unit", null, "potato")
@@ -53,13 +60,16 @@ class RecipeApiTest {
             """.trimIndent()))
             val repo = AiRecipeRepo(server.url("/").toString())
             val stock = listOf(Ingredient(name = "Trứng", quantity = 3.0, unit = "pcs", expiry = today() + DAY * 2))
-            val recipe = runBlocking { repo.generate(stock).single() }
+            val exclusions = parseExclusions(" Milk, milk; Peanuts, ,\nsoy sauce ")
+            val recipe = runBlocking { repo.generate(stock, exclusions).single() }
             val request = server.takeRequest()
             assertEquals("POST", request.method)
             assertEquals("/api/recipes/suggest", request.path)
             val body = JsonParser.parseString(request.body.readUtf8()).asJsonObject
             assertTrue(body["useAI"].asBoolean)
             assertEquals("en", body["language"].asString)
+            assertEquals(listOf("Milk", "Peanuts", "soy sauce"),
+                body["excludedIngredients"].asJsonArray.map { it.asString })
             val item = body["ingredients"].asJsonArray.single().asJsonObject
             assertEquals("Trứng", item["name"].asString)
             assertEquals("piece", item["unit"].asString)

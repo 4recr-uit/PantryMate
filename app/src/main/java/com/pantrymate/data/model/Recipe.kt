@@ -12,7 +12,8 @@ data class Recipe(
     val steps: List<String>,
     val snapshot: String? = null,
     val requiresConfirmation: Boolean = false,
-    val aiReason: String? = null
+    val aiReason: String? = null,
+    @Transient val wasteReductionTip: String? = null
 ) {
     // Saved API recipes also store attribution on separate lines in the description.
     val cardDescription: String

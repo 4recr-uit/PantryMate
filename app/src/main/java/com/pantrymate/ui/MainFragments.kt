@@ -20,6 +20,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.pantrymate.R
 import com.pantrymate.data.repo.PantryState
+import com.pantrymate.data.repo.parseExclusions
+import com.pantrymate.data.repo.validExclusions
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.data.model.assess
 import com.pantrymate.data.model.RecipeIngredient
@@ -572,6 +574,57 @@ class InventoryFragment : ScreenFragment(R.layout.fragment_inventory, showNotifi
 }
 
 class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotifications = true) {
+    private val preferences get() = requireContext().getSharedPreferences("recipe_exclusions", Context.MODE_PRIVATE)
+    private var owner: String? = null
+    private var exclusions = emptyList<String>()
+
+    private fun loadExclusions() {
+        owner = vm.currentMemberId
+        exclusions = parseExclusions(preferences.getString(owner, "").orEmpty())
+        b.exclusionInput.text?.clear()
+        showExclusions()
+    }
+
+    private fun showExclusions() {
+        b.exclusionChips.removeAllViews()
+        exclusions.forEach { name ->
+            b.exclusionChips.addView(Chip(requireContext()).apply {
+                text = name
+                isCloseIconVisible = true
+                closeIconContentDescription = getString(R.string.remove_exclusion, name)
+                setOnCloseIconClickListener { saveExclusions(exclusions - name) }
+            })
+        }
+    }
+
+    private fun saveExclusions(names: List<String>) {
+        if (owner != vm.currentMemberId) return loadExclusions()
+        if (names == exclusions) return
+        exclusions = names
+        preferences.edit().putString(owner, names.joinToString("\n")).apply()
+        vm.resetSuggestions()
+        showExclusions()
+    }
+
+    private fun applyExclusions(): Boolean {
+        if (owner != vm.currentMemberId) {
+            loadExclusions()
+            return false
+        }
+        val names = parseExclusions(exclusions.joinToString("\n") + "\n" + b.exclusionInput.text)
+        if (!names.validExclusions()) {
+            b.exclusionLayout.error = getString(R.string.exclusion_limit)
+            return false
+        }
+        saveExclusions(names)
+        b.exclusionInput.text?.clear()
+        return true
+    }
+
+    private fun requestRecipes() {
+        if (applyExclusions()) vm.generate(exclusions)
+    }
+
     override fun onResume() {
         super.onResume()
         vm.refreshRecipeMatches()
@@ -582,6 +635,13 @@ class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotification
 
         b.feature.isVisible = true
         b.recipeOptions.isVisible = true
+        loadExclusions()
+        b.exclusionLayout.setEndIconOnClickListener { applyExclusions() }
+        b.exclusionInput.doAfterTextChanged { b.exclusionLayout.error = null }
+        b.exclusionInput.setOnEditorActionListener { _, action, _ ->
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) false
+            else !applyExclusions()
+        }
         b.allowExtraIngredients.isSaveEnabled = false
         b.allowExtraIngredients.isChecked = vm.recipeAllowExtras
         b.allowExtraIngredients.setOnCheckedChangeListener { _, checked ->
@@ -589,8 +649,8 @@ class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotification
         }
         b.featureTitle.setText(R.string.recipe_intro)
         b.featureAction.setText(R.string.generate)
-        b.featureAction.setOnClickListener { vm.generate() }
-        b.retry.setOnClickListener { if (vm.showSavedRecipes) vm.retrySavedRecipes() else vm.generate() }
+        b.featureAction.setOnClickListener { requestRecipes() }
+        b.retry.setOnClickListener { if (vm.showSavedRecipes) vm.retrySavedRecipes() else requestRecipes() }
         secondary(R.string.cancel_recipe_generation) { vm.cancelRecipeGeneration() }
         filters(listOf("Suggestions" to R.string.recipe_suggestions, "Saved" to R.string.saved_recipes),
             if (vm.showSavedRecipes) "Saved" else "Suggestions") {
@@ -606,6 +666,7 @@ class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotification
     }
 
     override fun render(state: PantryState) {
+        if (owner != vm.currentMemberId) loadExclusions()
         b.featureBody.text = getString(
             R.string.available_summary,
             vm.recipeIngredients().size)
@@ -633,6 +694,8 @@ class RecipeFragment : ScreenFragment(R.layout.fragment_recipe, showNotification
         val busy = state is RecipeState.Loading || vm.inventoryState.value != DataLoadState.Ready
         b.featureAction.isEnabled = !busy
         b.allowExtraIngredients.isEnabled = !busy
+        b.exclusionLayout.isEnabled = !busy
+        for (i in 0 until b.exclusionChips.childCount) b.exclusionChips.getChildAt(i).isEnabled = !busy
 
         b.retry.isVisible = state is RecipeState.Error
 
@@ -742,6 +805,9 @@ class RecipeDetailFragment : ScreenFragment(R.layout.fragment_recipe_detail) {
         )
 
         val result = mutableListOf<UiRow>()
+        recipe.wasteReductionTip?.let { tip ->
+            result += UiRow("waste-tip", getString(R.string.waste_reduction_tip), tip, kind = RowKind.HEADER)
+        }
         if (assessment.stale) {
             result += UiRow("stale", getString(R.string.refresh_recipe),
                 recipe.ingredients.joinToString(", ") { it.name.foodTitle() }, kind = RowKind.HEADER)

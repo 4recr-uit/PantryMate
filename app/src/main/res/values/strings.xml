@@ -260,4 +260,10 @@ Expiring soon</string>
     <string name="recipe_in_stock">In pantry %1$s</string>
     <string name="recipe_check_amount">Check amount</string>
     <string name="confirm_recipe">Add the listed missing quantities to your shopping list?</string>
+    <string name="excluded_ingredients">Ingredients to exclude</string>
+    <string name="exclusion_help">Separate names with commas, then tap + or Generate recipes.</string>
+    <string name="add_exclusion">Exclude ingredients</string>
+    <string name="remove_exclusion">Remove %1$s from exclusions</string>
+    <string name="exclusion_limit">Use up to 100 ingredients and 100 characters per name.</string>
+    <string name="waste_reduction_tip">Food waste tip</string>
 </resources>

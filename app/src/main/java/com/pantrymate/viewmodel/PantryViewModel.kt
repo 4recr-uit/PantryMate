@@ -502,6 +502,10 @@ class PantryViewModel(
     fun setRecipeOptions(allowExtras: Boolean) {
         if (recipeAllowExtras == allowExtras) return
         recipeAllowExtras = allowExtras
+        resetSuggestions()
+    }
+
+    fun resetSuggestions() {
         recipeJob?.cancel()
         recipeJob = null
         recipeResult.value = RecipeState.Initial
@@ -539,7 +543,7 @@ class PantryViewModel(
         }
     }
 
-    fun generate() {
+    fun generate(excludedIngredients: List<String>) {
         if (recipeJob?.isActive == true) return
         if (inventoryState.value == DataLoadState.Error) { loadInventory(); return }
         if (inventoryState.value != DataLoadState.Ready) return
@@ -555,7 +559,7 @@ class PantryViewModel(
         recipeResult.value = RecipeState.Loading
         recipeJob = viewModelScope.launch {
             try {
-                val generated = recipeRepo.generate(stock)
+                val generated = recipeRepo.generate(stock, excludedIngredients)
                 if (started == session && kitchenId == state.value.selected && recipeAllowExtras == allowExtras) {
                     recipeResult.value = if (generated.isEmpty()) RecipeState.NoMatches
                         else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras)

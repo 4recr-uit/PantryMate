@@ -130,6 +130,30 @@
                         android:layout_marginBottom="@dimen/space_12"
                         android:text="@string/allow_extra_ingredients_help"
                         android:textAppearance="@style/Text.PantryMate.Body" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/exclusionLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/excluded_ingredients"
+                        app:helperText="@string/exclusion_help"
+                        app:endIconMode="custom"
+                        app:endIconDrawable="@drawable/ic_add_exclusion"
+                        app:endIconContentDescription="@string/add_exclusion">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/exclusionInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:saveEnabled="false"
+                            android:inputType="text"
+                            android:imeOptions="actionDone" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/exclusionChips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_12" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
