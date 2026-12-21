@@ -7,8 +7,6 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import androidx.appcompat.app.AlertDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pantrymate.MainActivity
 import com.pantrymate.R
 import com.pantrymate.databinding.*
@@ -45,37 +43,13 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
 class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding::inflate) {
     private val auth: AuthViewModel by activityViewModels()
     private val facebook = FacebookSignIn(this) { auth }
-    private var resetDialog: AlertDialog? = null
-
     private fun showPasswordReset() {
-        val form = DialogResetPasswordBinding.inflate(layoutInflater)
-        form.email.setText(binding.email.text)
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.reset_password)
-            .setView(form.root)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.send_reset_link, null)
-            .create()
-        resetDialog = dialog
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val email = form.email.text.toString().trim()
-                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    form.emailLayout.error = getString(R.string.invalid_email)
-                } else {
-                    binding.error.isVisible = false
-                    auth.resetPassword(email)
-                    dialog.dismiss()
-                }
-            }
-        }
-        dialog.show()
-    }
-
-    override fun onDestroyView() {
-        resetDialog?.dismiss()
-        resetDialog = null
-        super.onDestroyView()
+        if (auth.uiState.value.isLoading || childFragmentManager.findFragmentByTag("passwordReset") != null) return
+        binding.error.isVisible = false
+        val email = binding.email.text.toString()
+        PasswordResetBottomSheet().apply {
+            arguments = Bundle().apply { putString("email", email) }
+        }.show(childFragmentManager, "passwordReset")
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -139,20 +113,25 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                 auth.uiState.collect { state ->
                     val pending = state.verificationEmail != null
                     binding.verificationPanel.isVisible = pending
-                    binding.emailLayout.isVisible = !pending
-                    binding.passwordLayout.isVisible = !pending
+                    binding.verificationIcon.isVisible = pending
+                    binding.cover.isVisible = !pending
+                    binding.socialDivider.isVisible = !pending
+                    binding.emailField.isVisible = !pending
+                    binding.passwordField.isVisible = !pending
                     binding.submit.isVisible = !pending
                     binding.googleSignIn.isVisible = !pending
                     binding.facebookSignIn.isVisible = !pending
                     binding.forgotPassword.isVisible = !pending
                     binding.alternate.isVisible = !pending
-                    binding.title.setText(if (pending) R.string.verify_email_title else R.string.welcome)
+                    binding.title.setText(if (pending) R.string.auth_verification_heading else R.string.welcome)
+                    binding.title.gravity = if (pending) android.view.Gravity.CENTER_HORIZONTAL else android.view.Gravity.START
                     binding.description.isVisible = !pending
                     if (pending) {
                         binding.password.text?.clear()
-                        binding.verificationHelp.text = getString(R.string.verify_email_help, state.verificationEmail)
+                        binding.verificationEmail.text = state.verificationEmail
                     }
                     binding.loading.isVisible = state.isLoading
+                    listOf(binding.emailLayout, binding.passwordLayout).forEach { it.isEnabled = !state.isLoading }
                     binding.submit.isEnabled = !state.isLoading
                     binding.googleSignIn.isEnabled = !state.isLoading
                     binding.facebookSignIn.isEnabled = !state.isLoading
@@ -254,6 +233,8 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
             launch {
                 auth.uiState.collect { state ->
                     binding.loading.isVisible = state.isLoading
+                    listOf(binding.nameLayout, binding.emailLayout, binding.passwordLayout, binding.confirmLayout)
+                        .forEach { it.isEnabled = !state.isLoading }
                     binding.submit.isEnabled = !state.isLoading
                     binding.googleSignIn.isEnabled = !state.isLoading
                     binding.facebookSignIn.isEnabled = !state.isLoading

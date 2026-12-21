@@ -441,4 +441,19 @@
     <string name="account_edit_password_help">Ít nhất 6 ký tự và khác mật khẩu hiện tại. Cần xác thực mật khẩu hiện tại để thay đổi.</string>
     <string name="account_save_name">Lưu tên</string>
     <string name="account_save_password">Cập nhật mật khẩu</string>
+    <string name="auth_cover_eyebrow">Cùng giữ căn bếp gọn gàng</string>
+    <string name="auth_cover_title">Cất đủ.\nDùng hết.\nNấu ngon.</string>
+    <string name="auth_signup_heading">Một căn bếp,\nnhiều người cùng lo.</string>
+    <string name="auth_signup_intro">Tạo tài khoản để bắt đầu.</string>
+    <string name="auth_email_example">ban@example.com</string>
+    <string name="auth_name_hint">Tên bạn</string>
+    <string name="auth_password_hint">Nhập mật khẩu</string>
+    <string name="auth_new_password_hint">Ít nhất 6 ký tự</string>
+    <string name="auth_confirm_password_hint">Nhập lại mật khẩu</string>
+    <string name="auth_other_sign_in">Hoặc tiếp tục với</string>
+    <string name="auth_verification_heading">Kiểm tra hộp thư của bạn</string>
+    <string name="auth_verification_sent_to">Liên kết xác minh đã được gửi đến</string>
+    <string name="auth_verification_help">Mở liên kết rồi quay lại đây và nhấn Kiểm tra xác minh. Đừng quên kiểm tra thư rác. Cần xác minh email trước khi vào bếp.</string>
+    <string name="auth_recovery_eyebrow">Khôi phục tài khoản</string>
+    <string name="auth_back_to_login">Về đăng nhập</string>
 </resources>

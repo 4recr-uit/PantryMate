@@ -438,4 +438,19 @@ Expiring soon</string>
     <string name="account_edit_password_help">Use at least 6 characters and a different password. Your current password is required to confirm the change.</string>
     <string name="account_save_name">Save name</string>
     <string name="account_save_password">Update password</string>
+    <string name="auth_cover_eyebrow">A little care for your shared kitchen</string>
+    <string name="auth_cover_title">Store well.\nWaste less.\nCook more.</string>
+    <string name="auth_signup_heading">One kitchen,\nmany helping hands.</string>
+    <string name="auth_signup_intro">Create an account to get started.</string>
+    <string name="auth_email_example">you@example.com</string>
+    <string name="auth_name_hint">Your name</string>
+    <string name="auth_password_hint">Enter your password</string>
+    <string name="auth_new_password_hint">At least 6 characters</string>
+    <string name="auth_confirm_password_hint">Enter your password again</string>
+    <string name="auth_other_sign_in">Or continue with</string>
+    <string name="auth_verification_heading">Check your inbox</string>
+    <string name="auth_verification_sent_to">A verification link was sent to</string>
+    <string name="auth_verification_help">Open the link, then return here and tap Check verification. Check your spam folder too. Verify your email before entering your kitchen.</string>
+    <string name="auth_recovery_eyebrow">Account recovery</string>
+    <string name="auth_back_to_login">Back to sign in</string>
 </resources>
