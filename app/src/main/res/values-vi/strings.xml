@@ -426,4 +426,19 @@
     <string name="activity_filter_apply">Áp dụng bộ lọc</string>
     <string name="activity_today">Hôm nay</string>
     <string name="activity_yesterday">Hôm qua</string>
+    <string name="account_profile_eyebrow">Hồ sơ cá nhân</string>
+    <string name="account_email_verified">Email đã xác minh</string>
+    <string name="account_email_unverified">Email chưa xác minh</string>
+    <string name="settings_eyebrow">Tùy chỉnh PantryMate</string>
+    <string name="settings_display">Hiển thị</string>
+    <string name="settings_expiry_reminders">Nhắc hạn sử dụng</string>
+    <string name="settings_reminders_on">Đang bật</string>
+    <string name="settings_reminders_off">Đang tắt</string>
+    <string name="settings_device_help">Lựa chọn giao diện và ngôn ngữ được giữ trên thiết bị này.</string>
+    <string name="account_edit_name_heading">Bạn muốn được gọi là gì?</string>
+    <string name="account_security_eyebrow">Bảo mật tài khoản</string>
+    <string name="account_edit_name_help">Từ 1–80 ký tự. Tên được cập nhật ở hồ sơ và danh sách thành viên trong các bếp.</string>
+    <string name="account_edit_password_help">Ít nhất 6 ký tự và khác mật khẩu hiện tại. Cần xác thực mật khẩu hiện tại để thay đổi.</string>
+    <string name="account_save_name">Lưu tên</string>
+    <string name="account_save_password">Cập nhật mật khẩu</string>
 </resources>

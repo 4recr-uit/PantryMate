@@ -423,4 +423,19 @@ Expiring soon</string>
     <string name="activity_filter_apply">Apply filters</string>
     <string name="activity_today">Today</string>
     <string name="activity_yesterday">Yesterday</string>
+    <string name="account_profile_eyebrow">Personal profile</string>
+    <string name="account_email_verified">Email verified</string>
+    <string name="account_email_unverified">Email not verified</string>
+    <string name="settings_eyebrow">Make PantryMate yours</string>
+    <string name="settings_display">Display</string>
+    <string name="settings_expiry_reminders">Expiry reminders</string>
+    <string name="settings_reminders_on">On</string>
+    <string name="settings_reminders_off">Off</string>
+    <string name="settings_device_help">Appearance and language preferences are saved on this device.</string>
+    <string name="account_edit_name_heading">What would you like to be called?</string>
+    <string name="account_security_eyebrow">Account security</string>
+    <string name="account_edit_name_help">Use 1–80 characters. Your profile and kitchen member names will be updated.</string>
+    <string name="account_edit_password_help">Use at least 6 characters and a different password. Your current password is required to confirm the change.</string>
+    <string name="account_save_name">Save name</string>
+    <string name="account_save_password">Update password</string>
 </resources>

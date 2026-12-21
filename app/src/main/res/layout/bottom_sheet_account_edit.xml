@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <View android:layout_width="36dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:layout_marginBottom="24dp" android:background="@color/outline" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textAppearance="@style/Text.PantryMate.Display" android:textSize="30sp" />
+        <LinearLayout android:id="@+id/nameField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/name" android:text="@string/account_name" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/nameLayout" style="@style/Widget.PantryMate.FormInput" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" style="@style/Widget.PantryMate.FormEditText" android:inputType="textPersonName" android:saveEnabled="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/currentPasswordField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/currentPassword" android:text="@string/current_password" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/currentPasswordLayout" style="@style/Widget.PantryMate.FormInput" android:layout_width="match_parent" android:layout_height="wrap_content" app:endIconMode="password_toggle">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/currentPassword" style="@style/Widget.PantryMate.FormEditText" android:inputType="textPassword" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/newPasswordField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/newPassword" android:text="@string/new_password" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/newPasswordLayout" style="@style/Widget.PantryMate.FormInput" android:layout_width="match_parent" android:layout_height="wrap_content" app:endIconMode="password_toggle">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/newPassword" style="@style/Widget.PantryMate.FormEditText" android:inputType="textPassword" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/confirmPasswordField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/confirmPassword" android:text="@string/confirm_new_password" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/confirmPasswordLayout" style="@style/Widget.PantryMate.FormInput" android:layout_width="match_parent" android:layout_height="wrap_content" app:endIconMode="password_toggle">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/confirmPassword" style="@style/Widget.PantryMate.FormEditText" android:inputType="textPassword" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/help" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textAppearance="@style/Text.PantryMate.Caption" />
+        <TextView android:id="@+id/error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textAppearance="@style/Text.PantryMate.Caption" android:textColor="@color/error_text" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/loading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:indeterminate="true" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/save" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/save" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancel" style="@style/Widget.PantryMate.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/cancel" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
