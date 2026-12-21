@@ -1,21 +1,75 @@
-<?xml version='1.0' encoding='utf-8'?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    xmlns:tools="http://schemas.android.com/tools"
-    tools:theme="@style/Theme.PantryMate">
-
-    <include
-        android:id="@+id/content"
-        layout="@layout/content_screen" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="@dimen/space_16"
-        android:contentDescription="@string/add"
-        app:srcCompat="@drawable/ic_add" />
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="12dp" android:paddingBottom="96dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/shopping_eyebrow" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/shopping_title" android:textAppearance="@style/Text.PantryMate.Display" />
+            <com.google.android.material.card.MaterialCardView android:id="@+id/assignedSummary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp"
+                android:clickable="true" android:focusable="true" app:cardBackgroundColor="@color/primary_container" app:strokeWidth="0dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:id="@+id/assignedTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/Text.PantryMate.Section" />
+                        <TextView android:id="@+id/assignedNames" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" android:maxLines="2" android:ellipsize="end"
+                            android:textAppearance="@style/Text.PantryMate.Caption" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp"
+                        android:src="@drawable/ic_arrow_forward" android:importantForAccessibility="no" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <HorizontalScrollView android:id="@+id/filterScroll" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:scrollbars="none">
+                <RadioGroup android:id="@+id/filters" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:saveEnabled="false">
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/filterAll"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/all" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/filterToBuy"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/to_buy" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/filterMine"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/my_items" />
+                    <androidx.appcompat.widget.AppCompatRadioButton android:id="@+id/filterPurchased"
+                        style="@style/Widget.PantryMate.OwnerFilter" android:text="@string/purchased" />
+                </RadioGroup>
+            </HorizontalScrollView>
+            <com.google.android.material.progressindicator.CircularProgressIndicator android:id="@+id/loading"
+                android:layout_width="40dp" android:layout_height="40dp" android:layout_marginTop="32dp"
+                android:layout_gravity="center" android:indeterminate="true" android:visibility="gone" />
+            <TextView android:id="@+id/loadMessage" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:gravity="center" android:text="@string/loading"
+                android:textAppearance="@style/Text.PantryMate.Body" android:visibility="gone"
+                android:accessibilityLiveRegion="polite" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/list"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+            <LinearLayout android:id="@+id/emptyState" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:gravity="center" android:paddingTop="36dp" android:paddingBottom="24dp"
+                android:visibility="gone" android:accessibilityLiveRegion="polite">
+                <ImageView android:id="@+id/emptyIcon" android:layout_width="72dp" android:layout_height="72dp"
+                    android:padding="20dp" android:background="@drawable/bg_icon" android:src="@drawable/ic_shopping"
+                    app:tint="@color/primary" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/emptyTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp" android:gravity="center"
+                    android:textAppearance="@style/Text.PantryMate.Display" android:textSize="26sp" />
+                <TextView android:id="@+id/emptyDescription" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:gravity="center" android:textAppearance="@style/Text.PantryMate.Body" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/clearFilters"
+                    style="@style/Widget.PantryMate.TextButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/all" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/retry"
+                    style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/retry" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <com.google.android.material.floatingactionbutton.FloatingActionButton android:id="@+id/fab"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end"
+        android:layout_margin="16dp" android:contentDescription="@string/shopping_add_title"
+        app:srcCompat="@drawable/ic_add" app:backgroundTint="@color/primary" app:tint="@color/on_primary" />
 </FrameLayout>

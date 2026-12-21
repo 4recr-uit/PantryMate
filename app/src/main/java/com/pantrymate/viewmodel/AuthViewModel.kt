@@ -1,5 +1,7 @@
 package com.pantrymate.viewmodel
 
+import com.pantrymate.Language
+import com.pantrymate.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.model.AuthException
@@ -32,6 +34,7 @@ class AuthViewModel(
     val uiState = _uiState.asStateFlow()
 
     private var authJob: Job? = null
+    private var profileJob: Job? = null
     fun retrySession() {
         if (!_uiState.value.isLoading) observeAuth()
     }
@@ -46,6 +49,7 @@ class AuthViewModel(
             authRepo.observeAuthState().collectLatest { uid ->
                 if (_uiState.value.operation != AuthOperation.Idle) return@collectLatest
                 if (uid == null) {
+                    profileJob?.cancel()
                     _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
                 } else if (_uiState.value.profile?.uid != uid) {
                     try {
@@ -60,9 +64,9 @@ class AuthViewModel(
                             )) return@collectLatest
                         authRepo.logout()
                         _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
-                        _events.send(AuthEvent.Error("Không thể tải hồ sơ. Vui lòng đăng nhập lại."))
+                        _events.send(AuthEvent.Error(Language.text(R.string.auth_profile_error)))
                     }
-                }
+                } else if (profileJob?.isActive != true) watchProfile(uid)
             }
         }
     }
@@ -73,9 +77,45 @@ class AuthViewModel(
                 verificationEmail = user.email.orEmpty()) }
             return
         }
-        val profile = requireNotNull(profileRepo.getProfile(user.uid)) { "Không tìm thấy hồ sơ người dùng" }
+        val profile = profileRepo.getProfile(user.uid) ?: if (user.providers.any { it == "google.com" || it == "facebook.com" }) {
+            profileRepo.ensureProfile(UserData(uid = user.uid, email = user.email.orEmpty(),
+                displayName = user.displayName.trim().ifBlank { user.email.orEmpty().substringBefore("@").ifBlank { "PantryMate" } }.take(80)))
+        } else error("Missing user profile")
         _uiState.update { it.copy(authState = AuthState.Authenticated(user.uid), profile = profile,
             verificationEmail = null) }
+        watchProfile(user.uid)
+    }
+
+    private fun watchProfile(uid: String) {
+        profileJob?.cancel()
+        profileJob = viewModelScope.launch {
+            try {
+                profileRepo.observeProfile(uid).collect { profile ->
+                    if (profile != null && authRepo.getCurrentUser()?.uid == uid && _uiState.value.profile?.uid == uid) {
+                        _uiState.update { it.copy(profile = profile) }
+                    }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Keep the current profile; retrySession restarts this listener. */ }
+        }
+    }
+
+    fun updateAvatar(avatarId: Int, done: (String?) -> Unit) {
+        if (_uiState.value.isLoading) return
+        val uid = _uiState.value.profile?.uid ?: return done(Language.text(R.string.avatar_save_failed))
+        if (avatarId !in 0..10) return done(Language.text(R.string.avatar_save_failed))
+        _uiState.update { it.copy(operation = AuthOperation.UpdateAvatar) }
+        viewModelScope.launch {
+            val error = try {
+                check(authRepo.getCurrentUser()?.uid == uid)
+                profileRepo.updateAvatar(uid, avatarId)
+                watchProfile(uid)
+                null
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { Language.text(R.string.avatar_save_failed) }
+            finally { finishOperation() }
+            if (_uiState.value.profile?.uid == uid) done(error)
+        }
     }
 
     private fun emailOperation(operation: AuthOperation, action: suspend () -> Unit) {
@@ -89,7 +129,7 @@ class AuthViewModel(
             } catch (e: Exception) {
                 if (e == AuthException.UserDisabled || e == AuthException.InvalidCredentials) authRepo.logout()
                 _events.send(AuthEvent.Error(if (e is AuthException) e.toUserMessage()
-                    else "Không thể hoàn tất yêu cầu. Vui lòng thử lại."))
+                    else Language.text(R.string.auth_request_error)))
             } finally {
                 finishOperation()
             }
@@ -114,14 +154,14 @@ class AuthViewModel(
         emailOperation(AuthOperation.CheckVerification) {
             val user = authRepo.reloadCurrentUser()
             acceptUser(user)
-            if (!user.isEmailVerify) _events.send(AuthEvent.Error("Email chưa được xác minh. Hãy mở liên kết trong email rồi kiểm tra lại."))
+            if (!user.isEmailVerify) _events.send(AuthEvent.Error(Language.text(R.string.auth_not_verified)))
         }
     }
 
     private fun validCredentials(email: String, password: String): Boolean {
         if (_uiState.value.isLoading) return false
         if (email.isNotBlank() && password.isNotBlank()) return true
-        _events.trySend(AuthEvent.Error("Vui lòng nhập đầy đủ thông tin"))
+        _events.trySend(AuthEvent.Error(Language.text(R.string.auth_required)))
         return false
     }
 
@@ -152,17 +192,60 @@ class AuthViewModel(
                 _events.send(AuthEvent.Error(e.toUserMessage()))
             } catch (e: Exception) {
                 authRepo.logout()
-                _events.send(AuthEvent.Error("Đăng nhập thất bại"))
+                _events.send(AuthEvent.Error(Language.text(R.string.auth_login_failed)))
             } finally {
                 finishOperation()
             }
         }
     }
 
+    val canChangePassword get() = authRepo.getCurrentUser()?.providers?.contains("password") == true
+
+    fun beginGoogleSignIn() = beginSocialSignIn("google.com")
+    fun cancelGoogleSignIn(message: String? = null) = cancelSocialSignIn("google.com", message)
+    fun loginGoogle(idToken: String) = loginSocial("google.com") { authRepo.loginGoogle(idToken) }
+    fun loginFacebook(accessToken: String) = loginSocial("facebook.com") { authRepo.loginFacebook(accessToken) }
+
+    fun beginSocialSignIn(provider: String): Boolean {
+        require(provider == "google.com" || provider == "facebook.com")
+        if (_uiState.value.isLoading) return false
+        _uiState.update { it.copy(operation = AuthOperation.SocialPicker(provider)) }
+        return true
+    }
+
+    fun cancelSocialSignIn(provider: String, message: String? = null) {
+        if (_uiState.value.operation != AuthOperation.SocialPicker(provider)) return
+        finishOperation()
+        if (message != null) _events.trySend(AuthEvent.Error(message))
+    }
+
+    private fun loginSocial(provider: String, signIn: suspend () -> AuthUser) {
+        if (_uiState.value.operation != AuthOperation.SocialPicker(provider)) return
+        _uiState.update { it.copy(operation = AuthOperation.SocialLogin(provider)) }
+        viewModelScope.launch {
+            try {
+                signIn()
+                val user = authRepo.reloadCurrentUser()
+                if (user.email.isNullOrBlank()) throw if (provider == "facebook.com") AuthException.FacebookEmailRequired else AuthException.InvalidEmail
+                acceptUser(user)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                authRepo.logout()
+                _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
+                val message = when {
+                    provider == "facebook.com" && e == AuthException.GoogleSetup -> Language.text(R.string.facebook_setup_error)
+                    e is AuthException -> e.toUserMessage()
+                    else -> Language.text(if (provider == "facebook.com") R.string.facebook_sign_in_failed else R.string.google_sign_in_failed)
+                }
+                _events.send(AuthEvent.Error(message))
+            } finally { finishOperation() }
+        }
+    }
+
     fun signup(email: String, password: String, displayName: String = "") {
         if (!validCredentials(email, password)) return
         if (password.length < 6) {
-            _events.trySend(AuthEvent.Error("Mật khẩu phải dài ít nhất 6 kí tự"))
+            _events.trySend(AuthEvent.Error(Language.text(R.string.auth_password_short)))
             return
         }
 
@@ -192,9 +275,9 @@ class AuthViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val message = if (e is AuthException) e.toUserMessage() else "Đăng ký thất bại"
+                val message = if (e is AuthException) e.toUserMessage() else Language.text(R.string.auth_signup_failed)
                 if (profileCreated) {
-                    _events.send(AuthEvent.SignupVerificationPending("Tài khoản đã được tạo nhưng chưa gửi được email xác minh. Hãy đăng nhập để gửi lại. $message"))
+                    _events.send(AuthEvent.SignupVerificationPending(Language.text(R.string.auth_signup_pending, message)))
                 } else {
                     if (accountCreated) authRepo.rollbackSignup()
                     _events.send(AuthEvent.Error(message))
@@ -210,9 +293,10 @@ class AuthViewModel(
     fun updateAccount(name: String?, currentPassword: String = "", newPassword: String = "", done: (String?) -> Unit) {
         if (_uiState.value.isLoading) return
         val profile = _uiState.value.profile ?: return
-        if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done("Name must contain 1–80 characters.")
+        if (name == null && !canChangePassword) return done(Language.text(R.string.social_password_help))
+        if (name != null && (name.trim().isEmpty() || name.trim().length > 80)) return done(Language.text(R.string.account_name_invalid))
         if (name == null && (currentPassword.isEmpty() || newPassword.length < 6 || currentPassword == newPassword))
-            return done("Enter your current password and a different new password of at least 6 characters.")
+            return done(Language.text(R.string.account_password_invalid))
         _uiState.update { it.copy(operation = AuthOperation.UpdateAccount) }
         viewModelScope.launch {
             val error = try {
@@ -221,13 +305,13 @@ class AuthViewModel(
                     val value = name.trim()
                     profileRepo.updateName(profile.uid, value)
                     if (_uiState.value.profile?.uid == profile.uid) _uiState.update {
-                        it.copy(profile = profile.copy(displayName = value))
+                        it.copy(profile = it.profile?.copy(displayName = value))
                     }
                 } else authRepo.changePassword(currentPassword, newPassword)
                 null
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                if (e is AuthException) e.toUserMessage() else "Could not update your account. Check your connection and try again."
+                if (e is AuthException) e.toUserMessage() else Language.text(R.string.account_update_error)
             } finally { finishOperation() }
             if (_uiState.value.profile?.uid == profile.uid) done(error)
         }
@@ -236,8 +320,15 @@ class AuthViewModel(
     fun logout() {
         if (_uiState.value.isLoading) return
 
+        profileJob?.cancel()
         authRepo.logout()
-        _uiState.value = AuthUiState(authState = AuthState.Unauthenticated)
+        _uiState.value = AuthUiState(authState = AuthState.Unauthenticated, operation = AuthOperation.Logout)
         _events.trySend(AuthEvent.LogoutSuccess)
+        viewModelScope.launch {
+            try { kotlinx.coroutines.withTimeoutOrNull(5_000) { authRepo.clearCredentialState() } }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Firebase session is already signed out. */ }
+            finally { finishOperation() }
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.pantrymate
 import android.os.Bundle
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -15,6 +16,7 @@ import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.content.ContextCompat
@@ -31,6 +33,9 @@ import com.pantrymate.viewmodel.DataLoadState
 import com.pantrymate.data.model.Ingredient
 import com.pantrymate.notifications.ExpiryNotifications
 import com.pantrymate.ui.selectMainTab
+import com.pantrymate.ui.AccountBottomSheet
+import com.pantrymate.ui.BindingFragment
+import com.pantrymate.data.model.expiryAlerts
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -50,8 +55,20 @@ class MainActivity : AppCompatActivity() {
             ExpiryNotifications.markPermissionAsked(this)
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            openNotificationSettings()
         }
+    }
+
+    fun openExpiryReminderSettings() {
+        if (ExpiryNotifications.canNotify(this) || Build.VERSION.SDK_INT < 26) openNotificationSettings()
+        else enableExpiryReminders()
+    }
+
+    private fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= 26)
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        startActivity(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -105,10 +122,17 @@ class MainActivity : AppCompatActivity() {
         binding.networkRequired.isVisible = !online
         binding.appContent.isVisible = online
         if (!online && !wasOffline) {
-            val host = supportFragmentManager.findFragmentById(R.id.navHost) as? NavHostFragment
-            host?.childFragmentManager?.fragments
-                ?.filterIsInstance<androidx.fragment.app.DialogFragment>()
-                ?.forEach { it.dismissAllowingStateLoss() }
+            currentFocus?.clearFocus()
+            WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+            fun closeDialogs(manager: androidx.fragment.app.FragmentManager) {
+                manager.fragments.forEach { fragment ->
+                    (fragment as? BindingFragment<*>)?.dismissTransientUi()
+                    if (fragment is androidx.fragment.app.DialogFragment) fragment.dismissAllowingStateLoss()
+                    else if (fragment.isAdded) closeDialogs(fragment.childFragmentManager)
+                }
+            }
+            // Account sheets can belong to the activity; edit/reset sheets can be nested in a screen.
+            closeDialogs(supportFragmentManager)
         }
         if (online && (wasOffline || retry)) {
             if (firebaseAvailable) authViewModel.retrySession()
@@ -134,12 +158,17 @@ class MainActivity : AppCompatActivity() {
     private val pantry: PantryViewModel by viewModels()
     val firebaseAvailable get() = FirebaseApp.getApps(this).isNotEmpty()
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(Language.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.networkRetry.setOnClickListener { checkConnection(retry = true) }
+        binding.bottomNavigation.isItemActiveIndicatorEnabled = false
         checkConnection()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
@@ -154,6 +183,16 @@ class MainActivity : AppCompatActivity() {
         val nav =
             (supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment).navController
 
+        binding.kitchenHeader.back.setOnClickListener { nav.navigateUp() }
+        binding.kitchenHeader.notifications.setOnClickListener {
+            if (nav.currentDestination?.id != R.id.notificationFragment) nav.navigate(R.id.notificationFragment)
+        }
+        binding.kitchenHeader.account.setOnClickListener {
+            if (!supportFragmentManager.isStateSaved && supportFragmentManager.findFragmentByTag("account") == null) {
+                AccountBottomSheet().show(supportFragmentManager, "account")
+            }
+        }
+
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             nav.selectMainTab(item.itemId)
             true
@@ -163,6 +202,12 @@ class MainActivity : AppCompatActivity() {
             val tab = binding.bottomNavigation.menu.findItem(destination.id)
             tab?.isChecked = true
             binding.bottomNavigation.isVisible = tab != null
+            binding.kitchenHeader.root.isVisible = destination.id in setOf(
+                R.id.homeFragment, R.id.inventoryFragment, R.id.recipeFragment, R.id.shoppingFragment,
+                R.id.kitchenMembersFragment, R.id.ingredientFormFragment, R.id.recipeDetailFragment,
+                R.id.notificationFragment, R.id.activityFragment
+            )
+            binding.kitchenHeader.back.isVisible = tab == null
             if (intent.hasExtra(ExpiryNotifications.EXTRA_KITCHEN)) binding.root.post {
                 if (!isDestroyed && !isFinishing) openExpiryNotification()
             }
@@ -175,6 +220,14 @@ class MainActivity : AppCompatActivity() {
                 combine(pantry.state, pantry.loadState, pantry.inventoryState) { state, load, inventory ->
                     Triple(state, load, inventory)
                 }.collect { (state, load, inventory) ->
+                    binding.kitchenHeader.kitchenName.text = state.kitchen.name
+                    binding.kitchenHeader.avatar.bind(state.displayName, state.avatarId)
+                    val hasAlerts = inventory == DataLoadState.Ready &&
+                        state.current.ingredients.expiryAlerts(pantry.currentMemberId).isNotEmpty()
+                    binding.kitchenHeader.notifications.setImageResource(
+                        if (hasAlerts) R.drawable.ic_notification_alert else R.drawable.ic_notification)
+                    binding.kitchenHeader.notifications.contentDescription =
+                        getString(if (hasAlerts) R.string.notifications_with_alerts else R.string.notifications)
                     val removed = previousKitchen.isNotBlank()
                         && state.kitchens.none { it.id == previousKitchen }
                     previousKitchen = state.selected
@@ -221,7 +274,7 @@ class MainActivity : AppCompatActivity() {
                         AuthState.Initializing -> Unit
                         is AuthState.Authenticated -> state.profile?.let {
                             ExpiryNotifications.start(this@MainActivity, it.uid)
-                            pantry.authenticated(it.displayName, it.email, it.uid)
+                            pantry.authenticated(it.displayName, it.email, it.uid, it.avatarId)
                             if (Build.VERSION.SDK_INT >= 33 && !ExpiryNotifications.permissionAsked(this@MainActivity) &&
                                 ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                 enableExpiryReminders()

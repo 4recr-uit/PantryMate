@@ -11,6 +11,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
+        <include android:id="@+id/kitchenHeader" layout="@layout/view_kitchen_header"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/navHost"
             android:name="androidx.navigation.fragment.NavHostFragment"
@@ -23,9 +25,18 @@
             android:id="@+id/bottomNavigation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface"
+            android:minHeight="64dp"
+            android:background="@drawable/bg_bottom_navigation"
             android:visibility="gone"
             app:labelVisibilityMode="labeled"
+            app:elevation="0dp"
+            app:itemIconSize="22dp"
+            app:itemBackground="@drawable/bg_navigation_item"
+            app:itemIconTint="@color/navigation_item"
+            app:itemTextColor="@color/navigation_item"
+            app:itemTextAppearanceActive="@style/Text.PantryMate.Nav"
+            app:itemTextAppearanceInactive="@style/Text.PantryMate.Nav"
+            app:itemHorizontalTranslationEnabled="false"
             app:menu="@menu/bottom_navigation" />
     </LinearLayout>
 

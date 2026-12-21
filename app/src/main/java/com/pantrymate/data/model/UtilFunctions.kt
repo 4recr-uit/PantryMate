@@ -16,3 +16,13 @@ fun today(): Long {
 }
 
 fun newId(): String = UUID.randomUUID().toString()
+
+private val combiningMarks = Regex("\\p{M}+")
+private val searchWhitespace = Regex("\\s+")
+
+fun String.searchText(): String = java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD)
+    .replace(combiningMarks, "")
+    .lowercase(java.util.Locale.ROOT)
+    .replace('đ', 'd')
+    .trim()
+    .replace(searchWhitespace, " ")

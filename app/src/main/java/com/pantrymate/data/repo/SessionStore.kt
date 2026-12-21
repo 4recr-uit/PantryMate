@@ -9,7 +9,8 @@ data class PantryState(
     val selected: String = "",
     val data: Map<String, KitchenData> = emptyMap(),
     val displayName: String = "",
-    val email: String = ""
+    val email: String = "",
+    val avatarId: Int = 0
 ) {
     val kitchen get() = kitchens.firstOrNull { it.id == selected } ?: Kitchen()
     val current get() = data[selected] ?: KitchenData(emptyList(), emptyList())
@@ -20,8 +21,8 @@ class SessionStore {
     private val _state = MutableStateFlow(PantryState())
     val state = _state.asStateFlow()
     fun reset() { _state.value = PantryState() }
-    fun profile(name: String, email: String) {
-        _state.value = state.value.copy(displayName = name.trim().ifBlank { email.substringBefore("@") }, email = email)
+    fun profile(name: String, email: String, avatarId: Int = 0) {
+        _state.value = state.value.copy(displayName = name.trim().ifBlank { email.substringBefore("@") }, email = email, avatarId = avatarId)
     }
     fun replaceKitchens(kitchens: List<Kitchen>, preferred: String = state.value.selected) {
         val old = state.value

@@ -1,80 +1,60 @@
 <?xml version='1.0' encoding='utf-8'?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true"
-    xmlns:tools="http://schemas.android.com/tools"
-    tools:theme="@style/Theme.PantryMate">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/space_16">
-
-        <ImageView
-            android:layout_width="@dimen/hero"
-            android:layout_height="@dimen/hero"
-            android:layout_gravity="center"
-            android:padding="@dimen/space_24"
-            android:src="@drawable/ic_account"
-            android:contentDescription="@string/account" />
-
-        <TextView
-            android:id="@+id/brand"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textAppearance="@style/Text.PantryMate.Title"
-            android:layout_marginBottom="@dimen/space_12"
-            android:gravity="center" />
-
-        <TextView
-            android:id="@+id/name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            tools:text="Display name"
-            android:textAppearance="@style/Text.PantryMate.Title"
-            android:layout_marginBottom="@dimen/space_12" />
-
-        <TextView
-            android:id="@+id/email"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            tools:text="name@example.com"
-            android:textAppearance="@style/Text.PantryMate.Body"
-            android:layout_marginBottom="@dimen/space_12" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/activity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/kitchen_activity" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/settings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/settings" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/switchKitchen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/switch_kitchen" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/signOut"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sign_out"
-            style="@style/Widget.Material3.Button.TextButton" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cancel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cancel"
-            style="@style/Widget.Material3.Button.TextButton" />
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <View android:layout_width="36dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:layout_marginBottom="24dp" android:background="@color/outline" android:importantForAccessibility="no" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:text="@string/account_profile_eyebrow" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/account" android:textAppearance="@style/Text.PantryMate.Display" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="24dp" android:gravity="center_vertical">
+            <com.pantrymate.ui.AvatarView android:id="@+id/avatar" android:layout_width="50dp" android:layout_height="50dp" android:background="@drawable/bg_avatar" android:importantForAccessibility="yes" android:contentDescription="@string/avatar_change" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:orientation="vertical">
+                <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.PantryMate.Section" android:textSize="20sp" />
+                <TextView android:id="@+id/email" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textAppearance="@style/Text.PantryMate.Caption" android:textIsSelectable="true" />
+                <TextView android:id="@+id/verification" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_expiry_badge" android:textAppearance="@style/Text.PantryMate.Caption" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/changePhoto" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/avatar_change" app:icon="@drawable/ic_edit" app:iconGravity="textStart" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="12dp" android:text="@string/avatar_local_help" android:textAppearance="@style/Text.PantryMate.Caption" />
+        <LinearLayout android:id="@+id/kitchenLinks" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:id="@+id/activity" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:paddingVertical="14dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_icon_button" android:clickable="true" android:focusable="true">
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_history" app:tint="@color/primary" android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="14dp" android:orientation="vertical">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/kitchen_activity" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+                </LinearLayout>
+                <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_forward" app:tint="@color/primary" android:importantForAccessibility="no" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" android:importantForAccessibility="no" />
+            <LinearLayout android:id="@+id/members" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:paddingVertical="14dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_icon_button" android:clickable="true" android:focusable="true">
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_members" app:tint="@color/primary" android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="14dp" android:orientation="vertical">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/members" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+                </LinearLayout>
+                <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_forward" app:tint="@color/primary" android:importantForAccessibility="no" />
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:paddingVertical="14dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_icon_button" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_settings" app:tint="@color/primary" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="14dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+            </LinearLayout>
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_forward" app:tint="@color/primary" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" android:importantForAccessibility="no" />
+        <LinearLayout android:id="@+id/switchKitchen" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:paddingVertical="14dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_icon_button" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_home" app:tint="@color/primary" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="14dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/switch_kitchen" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+            </LinearLayout>
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_forward" app:tint="@color/primary" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" android:importantForAccessibility="no" />
+        <LinearLayout android:id="@+id/signOut" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:paddingVertical="14dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_icon_button" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_logout" app:tint="@color/error_text" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="14dp" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/sign_out" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/error_text" />
+            </LinearLayout>
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_forward" app:tint="@color/error_text" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancel" style="@style/Widget.PantryMate.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/close" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

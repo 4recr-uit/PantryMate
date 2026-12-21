@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="14dp">
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/checked"
+            android:layout_width="48dp" android:layout_height="48dp" android:saveEnabled="false" />
+        <LinearLayout android:id="@+id/info" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:minHeight="48dp" android:gravity="center_vertical" android:orientation="vertical"
+            android:layout_marginStart="4dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textAppearance="@style/Text.PantryMate.Section" />
+            <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textAppearance="@style/Text.PantryMate.Caption" />
+            <TextView android:id="@+id/badge" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textAppearance="@style/Text.PantryMate.Caption" />
+        </LinearLayout>
+        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/more"
+            android:layout_width="48dp" android:layout_height="48dp" android:padding="15dp"
+            android:src="@drawable/ic_more" app:tint="@color/text_secondary" android:background="@drawable/bg_icon_button"
+            android:contentDescription="@string/more" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" />
+</LinearLayout>

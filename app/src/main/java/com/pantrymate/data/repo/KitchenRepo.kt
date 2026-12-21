@@ -16,7 +16,7 @@ open class KitchenRepo {
 
     private suspend fun member(uid: String, role: String): KitchenMember {
         val profile = checkNotNull(profiles.getProfile(uid))
-        return KitchenMember(uid, profile.displayName.ifBlank { profile.email.substringBefore("@") }, role)
+        return KitchenMember(uid, profile.displayName.ifBlank { profile.email.substringBefore("@") }, role, profile.avatarId)
     }
 
     open fun observeKitchens(uid: String): Flow<List<Kitchen>> = callbackFlow {
@@ -91,7 +91,10 @@ open class KitchenRepo {
             val activity = ActivityRepo.writer(tx, kitchenId)
             val kitchen = checkNotNull(tx.get(ref).toObject(Kitchen::class.java))
             val updated = kitchen.transferOwnership(uid, target)
-            tx.update(ref, mapOf("members" to updated.members, "ownerId" to updated.ownerId))
+            tx.update(ref,
+                FieldPath.of("ownerId"), updated.ownerId,
+                FieldPath.of("members", uid, "role"), "Member",
+                FieldPath.of("members", target, "role"), "Owner")
             activity.append(tx, "Transferred kitchen ownership", "New owner: ${kitchen.members[target]?.name}")
             Unit
         }.await()
@@ -110,7 +113,7 @@ open class KitchenRepo {
         db.runTransaction { tx ->
             val activity = ActivityRepo.writer(tx, kitchenId)
             val kitchen = checkNotNull(tx.get(kitchenRef).toObject(Kitchen::class.java))
-            val updated = kitchen.removeMember(uid, target)
+            kitchen.removeMember(uid, target)
             val inventories = inventoryRefs.map { tx.get(it) }
             val shoppingSnapshot = tx.get(shoppingRef)
             // All reads precede writes. Membership and belongings change together.
@@ -127,7 +130,7 @@ open class KitchenRepo {
                 val items = KitchenData(emptyList(), shopping.items).removeMemberItems(target, deleteIngredients).shopping
                 if (items != shopping.items) tx.update(shoppingRef, "items", items)
             }
-            tx.update(kitchenRef, "members", updated.members)
+            tx.update(kitchenRef, FieldPath.of("members", target), com.google.firebase.firestore.FieldValue.delete())
             activity.append(tx, if (uid == target) "Left kitchen" else "Removed kitchen member",
                 "Member: ${kitchen.members[target]?.name}\nPersonal ingredients: ${if (deleteIngredients) "Deleted" else "Kept as shared"}\nShopping assignments: Released")
             Unit

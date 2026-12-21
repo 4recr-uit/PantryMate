@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.pantrymate.data.repo.SessionStore
 import com.pantrymate.data.repo.PantryState
 import com.pantrymate.data.model.Ingredient
+import com.pantrymate.data.model.searchText
 import com.pantrymate.data.model.IngredientWriteResult
 import com.pantrymate.data.model.IngredientConflictException
 import com.pantrymate.data.model.Inventory
@@ -14,7 +15,7 @@ import com.pantrymate.data.model.Recipe
 import com.pantrymate.data.model.suggest
 import com.pantrymate.data.model.assess
 import com.pantrymate.data.model.RecipeFailure
-import com.pantrymate.data.repo.GeminiRecipeRepo
+import com.pantrymate.data.repo.AiRecipeRepo
 import com.pantrymate.data.repo.RecipeGenerationException
 import com.google.firebase.auth.FirebaseAuth
 import com.pantrymate.data.model.ShoppingItem
@@ -32,11 +33,13 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.pantrymate.data.repo.KitchenRepo
 import com.pantrymate.data.model.Kitchen
 
+enum class InventorySort { EXPIRY, NAME, NEWEST }
+
 class PantryViewModel(
     private val remote: KitchenRepo = KitchenRepo(),
     private val inventories: InventoryRepo = InventoryRepo(),
     private val shoppingRepo: ShoppingRepo = ShoppingRepo(),
-    private val recipeRepo: GeminiRecipeRepo = GeminiRecipeRepo()
+    private val recipeRepo: AiRecipeRepo = AiRecipeRepo()
 ) : ViewModel() {
     private val _changingMembers = MutableStateFlow<Set<String>>(emptySet())
     val changingMembers = _changingMembers.asStateFlow()
@@ -105,6 +108,7 @@ class PantryViewModel(
     var inventoryQuery = ""
     var inventoryFilter = "All"
     var inventoryOwnerFilter = "All"
+    var inventorySort = InventorySort.EXPIRY
     var shoppingFilter = "All"
     private val savedRepo = com.pantrymate.data.repo.SavedRecipeRepo()
     private var savedJob: Job? = null
@@ -158,8 +162,6 @@ class PantryViewModel(
         recipeResult.value = RecipeState.Initial
     }
     var showSavedRecipes = false
-    var recipeServings = 1
-        private set
     var recipeAllowExtras = true
         private set
     private val recipeResult = MutableStateFlow<RecipeState>(RecipeState.Initial)
@@ -220,7 +222,6 @@ class PantryViewModel(
 
     private fun clearSession() {
         session++
-        recipeServings = 1
         recipeAllowExtras = true
         _changingMembers.value = emptySet()
         _deletingKitchens.value = emptySet()
@@ -239,14 +240,14 @@ class PantryViewModel(
 
     fun clearAccount() { clearSession() }
 
-    fun authenticated(name: String, email: String, uid: String) {
+    fun authenticated(name: String, email: String, uid: String, avatarId: Int = 0) {
         val changed = accountId != uid
         if (changed) {
             clearSession()
             repository.replaceKitchens(emptyList())
         }
         accountId = uid
-        repository.profile(name, email)
+        repository.profile(name, email, avatarId)
         if (changed) refresh()
     }
     fun selectKitchen(id: String) {
@@ -319,6 +320,7 @@ class PantryViewModel(
         inventoryQuery = ""
         inventoryFilter = "All"
         inventoryOwnerFilter = "All"
+        inventorySort = InventorySort.EXPIRY
         shoppingFilter = "All"
     }
 
@@ -382,7 +384,9 @@ class PantryViewModel(
         }
     }
 
-    fun inventory(): List<Ingredient> = state.value.current.ingredients
+    fun inventory(): List<Ingredient> {
+        val query = inventoryQuery.searchText()
+        val items = state.value.current.ingredients
         .filter {
             (inventoryFilter == "All" || it.location == inventoryFilter) &&
                 when (inventoryOwnerFilter) {
@@ -391,9 +395,15 @@ class PantryViewModel(
                     "Others" -> it.assigned != null && it.assigned != currentMemberId
                     else -> true
                 } &&
-                it.name.contains(inventoryQuery, ignoreCase = true)
+                it.name.searchText().contains(query)
         }
-        .sortedBy { it.expiry }
+        return when (inventorySort) {
+            InventorySort.EXPIRY -> items.sortedBy { it.expiry }
+            InventorySort.NAME -> items.sortedWith(compareBy<Ingredient> { it.name.searchText() }.thenBy { it.name })
+            // New ingredients are appended; editing and recording usage keep their position.
+            InventorySort.NEWEST -> items.reversed()
+        }
+    }
 
     fun shopping(): List<ShoppingItem> = state.value.current.shopping
         .filter {
@@ -502,11 +512,13 @@ class PantryViewModel(
     }
     fun recipe(id: String?) = (recipeResult.value as? RecipeState.Success)?.suggestions?.find { it.recipe.id == id }?.recipe ?: savedRecipes.value.find { it.recipe.id == id }?.recipe
 
-    fun setRecipeOptions(servings: Int, allowExtras: Boolean) {
-        require(servings in 1..12)
-        if (recipeServings == servings && recipeAllowExtras == allowExtras) return
-        recipeServings = servings
+    fun setRecipeOptions(allowExtras: Boolean) {
+        if (recipeAllowExtras == allowExtras) return
         recipeAllowExtras = allowExtras
+        resetSuggestions()
+    }
+
+    fun resetSuggestions() {
         recipeJob?.cancel()
         recipeJob = null
         recipeResult.value = RecipeState.Initial
@@ -544,7 +556,7 @@ class PantryViewModel(
         }
     }
 
-    fun generate() {
+    fun generate(excludedIngredients: List<String>) {
         if (recipeJob?.isActive == true) return
         if (inventoryState.value == DataLoadState.Error) { loadInventory(); return }
         if (inventoryState.value != DataLoadState.Ready) return
@@ -556,15 +568,14 @@ class PantryViewModel(
         }
         val started = session
         val kitchenId = state.value.selected
-        val servings = recipeServings
         val allowExtras = recipeAllowExtras
         recipeResult.value = RecipeState.Loading
         recipeJob = viewModelScope.launch {
             try {
-                val generated = recipeRepo.generate(stock, servings, allowExtras)
-                if (started == session && kitchenId == state.value.selected && recipeServings == servings && recipeAllowExtras == allowExtras) {
+                val generated = recipeRepo.generate(stock, excludedIngredients)
+                if (started == session && kitchenId == state.value.selected && recipeAllowExtras == allowExtras) {
                     recipeResult.value = if (generated.isEmpty()) RecipeState.NoMatches
-                        else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras, servings)
+                        else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras)
                 }
             } catch (e: CancellationException) {
                 throw e

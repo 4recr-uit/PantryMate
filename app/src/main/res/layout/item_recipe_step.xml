@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="14dp">
+    <TextView android:id="@+id/number" android:layout_width="36dp" android:layout_height="wrap_content"
+        android:textAppearance="@style/Text.PantryMate.Display" android:textSize="26sp" android:textColor="@color/primary" />
+    <TextView android:id="@+id/instruction" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_toEndOf="@id/number" android:singleLine="false"
+        android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" android:lineSpacingExtra="4dp" />
+</RelativeLayout>

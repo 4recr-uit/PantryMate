@@ -11,6 +11,8 @@ import com.google.firebase.firestore.MemoryCacheSettings
 class PantryMateApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        Language.initialize(this)
+        Appearance.apply(this)
         if (FirebaseApp.initializeApp(this) != null) {
             installAppCheck()
             FirebaseFirestore.getInstance().firestoreSettings = FirebaseFirestoreSettings.Builder()

@@ -1,157 +1,52 @@
 <?xml version='1.0' encoding='utf-8'?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true"
-    xmlns:tools="http://schemas.android.com/tools"
-    tools:theme="@style/Theme.PantryMate">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/space_16">
-
-        <ImageView
-            android:layout_width="@dimen/hero"
-            android:layout_height="@dimen/hero"
-            android:layout_gravity="center"
-            android:padding="@dimen/space_24"
-            android:src="@drawable/ic_logo"
-            android:contentDescription="@string/brand_description" />
-
-        <TextView
-            android:id="@+id/brand"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textAppearance="@style/Text.PantryMate.Title"
-            android:layout_marginBottom="@dimen/space_12"
-            android:gravity="center" />
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/welcome"
-            android:textAppearance="@style/Text.PantryMate.Title"
-            android:layout_marginBottom="@dimen/space_12" />
-
-        <TextView
-            android:id="@+id/description"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/login_desc"
-            android:textAppearance="@style/Text.PantryMate.Body"
-            android:layout_marginBottom="@dimen/space_12" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/emailLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/space_12"
-            android:hint="@string/email">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/email"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch"
-                android:inputType="textEmailAddress"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/passwordLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/space_12"
-            android:hint="@string/password"
-            app:endIconMode="password_toggle">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/password"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch"
-                android:inputType="textPassword"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <LinearLayout
-            android:id="@+id/verificationPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/verificationHelp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="@style/Text.PantryMate.Body"
-                android:layout_marginBottom="@dimen/space_12" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/checkVerification"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/check_verification" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/resendVerification"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/resend_verification"
-                style="@style/Widget.Material3.Button.OutlinedButton" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/useAnotherAccount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/use_another_account"
-                style="@style/Widget.Material3.Button.TextButton" />
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/background">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="8dp">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/brand" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:text="@string/app_name" android:textAppearance="@style/Text.PantryMate.Section" android:textSize="22sp" />
         </LinearLayout>
-
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/loading"
-            android:layout_width="@dimen/touch"
-            android:layout_height="@dimen/touch"
-            android:layout_gravity="center"
-            android:indeterminate="true"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/auth_error"
-            android:textAppearance="@style/Text.PantryMate.Body"
-            android:layout_marginBottom="@dimen/space_12"
-            android:visibility="gone"
-            android:textColor="@color/error"
-            android:accessibilityLiveRegion="polite" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/submit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sign_in" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/forgotPassword"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/forgot_password"
-            style="@style/Widget.Material3.Button.TextButton" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/alternate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/to_signup"
-            style="@style/Widget.Material3.Button.TextButton" />
-
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cover" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:cardBackgroundColor="@color/primary_container" app:strokeWidth="0dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auth_cover_eyebrow" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="140dp" android:layout_marginTop="10dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/auth_cover_title" android:textAppearance="@style/Text.PantryMate.Display" android:textSize="28sp" />
+                    <ImageView android:layout_width="@dimen/auth_art_width" android:layout_height="140dp" android:layout_gravity="center" android:layout_marginStart="4dp" android:scaleType="centerInside" android:src="@drawable/illustration_salad" android:rotation="-10" android:importantForAccessibility="no" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <ImageView android:id="@+id/verificationIcon" android:layout_width="76dp" android:layout_height="76dp" android:layout_gravity="center_horizontal" android:layout_marginTop="36dp" android:background="@drawable/bg_icon" android:padding="20dp" android:src="@drawable/ic_mail" app:tint="@color/primary" android:visibility="gone" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/welcome" android:textAppearance="@style/Text.PantryMate.Display" android:textSize="32sp" />
+        <LinearLayout android:id="@+id/emailField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/email" android:text="@string/email" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/emailLayout" style="@style/Widget.PantryMate.FormInput" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/email" style="@style/Widget.PantryMate.FormEditText" android:inputType="textEmailAddress" android:hint="@string/auth_email_example" android:imeOptions="actionNext" android:autofillHints="emailAddress" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/passwordField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/password" android:text="@string/password" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/passwordLayout" style="@style/Widget.PantryMate.FormInput" android:layout_width="match_parent" android:layout_height="wrap_content" app:endIconMode="password_toggle">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/password" style="@style/Widget.PantryMate.FormEditText" android:inputType="textPassword" android:hint="@string/auth_password_hint" android:imeOptions="actionDone" android:autofillHints="password" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/forgotPassword" style="@style/Widget.PantryMate.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="4dp" android:text="@string/forgot_password" />
+        <TextView android:id="@+id/error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:padding="12dp" android:background="@color/error_container" android:textAppearance="@style/Text.PantryMate.Caption" android:textColor="@color/error_text" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/loading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:indeterminate="true" android:visibility="gone" />
+        <LinearLayout android:id="@+id/verificationPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:text="@string/auth_verification_sent_to" android:textAppearance="@style/Text.PantryMate.Body" />
+            <TextView android:id="@+id/verificationEmail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:textAppearance="@style/Text.PantryMate.Section" android:textIsSelectable="true" />
+            <TextView android:id="@+id/verificationHelp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:text="@string/auth_verification_help" android:textAppearance="@style/Text.PantryMate.Body" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/checkVerification" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/check_verification" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/resendVerification" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/resend_verification" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/useAnotherAccount" style="@style/Widget.PantryMate.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/use_another_account" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/Widget.PantryMate.AuthPrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/sign_in" />
+        <LinearLayout android:id="@+id/socialDivider" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="4dp" android:gravity="center_vertical">
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/outline" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginHorizontal="12dp" android:text="@string/auth_other_sign_in" android:textAppearance="@style/Text.PantryMate.Caption" />
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/outline" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/googleSignIn" style="@style/Widget.PantryMate.GoogleButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/google_sign_in" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/facebookSignIn" style="@style/Widget.PantryMate.FacebookButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/facebook_sign_in" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/alternate" style="@style/Widget.PantryMate.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/to_signup" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

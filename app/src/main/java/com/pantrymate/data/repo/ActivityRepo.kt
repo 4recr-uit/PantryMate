@@ -16,9 +16,12 @@ data class KitchenActivity(
 )
 
 class ActivityRepo {
-    fun observe(kitchenId: String, limit: Long) = callbackFlow {
-        val listener = FirebaseFirestore.getInstance().collection("kitchens").document(kitchenId)
-            .collection("activity").orderBy("createdAt", Query.Direction.DESCENDING).limit(limit)
+    fun observe(kitchenId: String, limit: Long, fromMillis: Long? = null, untilMillis: Long? = null) = callbackFlow {
+        var query: Query = FirebaseFirestore.getInstance().collection("kitchens").document(kitchenId)
+            .collection("activity")
+        if (fromMillis != null) query = query.whereGreaterThanOrEqualTo("createdAt", Timestamp(Date(fromMillis)))
+        if (untilMillis != null) query = query.whereLessThan("createdAt", Timestamp(Date(untilMillis)))
+        val listener = query.orderBy("createdAt", Query.Direction.DESCENDING).limit(limit)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) { close(error); return@addSnapshotListener }
                 try { trySend(snapshot!!.documents.map { it.toObject(KitchenActivity::class.java)!!.copy(id = it.id) }) }

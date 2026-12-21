@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Text.PantryMate.FormLabel" parent="Text.PantryMate.Caption">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="Widget.PantryMate.FormInput" parent="Widget.PantryMate.Input">
+        <item name="hintEnabled">false</item>
+        <item name="boxBackgroundColor">@color/surface</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="helperTextTextAppearance">@style/Text.PantryMate.Caption</item>
+        <item name="errorTextAppearance">@style/Text.PantryMate.Caption</item>
+    </style>
+    <style name="Widget.PantryMate.FormDropdown" parent="Widget.PantryMate.FormInput">
+        <item name="endIconMode">dropdown_menu</item>
+    </style>
+    <style name="Widget.PantryMate.FormEditText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+    <style name="Widget.PantryMate.IngredientAction" parent="Widget.PantryMate.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="iconPadding">12dp</item>
+        <item name="iconSize">22dp</item>
+    </style>
+</resources>

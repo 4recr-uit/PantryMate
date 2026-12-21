@@ -1,5 +1,7 @@
 package com.pantrymate.data.model
 
+import com.pantrymate.Language
+import com.pantrymate.R
 sealed class AuthException(message: String) : Exception(message) {
     data object InvalidEmail : AuthException("")
     data object InvalidCredentials : AuthException("")
@@ -8,33 +10,41 @@ sealed class AuthException(message: String) : Exception(message) {
     data object NetworkError : AuthException("")
     data object TooManyRequests : AuthException("")
     data object UserDisabled : AuthException("")
+    data object DifferentProvider : AuthException("")
+    data object GoogleSetup : AuthException("")
+    data object GoogleUnavailable : AuthException("")
+    data object FacebookEmailRequired : AuthException("")
     data object Unknown : AuthException("")
 }
 
 fun AuthException.toUserMessage(): String {
     return when (this) {
         AuthException.InvalidEmail ->
-            "Địa chỉ email không hợp lệ"
+            Language.text(R.string.auth_invalid_email)
 
         AuthException.InvalidCredentials ->
-            "Email hoặc mật khẩu không chính xác"
+            Language.text(R.string.auth_credentials)
 
         AuthException.EmailAlreadyInUse ->
-            "Email này đã được sử dụng"
+            Language.text(R.string.auth_email_used)
 
         AuthException.WeakPassword ->
-            "Mật khẩu quá yếu. Vui lòng sử dụng ít nhất 6 ký tự"
+            Language.text(R.string.auth_weak)
 
         AuthException.NetworkError ->
-            "Không thể kết nối mạng. Vui lòng thử lại"
+            Language.text(R.string.auth_network)
 
         AuthException.TooManyRequests ->
-            "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau"
+            Language.text(R.string.auth_many)
 
         AuthException.UserDisabled ->
-            "Tài khoản này đã bị vô hiệu hóa"
+            Language.text(R.string.auth_disabled)
 
+        AuthException.DifferentProvider -> Language.text(R.string.google_existing_account)
+        AuthException.GoogleSetup -> Language.text(R.string.google_setup_error)
+        AuthException.GoogleUnavailable -> Language.text(R.string.google_unavailable)
+        AuthException.FacebookEmailRequired -> Language.text(R.string.facebook_email_required)
         AuthException.Unknown ->
-            "Đã xảy ra lỗi không xác định. Vui lòng thử lại"
+            Language.text(R.string.auth_unknown)
     }
 }

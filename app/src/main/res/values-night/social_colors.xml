@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="google_button_background">#131314</color>
+    <color name="google_button_text">#E3E3E3</color>
+    <color name="google_button_outline">#536357</color>
+    <color name="social_button_disabled">#29332D</color>
+</resources>

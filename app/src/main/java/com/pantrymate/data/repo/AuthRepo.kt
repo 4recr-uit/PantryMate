@@ -29,6 +29,21 @@ class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : Au
         auth.signInWithEmailAndPassword(email, password).await().user
     }
 
+    override suspend fun loginFacebook(accessToken: String) = authenticate {
+        require(accessToken.isNotBlank())
+        auth.signInWithCredential(com.google.firebase.auth.FacebookAuthProvider.getCredential(accessToken)).await().user
+    }
+
+    override suspend fun loginGoogle(idToken: String) = authenticate {
+        require(idToken.isNotBlank())
+        auth.signInWithCredential(com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken, null)).await().user
+    }
+
+    override suspend fun clearCredentialState() {
+        androidx.credentials.CredentialManager.create(com.google.firebase.FirebaseApp.getInstance().applicationContext)
+            .clearCredentialState(androidx.credentials.ClearCredentialStateRequest())
+    }
+
     override suspend fun signup(email: String, password: String) = authenticate {
         auth.createUserWithEmailAndPassword(email, password).await().user
     }
@@ -42,7 +57,10 @@ class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : Au
             throw AuthErrorMapper.map(e)
         }
 
-    override fun logout() = auth.signOut()
+    override fun logout() {
+        auth.signOut()
+        if (com.facebook.FacebookSdk.isInitialized()) runCatching { com.facebook.login.LoginManager.getInstance().logOut() }
+    }
 
     private suspend fun emailAction(action: suspend () -> Unit) {
         try {
@@ -69,6 +87,7 @@ class AuthRepo(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) : Au
 
     override suspend fun changePassword(currentPassword: String, newPassword: String) = emailAction {
         val user = checkNotNull(auth.currentUser)
+        check(user.providerData.any { it.providerId == "password" })
         val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(checkNotNull(user.email), currentPassword)
         user.reauthenticate(credential).await()
         check(auth.currentUser?.uid == user.uid)

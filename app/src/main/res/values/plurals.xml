@@ -1,4 +1,24 @@
 <resources>
+    <plurals name="expiry_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="shopping_assigned_count">
+        <item quantity="one">%d item assigned to you</item>
+        <item quantity="other">%d items assigned to you</item>
+    </plurals>
+    <plurals name="pantry_ingredient_count">
+        <item quantity="one">%d ingredient</item>
+        <item quantity="other">%d ingredients</item>
+    </plurals>
+    <plurals name="home_items_to_buy">
+        <item quantity="one">%d item to buy</item>
+        <item quantity="other">%d items to buy</item>
+    </plurals>
+    <plurals name="home_member_count">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
     <plurals name="days_left">
         <item quantity="one">%d day left</item>
         <item quantity="other">%d days left</item>
@@ -14,9 +34,5 @@
     <plurals name="member_summary">
         <item quantity="one">%d person, one shared kitchen</item>
         <item quantity="other">%d people, one shared kitchen</item>
-    </plurals>
-    <plurals name="recipe_expiring_count">
-        <item quantity="one">Uses %d expiring ingredient</item>
-        <item quantity="other">Uses %d expiring ingredients</item>
     </plurals>
 </resources>

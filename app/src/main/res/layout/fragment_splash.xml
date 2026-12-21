@@ -12,8 +12,8 @@
         android:layout_width="@dimen/hero"
         android:layout_height="@dimen/hero"
         android:layout_gravity="center"
-        android:padding="@dimen/space_24"
-        android:src="@drawable/ic_logo"
+        android:padding="@dimen/space_12"
+        android:src="@mipmap/ic_launcher"
         android:contentDescription="@string/brand_description" />
 
     <TextView
