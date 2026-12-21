@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -59,6 +60,7 @@ internal class ActivityTimelineAdapter : ListAdapter<ActivityTimelineRow, Activi
         val row = getItem(position)
         with(holder.binding) {
             day.isVisible = row.day != null
+            ViewCompat.setAccessibilityHeading(day, true)
             day.text = row.day
             meta.text = row.meta
             title.text = row.event.title

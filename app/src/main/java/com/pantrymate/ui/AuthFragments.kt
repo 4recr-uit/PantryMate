@@ -104,9 +104,11 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
 
             if (binding.emailLayout.error == null && binding.passwordLayout.error == null) {
                 binding.error.isVisible = false
+                hideKeyboard()
                 auth.login(email, password)
             }
         }
+        binding.password.submitOnDone(binding.submit)
 
         if (available) observe {
             launch {
@@ -226,9 +228,11 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                 ).none { it.error != null }
             ) {
                 binding.error.isVisible = false
+                hideKeyboard()
                 auth.signup(email, password, name)
             }
         }
+        binding.confirm.submitOnDone(binding.submit)
         if (available) observe {
             launch {
                 auth.uiState.collect { state ->

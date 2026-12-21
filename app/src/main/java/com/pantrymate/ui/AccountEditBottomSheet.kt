@@ -24,6 +24,10 @@ class AccountEditBottomSheet : BindingSheet<BottomSheetAccountEditBinding>(Botto
         b.help.setText(if (editName) R.string.account_edit_name_help else R.string.account_edit_password_help)
         b.save.setText(if (editName) R.string.account_save_name else R.string.account_save_password)
         if (editName && savedInstanceState == null) b.name.setText(vm.state.value.displayName)
+        (if (editName) b.name else b.confirmPassword).apply {
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            submitOnDone(b.save)
+        }
         b.cancel.setOnClickListener { dismiss() }
         b.save.setOnClickListener {
             if (auth.uiState.value.isLoading) return@setOnClickListener
@@ -49,6 +53,7 @@ class AccountEditBottomSheet : BindingSheet<BottomSheetAccountEditBinding>(Botto
                 b.error.isVisible = true
                 return@setOnClickListener
             }
+            hideKeyboard()
             busy(true)
             auth.updateAccount(if (editName) name else null, current, password) { error ->
                 if (this.view !== view) return@updateAccount

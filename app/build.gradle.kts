@@ -7,8 +7,8 @@ plugins {
     id("com.google.gms.google-services") version "4.6.0"
 }
 
-// Allow an offline UI demo checkout without inventing Firebase credentials.
-// The plugin runs normally as soon as a real app or source-set config is supplied.
+// Allow a checkout to build without checking Firebase credentials into Git.
+// The plugin runs normally when a real app or source-set config is supplied.
 tasks.matching { it.name.startsWith("process") && it.name.endsWith("GoogleServices") }.configureEach {
     val configPresent = file("google-services.json").exists() || fileTree("src") { include("**/google-services.json") }.files.isNotEmpty()
     onlyIf { configPresent }
@@ -60,6 +60,12 @@ android {
         buildConfig = true
         compose = true
         viewBinding = true
+    }
+    bundle {
+        language {
+            // Both choices in Settings must be available without another download.
+            enableSplit = false
+        }
     }
 }
 

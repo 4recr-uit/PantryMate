@@ -23,11 +23,13 @@ class PasswordResetBottomSheet :
             val email = b.email.text.toString().trim()
             b.emailLayout.error = if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) null else getString(R.string.invalid_email)
             if (b.emailLayout.error == null) {
+                hideKeyboard()
                 // LoginFragment continues to show the existing success/error events for this request.
                 auth.resetPassword(email)
                 dismissAllowingStateLoss()
             }
         }
+        b.email.submitOnDone(b.submit)
         observe {
             auth.uiState.collect { state ->
                 isCancelable = !state.isLoading

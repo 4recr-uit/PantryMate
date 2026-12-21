@@ -3,6 +3,7 @@ package com.pantrymate
 import android.os.Bundle
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -15,6 +16,7 @@ import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.content.ContextCompat
@@ -52,8 +54,20 @@ class MainActivity : AppCompatActivity() {
             ExpiryNotifications.markPermissionAsked(this)
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            openNotificationSettings()
         }
+    }
+
+    fun openExpiryReminderSettings() {
+        if (ExpiryNotifications.canNotify(this) || Build.VERSION.SDK_INT < 26) openNotificationSettings()
+        else enableExpiryReminders()
+    }
+
+    private fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= 26)
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        startActivity(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,10 +121,16 @@ class MainActivity : AppCompatActivity() {
         binding.networkRequired.isVisible = !online
         binding.appContent.isVisible = online
         if (!online && !wasOffline) {
-            val host = supportFragmentManager.findFragmentById(R.id.navHost) as? NavHostFragment
-            host?.childFragmentManager?.fragments
-                ?.filterIsInstance<androidx.fragment.app.DialogFragment>()
-                ?.forEach { it.dismissAllowingStateLoss() }
+            currentFocus?.clearFocus()
+            WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+            fun closeDialogs(manager: androidx.fragment.app.FragmentManager) {
+                manager.fragments.forEach { fragment ->
+                    if (fragment is androidx.fragment.app.DialogFragment) fragment.dismissAllowingStateLoss()
+                    else if (fragment.isAdded) closeDialogs(fragment.childFragmentManager)
+                }
+            }
+            // Account sheets can belong to the activity; edit/reset sheets can be nested in a screen.
+            closeDialogs(supportFragmentManager)
         }
         if (online && (wasOffline || retry)) {
             if (firebaseAvailable) authViewModel.retrySession()

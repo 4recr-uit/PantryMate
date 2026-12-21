@@ -1,10 +1,6 @@
 package com.pantrymate.ui
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -31,12 +27,7 @@ class NotificationFragment : BindingFragment<FragmentNotificationBinding>(Fragme
         binding.soonList.adapter = soonRows
         binding.retry.setOnClickListener { vm.loadInventory() }
         binding.permissionAction.setOnClickListener {
-            if (ExpiryNotifications.canNotify(requireContext()) || Build.VERSION.SDK_INT < 26) {
-                val intent = if (Build.VERSION.SDK_INT >= 26)
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
-                else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${requireContext().packageName}"))
-                startActivity(intent)
-            } else (requireActivity() as MainActivity).enableExpiryReminders()
+            (requireActivity() as MainActivity).openExpiryReminderSettings()
         }
         observe { combine(vm.state, vm.inventoryState) { _, _ -> Unit }.collect { render() } }
     }

@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -20,9 +21,19 @@ internal class InventoryIngredientAdapter(
 }) {
     class Holder(val binding: ItemInventoryIngredientBinding) : RecyclerView.ViewHolder(binding.root)
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(
-        ItemInventoryIngredientBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-    )
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val binding = ItemInventoryIngredientBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        val configuration = parent.resources.configuration
+        if (configuration.screenWidthDp < 360 || configuration.fontScale >= 1.3f) {
+            // Keep the name readable when the trailing expiry badge would take too much space.
+            val column = binding.subtitle.parent as LinearLayout
+            (binding.badge.parent as ViewGroup).removeView(binding.badge)
+            column.addView(binding.badge, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (6 * parent.resources.displayMetrics.density).toInt() })
+        }
+        return Holder(binding)
+    }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val row = getItem(position)

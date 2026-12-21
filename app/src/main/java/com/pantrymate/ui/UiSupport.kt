@@ -4,6 +4,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.TextView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -79,6 +83,21 @@ internal fun NavController.selectMainTab(destination: Int) {
 }
 
 fun number(value: Double): String = java.text.DecimalFormat("0.##").format(value)
+
+internal fun TextView.submitOnDone(button: View) {
+    setOnEditorActionListener { _, action, _ ->
+        if (action == EditorInfo.IME_ACTION_DONE) {
+            if (button.isEnabled) button.performClick()
+            true
+        } else false
+    }
+}
+
+internal fun Fragment.hideKeyboard() {
+    val activity = requireActivity()
+    activity.currentFocus?.clearFocus()
+    WindowCompat.getInsetsController(activity.window, requireView()).hide(WindowInsetsCompat.Type.ime())
+}
 
 internal fun Ingredient.snapshot() = Bundle().apply {
     putString("id", id); putString("name", name); putDouble("quantity", quantity)

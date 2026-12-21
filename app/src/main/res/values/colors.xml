@@ -15,6 +15,5 @@
     <color name="text_secondary">#717970</color>
     <color name="outline">#E6E8DF</color>
     <color name="warning_container">#FAF0DF</color>
-    <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
 </resources>

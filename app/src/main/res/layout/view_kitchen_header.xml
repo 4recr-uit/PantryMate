@@ -12,15 +12,12 @@
         android:contentDescription="@string/back" android:visibility="gone" />
     <LinearLayout
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:minHeight="48dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical">
+        android:minHeight="48dp" android:orientation="vertical" android:gravity="center_vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/selected_kitchen" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
             <TextView android:id="@+id/kitchenName" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
                 android:textAppearance="@style/Text.PantryMate.Section" android:textSize="16sp" />
-        </LinearLayout>
     </LinearLayout>
     <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/notifications"
         android:layout_width="48dp" android:layout_height="48dp" android:padding="13dp"
