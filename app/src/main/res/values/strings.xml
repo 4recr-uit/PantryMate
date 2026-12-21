@@ -388,4 +388,21 @@
     <string name="auth_verification_help">Open the link, then return here and tap Check verification. Check your spam folder too. Verify your email before entering your kitchen.</string>
     <string name="auth_recovery_eyebrow">Account recovery</string>
     <string name="auth_back_to_login">Back to sign in</string>
+    <string name="avatar_change">Change avatar</string>
+    <string name="avatar_saved">Avatar updated</string>
+    <string name="avatar_save_failed">Could not save your avatar. Check your connection and try again.</string>
+    <string name="avatar_local_help">Choose a character. Your avatar is synced across your devices and shared kitchens.</string>
+    <string name="avatar_picker_title">Choose your avatar</string>
+    <string name="avatar_selected">%1$s, selected</string>
+    <string name="avatar_initials">Initials</string>
+    <string name="avatar_avocado">Avocado</string>
+    <string name="avatar_tomato">Tomato</string>
+    <string name="avatar_carrot">Carrot</string>
+    <string name="avatar_broccoli">Broccoli</string>
+    <string name="avatar_mushroom">Mushroom</string>
+    <string name="avatar_lemon">Lemon</string>
+    <string name="avatar_strawberry">Strawberry</string>
+    <string name="avatar_pumpkin">Pumpkin</string>
+    <string name="avatar_egg">Egg</string>
+    <string name="avatar_peas">Peas</string>
 </resources>

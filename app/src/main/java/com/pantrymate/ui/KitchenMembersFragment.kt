@@ -56,7 +56,8 @@ class KitchenMembersFragment :
                         if (self) getString(R.string.member_you_role, role) else role,
                         kind = RowKind.MEMBER,
                         hasMenu = vm.canDeleteKitchen(kitchenId) && !self && it.role == "Member",
-                        menuEnabled = !busy
+                        menuEnabled = !busy,
+                        avatarId = if (self) state.avatarId else it.avatarId
                     )
                 })
             }
@@ -97,9 +98,7 @@ private class KitchenMemberAdapter(private val manage: (UiRow) -> Unit) :
         with(holder.binding) {
             name.text = row.title
             role.text = row.subtitle
-            val words = row.title.trim().split(Regex("\\s+"))
-            avatar.text = (if (words.size == 1) words.first().take(2)
-                else words.first().take(1) + words.last().take(1)).uppercase(root.resources.configuration.locales[0])
+            avatar.bind(row.title, row.avatarId)
             menu.isVisible = row.hasMenu
             menu.isEnabled = row.menuEnabled
             menu.contentDescription = root.context.getString(R.string.member_manage_name, row.title)

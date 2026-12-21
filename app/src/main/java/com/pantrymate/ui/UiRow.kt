@@ -13,5 +13,6 @@ data class UiRow(
     val tone: Int = R.color.primary,
     val purchased: Boolean = false,
     val hasMenu: Boolean = false,
-    val menuEnabled: Boolean = true
+    val menuEnabled: Boolean = true,
+    val avatarId: Int = 0
 )

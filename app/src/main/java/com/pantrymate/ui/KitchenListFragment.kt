@@ -35,10 +35,7 @@ class KitchenListFragment : BindingFragment<FragmentKitchenListBinding>(Fragment
     }
 
     private fun render(state: PantryState) {
-        val name = state.displayName.trim().ifBlank { getString(R.string.app_name) }
-        val words = name.split(Regex("\\s+"))
-        b.avatar.text = (if (words.size == 1) words.first().take(2)
-            else words.first().take(1) + words.last().take(1)).uppercase(resources.configuration.locales[0])
+        b.avatar.bind(state.displayName, state.avatarId)
         rows.submitList(state.kitchens.map {
             UiRow(
                 it.id,
@@ -88,9 +85,13 @@ class KitchenListFragment : BindingFragment<FragmentKitchenListBinding>(Fragment
         vm.selectKitchen(row.id)
         resetTo(R.id.homeFragment)
     }
-    override fun onDestroyView() {
+    override fun dismissTransientUi() {
         confirmation?.dismiss()
         confirmation = null
+    }
+
+    override fun onDestroyView() {
+        dismissTransientUi()
         b.list.adapter = null
         super.onDestroyView()
     }

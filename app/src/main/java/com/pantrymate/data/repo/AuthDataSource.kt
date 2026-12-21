@@ -21,6 +21,8 @@ interface AuthDataSource {
 }
 
 interface ProfileDataSource {
+    fun observeProfile(uid: String): Flow<UserData?> = kotlinx.coroutines.flow.flow { emit(getProfile(uid)) }
+    suspend fun updateAvatar(uid: String, avatarId: Int)
     suspend fun createProfile(user: UserData)
     suspend fun getProfile(uid: String): UserData?
     suspend fun ensureProfile(user: UserData): UserData

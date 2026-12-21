@@ -34,6 +34,7 @@ import com.pantrymate.data.model.Ingredient
 import com.pantrymate.notifications.ExpiryNotifications
 import com.pantrymate.ui.selectMainTab
 import com.pantrymate.ui.AccountBottomSheet
+import com.pantrymate.ui.BindingFragment
 import com.pantrymate.data.model.expiryAlerts
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -125,6 +126,7 @@ class MainActivity : AppCompatActivity() {
             WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
             fun closeDialogs(manager: androidx.fragment.app.FragmentManager) {
                 manager.fragments.forEach { fragment ->
+                    (fragment as? BindingFragment<*>)?.dismissTransientUi()
                     if (fragment is androidx.fragment.app.DialogFragment) fragment.dismissAllowingStateLoss()
                     else if (fragment.isAdded) closeDialogs(fragment.childFragmentManager)
                 }
@@ -219,10 +221,7 @@ class MainActivity : AppCompatActivity() {
                     Triple(state, load, inventory)
                 }.collect { (state, load, inventory) ->
                     binding.kitchenHeader.kitchenName.text = state.kitchen.name
-                    val name = state.displayName.trim().ifBlank { getString(R.string.app_name) }
-                    val words = name.split(Regex("\\s+"))
-                    binding.kitchenHeader.avatar.text = (if (words.size == 1) words.first().take(2)
-                        else words.first().take(1) + words.last().take(1)).uppercase(resources.configuration.locales[0])
+                    binding.kitchenHeader.avatar.bind(state.displayName, state.avatarId)
                     val hasAlerts = inventory == DataLoadState.Ready &&
                         state.current.ingredients.expiryAlerts(pantry.currentMemberId).isNotEmpty()
                     binding.kitchenHeader.notifications.setImageResource(
@@ -275,7 +274,7 @@ class MainActivity : AppCompatActivity() {
                         AuthState.Initializing -> Unit
                         is AuthState.Authenticated -> state.profile?.let {
                             ExpiryNotifications.start(this@MainActivity, it.uid)
-                            pantry.authenticated(it.displayName, it.email, it.uid)
+                            pantry.authenticated(it.displayName, it.email, it.uid, it.avatarId)
                             if (Build.VERSION.SDK_INT >= 33 && !ExpiryNotifications.permissionAsked(this@MainActivity) &&
                                 ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                 enableExpiryReminders()

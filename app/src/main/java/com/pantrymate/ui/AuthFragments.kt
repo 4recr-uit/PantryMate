@@ -28,7 +28,7 @@ class SplashFragment : BindingFragment<FragmentSplashBinding>(FragmentSplashBind
                 if (!state.isLoading) when (state.authState) {
                     is AuthState.Authenticated -> {
                         val profile = requireNotNull(state.profile)
-                        vm.authenticated(profile.displayName, profile.email, profile.uid)
+                        vm.authenticated(profile.displayName, profile.email, profile.uid, profile.avatarId)
                         resetTo(R.id.kitchenListFragment)
                     }
 
@@ -145,7 +145,7 @@ class LoginFragment : BindingFragment<FragmentLoginBinding>(FragmentLoginBinding
                     if (!state.isLoading && state.authState is AuthState.Authenticated &&
                         findNavController().currentDestination?.id == R.id.loginFragment) {
                         val profile = requireNotNull(state.profile)
-                        vm.authenticated(profile.displayName, profile.email, profile.uid)
+                        vm.authenticated(profile.displayName, profile.email, profile.uid, profile.avatarId)
                         resetTo(R.id.kitchenListFragment)
                     }
                 }
@@ -246,7 +246,7 @@ class SignupFragment : BindingFragment<FragmentSignupBinding>(FragmentSignupBind
                     if (!state.isLoading && state.authState is AuthState.Authenticated &&
                         findNavController().currentDestination?.id == R.id.signupFragment) {
                         val profile = requireNotNull(state.profile)
-                        vm.authenticated(profile.displayName, profile.email, profile.uid)
+                        vm.authenticated(profile.displayName, profile.email, profile.uid, profile.avatarId)
                         resetTo(R.id.kitchenListFragment)
                     }
                 }

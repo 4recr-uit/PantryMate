@@ -2,6 +2,7 @@ package com.pantrymate.viewmodel
 
 sealed class AuthOperation {
     data object UpdateAccount: AuthOperation()
+    data object UpdateAvatar: AuthOperation()
     data class SocialPicker(val provider: String): AuthOperation()
     data class SocialLogin(val provider: String): AuthOperation()
     data object Idle: AuthOperation()

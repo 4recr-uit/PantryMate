@@ -240,14 +240,14 @@ class PantryViewModel(
 
     fun clearAccount() { clearSession() }
 
-    fun authenticated(name: String, email: String, uid: String) {
+    fun authenticated(name: String, email: String, uid: String, avatarId: Int = 0) {
         val changed = accountId != uid
         if (changed) {
             clearSession()
             repository.replaceKitchens(emptyList())
         }
         accountId = uid
-        repository.profile(name, email)
+        repository.profile(name, email, avatarId)
         if (changed) refresh()
     }
     fun selectKitchen(id: String) {

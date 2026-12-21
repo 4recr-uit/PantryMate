@@ -391,4 +391,21 @@
     <string name="auth_verification_help">Mở liên kết rồi quay lại đây và nhấn Kiểm tra xác minh. Đừng quên kiểm tra thư rác. Cần xác minh email trước khi vào bếp.</string>
     <string name="auth_recovery_eyebrow">Khôi phục tài khoản</string>
     <string name="auth_back_to_login">Về đăng nhập</string>
+    <string name="avatar_change">Đổi ảnh đại diện</string>
+    <string name="avatar_saved">Đã cập nhật ảnh đại diện</string>
+    <string name="avatar_save_failed">Không thể lưu ảnh đại diện. Kiểm tra kết nối và thử lại.</string>
+    <string name="avatar_local_help">Chọn một nhân vật. Ảnh đại diện được đồng bộ trên các thiết bị và bếp chung.</string>
+    <string name="avatar_picker_title">Chọn ảnh đại diện</string>
+    <string name="avatar_selected">%1$s, đã chọn</string>
+    <string name="avatar_initials">Chữ tên</string>
+    <string name="avatar_avocado">Bơ</string>
+    <string name="avatar_tomato">Cà chua</string>
+    <string name="avatar_carrot">Cà rốt</string>
+    <string name="avatar_broccoli">Bông cải</string>
+    <string name="avatar_mushroom">Nấm</string>
+    <string name="avatar_lemon">Chanh</string>
+    <string name="avatar_strawberry">Dâu</string>
+    <string name="avatar_pumpkin">Bí đỏ</string>
+    <string name="avatar_egg">Trứng</string>
+    <string name="avatar_peas">Đậu Hà Lan</string>
 </resources>

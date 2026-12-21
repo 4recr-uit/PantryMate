@@ -5,9 +5,8 @@
         <FrameLayout android:id="@+id/account" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/bg_icon_button" android:clickable="true" android:focusable="true"
             android:contentDescription="@string/account">
-            <TextView android:id="@+id/avatar" android:layout_width="32dp" android:layout_height="32dp"
-                android:layout_gravity="center" android:gravity="center" android:background="@drawable/bg_avatar"
-                android:textColor="@color/primary" android:textSize="12sp" android:textStyle="bold"
+            <com.pantrymate.ui.AvatarView android:id="@+id/avatar" android:layout_width="32dp" android:layout_height="32dp"
+                android:layout_gravity="center" android:background="@drawable/bg_avatar"
                 android:importantForAccessibility="no" />
         </FrameLayout>
     </LinearLayout>

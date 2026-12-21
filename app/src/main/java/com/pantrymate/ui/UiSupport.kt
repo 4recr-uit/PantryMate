@@ -35,6 +35,8 @@ abstract class BindingFragment<B : ViewBinding>(private val inflate: (LayoutInfl
         savedInstanceState: Bundle?
     ): View = inflate(inflater, container, false).also { reference = it }.root
 
+    open fun dismissTransientUi() = Unit
+
     override fun onDestroyView() {
         reference = null
         super.onDestroyView()

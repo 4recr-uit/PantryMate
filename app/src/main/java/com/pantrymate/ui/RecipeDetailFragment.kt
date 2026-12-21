@@ -204,9 +204,13 @@ class RecipeDetailFragment : BindingFragment<FragmentRecipeDetailBinding>(Fragme
         b.status.setText(label)
     }
 
-    override fun onDestroyView() {
+    override fun dismissTransientUi() {
         confirmation?.dismiss()
         confirmation = null
+    }
+
+    override fun onDestroyView() {
+        dismissTransientUi()
         shownSteps = null
         b.list.adapter = null
         super.onDestroyView()

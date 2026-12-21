@@ -19,6 +19,18 @@ import kotlinx.coroutines.flow.combine
 class AccountBottomSheet : BindingSheet<BottomSheetAccountBinding>(BottomSheetAccountBinding::inflate) {
     private var signOutDialog: AlertDialog? = null
     private val auth get() = (requireActivity() as MainActivity).authViewModel
+    private fun chooseAvatar() {
+        val manager = parentFragmentManager
+        if (auth.uiState.value.isLoading || manager.isStateSaved ||
+            manager.findFragmentByTag("avatarPicker") != null) return
+        val uid = auth.uiState.value.profile?.uid ?: return
+        val picker = AvatarPickerBottomSheet().apply {
+            arguments = Bundle().apply { putString("uid", uid) }
+        }
+        // Keep one dialog window: a nested picker can leave the account window dimmed.
+        dismissNow()
+        picker.show(manager, "avatarPicker")
+    }
 
     private fun navigate(destination: Int, reset: Boolean = false) {
         val host = requireActivity().supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment
@@ -32,6 +44,8 @@ class AccountBottomSheet : BindingSheet<BottomSheetAccountBinding>(BottomSheetAc
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        b.changePhoto.setOnClickListener { chooseAvatar() }
+        b.avatar.setOnClickListener { chooseAvatar() }
         b.activity.setOnClickListener {
             if (!auth.uiState.value.isLoading && vm.state.value.selected.isNotBlank()) navigate(R.id.activityFragment)
         }
@@ -72,9 +86,7 @@ class AccountBottomSheet : BindingSheet<BottomSheetAccountBinding>(BottomSheetAc
                 b.name.text = state.displayName
                 b.email.text = state.email
                 b.email.isVisible = state.email.isNotBlank()
-                val words = state.displayName.trim().ifBlank { getString(R.string.app_name) }.split(Regex("\\s+"))
-                b.avatar.text = (if (words.size == 1) words.first().take(2)
-                    else words.first().take(1) + words.last().take(1)).uppercase(resources.configuration.locales[0])
+                b.avatar.bind(state.displayName, account.profile?.avatarId ?: state.avatarId)
                 val user = FirebaseAuth.getInstance().currentUser?.takeIf { it.uid == account.profile?.uid }
                 b.verification.isVisible = user != null && state.email.isNotBlank()
                 val verified = user?.isEmailVerified == true
@@ -86,7 +98,7 @@ class AccountBottomSheet : BindingSheet<BottomSheetAccountBinding>(BottomSheetAc
                 val hasKitchen = state.selected.isNotBlank()
                 b.kitchenLinks.isVisible = hasKitchen
                 isCancelable = !account.isLoading
-                listOf(b.activity, b.members, b.settings, b.switchKitchen, b.signOut, b.cancel)
+                listOf(b.avatar, b.changePhoto, b.activity, b.members, b.settings, b.switchKitchen, b.signOut, b.cancel)
                     .forEach { it.isEnabled = !account.isLoading }
             }
         }

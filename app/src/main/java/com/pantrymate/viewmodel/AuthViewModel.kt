@@ -34,6 +34,7 @@ class AuthViewModel(
     val uiState = _uiState.asStateFlow()
 
     private var authJob: Job? = null
+    private var profileJob: Job? = null
     fun retrySession() {
         if (!_uiState.value.isLoading) observeAuth()
     }
@@ -48,6 +49,7 @@ class AuthViewModel(
             authRepo.observeAuthState().collectLatest { uid ->
                 if (_uiState.value.operation != AuthOperation.Idle) return@collectLatest
                 if (uid == null) {
+                    profileJob?.cancel()
                     _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
                 } else if (_uiState.value.profile?.uid != uid) {
                     try {
@@ -64,7 +66,7 @@ class AuthViewModel(
                         _uiState.update { it.copy(authState = AuthState.Unauthenticated, profile = null, verificationEmail = null) }
                         _events.send(AuthEvent.Error(Language.text(R.string.auth_profile_error)))
                     }
-                }
+                } else if (profileJob?.isActive != true) watchProfile(uid)
             }
         }
     }
@@ -81,6 +83,39 @@ class AuthViewModel(
         } else error("Missing user profile")
         _uiState.update { it.copy(authState = AuthState.Authenticated(user.uid), profile = profile,
             verificationEmail = null) }
+        watchProfile(user.uid)
+    }
+
+    private fun watchProfile(uid: String) {
+        profileJob?.cancel()
+        profileJob = viewModelScope.launch {
+            try {
+                profileRepo.observeProfile(uid).collect { profile ->
+                    if (profile != null && authRepo.getCurrentUser()?.uid == uid && _uiState.value.profile?.uid == uid) {
+                        _uiState.update { it.copy(profile = profile) }
+                    }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Keep the current profile; retrySession restarts this listener. */ }
+        }
+    }
+
+    fun updateAvatar(avatarId: Int, done: (String?) -> Unit) {
+        if (_uiState.value.isLoading) return
+        val uid = _uiState.value.profile?.uid ?: return done(Language.text(R.string.avatar_save_failed))
+        if (avatarId !in 0..10) return done(Language.text(R.string.avatar_save_failed))
+        _uiState.update { it.copy(operation = AuthOperation.UpdateAvatar) }
+        viewModelScope.launch {
+            val error = try {
+                check(authRepo.getCurrentUser()?.uid == uid)
+                profileRepo.updateAvatar(uid, avatarId)
+                watchProfile(uid)
+                null
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { Language.text(R.string.avatar_save_failed) }
+            finally { finishOperation() }
+            if (_uiState.value.profile?.uid == uid) done(error)
+        }
     }
 
     private fun emailOperation(operation: AuthOperation, action: suspend () -> Unit) {
@@ -270,7 +305,7 @@ class AuthViewModel(
                     val value = name.trim()
                     profileRepo.updateName(profile.uid, value)
                     if (_uiState.value.profile?.uid == profile.uid) _uiState.update {
-                        it.copy(profile = profile.copy(displayName = value))
+                        it.copy(profile = it.profile?.copy(displayName = value))
                     }
                 } else authRepo.changePassword(currentPassword, newPassword)
                 null
@@ -285,6 +320,7 @@ class AuthViewModel(
     fun logout() {
         if (_uiState.value.isLoading) return
 
+        profileJob?.cancel()
         authRepo.logout()
         _uiState.value = AuthUiState(authState = AuthState.Unauthenticated, operation = AuthOperation.Logout)
         _events.trySend(AuthEvent.LogoutSuccess)

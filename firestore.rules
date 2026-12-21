@@ -9,6 +9,10 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email_verified == true;
     }
 
+    function validAvatarId(id) {
+      return id is int && id >= 0 && id <= 10;
+    }
+
     function memberOf(kitchenId) {
       return verified()
         && get(/databases/$(database)/documents/kitchens/$(kitchenId))
@@ -23,19 +27,21 @@ service cloud.firestore {
 
     function validMember(member, role) {
       return member is map
-        && member.keys().hasOnly(['id', 'name', 'role'])
+        && member.keys().hasOnly(['id', 'name', 'role', 'avatarId'])
         && member.id == request.auth.uid
         && member.name is string
-        && member.role == role;
+        && member.role == role
+        && validAvatarId(member.get('avatarId', 0));
     }
 
     match /users/{uid} {
       function validProfile() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['uid', 'email', 'displayName'])
+        return d.keys().hasOnly(['uid', 'email', 'displayName', 'avatarId'])
           && d.uid == uid
           && d.email is string
-          && d.displayName is string;
+          && d.displayName is string
+          && validAvatarId(d.get('avatarId', 0));
       }
 
       allow get: if signedIn() && request.auth.uid == uid;
@@ -116,18 +122,24 @@ service cloud.firestore {
           && after[next].diff(before[next]).affectedKeys().hasOnly(['role']);
       }
 
-      function renamingSelf() {
+      function updatingSelfProfile() {
         let uid = request.auth.uid;
         let before = resource.data.members;
         let after = request.resource.data.members;
+        let changed = after[uid].diff(before[uid]).affectedKeys();
+        let profile = getAfter(/databases/$(database)/documents/users/$(uid)).data;
         return memberOf(kitchenId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
           && after.diff(before).affectedKeys().hasOnly([uid])
-          && after[uid].diff(before[uid]).affectedKeys().hasOnly(['name'])
-          && after[uid].name is string && after[uid].name.size() > 0 && after[uid].name.size() <= 80
-          && after[uid].name == getAfter(/databases/$(database)/documents/users/$(uid)).data.displayName;
+          && changed.hasOnly(['name', 'avatarId'])
+          && (!changed.hasAny(['name']) || (
+            after[uid].name is string && after[uid].name.size() > 0 && after[uid].name.size() <= 80
+            && after[uid].name == profile.displayName))
+          && (!changed.hasAny(['avatarId']) || (
+            validAvatarId(after[uid].get('avatarId', 0))
+            && after[uid].get('avatarId', 0) == profile.get('avatarId', 0)));
       }
-      allow update: if verified() && (leaving() || kicking() || transferring() || renamingSelf());
+      allow update: if verified() && (leaving() || kicking() || transferring() || updatingSelfProfile());
 
       // A new user may add only themselves, with the Member role.
       allow update: if verified()

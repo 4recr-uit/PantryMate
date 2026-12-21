@@ -10,7 +10,7 @@
                 <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auth_cover_eyebrow" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="140dp" android:layout_marginTop="10dp" android:gravity="center_vertical">
                     <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/auth_cover_title" android:textAppearance="@style/Text.PantryMate.Display" android:textSize="28sp" />
-                    <ImageView android:layout_width="@dimen/auth_art_width" android:layout_height="140dp" android:layout_marginStart="4dp" android:src="@drawable/illustration_salad" android:rotation="-10" android:importantForAccessibility="no" />
+                    <ImageView android:layout_width="@dimen/auth_art_width" android:layout_height="140dp" android:layout_gravity="center" android:layout_marginStart="4dp" android:scaleType="centerInside" android:src="@drawable/illustration_salad" android:rotation="-10" android:importantForAccessibility="no" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

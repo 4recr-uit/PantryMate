@@ -4,9 +4,40 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.FirebaseFirestore
 import com.pantrymate.data.model.UserData
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 
 class ProfileRepo(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) : ProfileDataSource {
     private val usersCollection = db.collection("users")
+
+    override fun observeProfile(uid: String) = callbackFlow {
+        val listener = usersCollection.document(uid).addSnapshotListener { snapshot, error ->
+            if (error != null) close(error)
+            else trySend(snapshot?.toObject(UserData::class.java))
+        }
+        awaitClose { listener.remove() }
+    }
+
+    override suspend fun updateAvatar(uid: String, avatarId: Int) {
+        require(avatarId in 0..10)
+        val kitchens = db.collection("kitchens")
+            .whereEqualTo(com.google.firebase.firestore.FieldPath.of("members", uid, "id"), uid)
+            .get(Source.SERVER).await().documents.map { it.reference }
+        check(kitchens.size <= 450)
+        db.runTransaction { tx ->
+            val ref = usersCollection.document(uid)
+            check(tx.get(ref).exists())
+            val snapshots = kitchens.map { it to tx.get(it) }
+            tx.update(ref, "avatarId", avatarId)
+            snapshots.forEach { (kitchenRef, snapshot) ->
+                val kitchen = snapshot.toObject(com.pantrymate.data.model.Kitchen::class.java)
+                if (kitchen?.members?.containsKey(uid) == true) {
+                    tx.update(kitchenRef, com.google.firebase.firestore.FieldPath.of("members", uid, "avatarId"), avatarId)
+                }
+            }
+            Unit
+        }.await()
+    }
 
     override suspend fun createProfile(user: UserData){
         require(user.uid.isNotBlank()) { "UID người dùng không thể rỗng" }
