@@ -401,4 +401,18 @@
     <string name="kitchen_create_placeholder">Ví dụ: Bếp nhà mình</string>
     <string name="kitchen_join_placeholder">Dán mã mời</string>
     <string name="kitchen_owner_help">Bạn sẽ là chủ bếp. Có thể mời thành viên sau khi tạo.</string>
+    <string name="member_screen_heading">Thành viên</string>
+    <string name="member_invite_heading">Mời người vào bếp</string>
+    <string name="member_invite_help">Sao chép mã bên dưới để chia sẻ</string>
+    <string name="member_manage">Quản lý thành viên</string>
+    <string name="member_you_role">Bạn · %1$s</string>
+    <string name="member_manage_name">Quản lý %1$s</string>
+    <string name="member_of_kitchen">Thành viên của %1$s</string>
+    <string name="member_belongings_heading">Xử lý đồ riêng thế nào?</string>
+    <string name="member_shopping_unassign_help">Những món mua sắm đã phân công sẽ được bỏ phân công.</string>
+    <string name="member_new_owner">Chủ bếp mới</string>
+    <string name="member_remove_help">Thành viên này sẽ mất quyền truy cập bếp.</string>
+    <string name="member_leave_heading">Bạn muốn rời bếp?</string>
+    <string name="member_leave_help">Bạn sẽ không còn xem hay thay đổi dữ liệu của bếp này.</string>
+    <string name="member_transfer_help">Chọn chủ bếp mới. Bạn sẽ trở thành thành viên và mất quyền xóa bếp, xóa thành viên hoặc chuyển quyền.</string>
 </resources>

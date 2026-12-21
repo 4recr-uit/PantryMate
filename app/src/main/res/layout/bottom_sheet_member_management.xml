@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <View android:layout_width="36dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:layout_marginBottom="24dp" android:background="@color/outline" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/kitchen" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.PantryMate.Eyebrow" />
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textAppearance="@style/Text.PantryMate.Display" android:textSize="28sp" />
+        <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textAppearance="@style/Text.PantryMate.Body" />
+        <LinearLayout android:id="@+id/actions" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="vertical">
+            <com.google.android.material.button.MaterialButton android:id="@+id/transfer" style="@style/Widget.PantryMate.IngredientAction" android:text="@string/transfer_ownership" app:icon="@drawable/ic_account" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline" android:importantForAccessibility="no" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/remove" style="@style/Widget.PantryMate.IngredientAction" android:text="@string/kick_member" android:textColor="@color/error_text" app:iconTint="@color/error_text" app:icon="@drawable/ic_delete" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/belongings" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/member_belongings_heading" android:textAppearance="@style/Text.PantryMate.Section" />
+            <RadioGroup android:id="@+id/itemChoice" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:checkedButton="@id/keepItems">
+                <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/keepItems" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:paddingVertical="8dp" android:text="@string/keep_member_items" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+                <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/deleteItems" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:paddingVertical="8dp" android:text="@string/delete_member_items" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+            </RadioGroup>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/member_shopping_unassign_help" android:textAppearance="@style/Text.PantryMate.Caption" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/newOwnerField" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Text.PantryMate.FormLabel" android:labelFor="@id/newOwner" android:text="@string/member_new_owner" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/newOwnerLayout" style="@style/Widget.PantryMate.FormDropdown" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/newOwner" style="@style/Widget.PantryMate.FormEditText" android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/member_change_failed" android:textAppearance="@style/Text.PantryMate.Caption" android:textColor="@color/error_text" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/loading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:indeterminate="true" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/confirm" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/confirm" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancel" style="@style/Widget.PantryMate.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/cancel" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
