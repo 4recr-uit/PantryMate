@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/day" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:layout_marginBottom="18dp" android:textAppearance="@style/Text.PantryMate.Eyebrow" android:accessibilityHeading="true" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <FrameLayout android:layout_width="16dp" android:layout_height="match_parent">
+            <View android:id="@+id/line" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="5dp" android:layout_marginTop="8dp" android:background="@color/outline" android:importantForAccessibility="no" />
+            <View android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="1dp" android:layout_marginTop="6dp" android:background="@drawable/bg_timeline_dot" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:paddingBottom="24dp" android:orientation="vertical">
+            <TextView android:id="@+id/meta" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.PantryMate.Caption" />
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textAppearance="@style/Text.PantryMate.Body" android:textColor="@color/text_primary" />
+            <TextView android:id="@+id/details" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:padding="12dp" android:background="@drawable/bg_icon" android:textAppearance="@style/Text.PantryMate.Caption" android:textColor="@color/text_primary" android:textIsSelectable="true" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

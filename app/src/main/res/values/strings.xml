@@ -412,4 +412,15 @@ Expiring soon</string>
     <string name="member_leave_heading">Leave this kitchen?</string>
     <string name="member_leave_help">You will no longer be able to view or change this kitchen.</string>
     <string name="member_transfer_help">Choose the next owner. You will become a member and lose permission to delete the kitchen, remove members, or transfer ownership.</string>
+    <string name="activity_filter_action">Filter activity</string>
+    <string name="activity_filter_heading">Find a change</string>
+    <string name="activity_filter_name">Or enter a name</string>
+    <string name="activity_filter_name_hint">Partial names or names without accents</string>
+    <string name="activity_date_from">From date</string>
+    <string name="activity_date_to">To date</string>
+    <string name="activity_choose_date">Choose date</string>
+    <string name="activity_filter_help">Uses whole days in your device time zone. Filters also search older activity. A typed name takes priority over the selected person.</string>
+    <string name="activity_filter_apply">Apply filters</string>
+    <string name="activity_today">Today</string>
+    <string name="activity_yesterday">Yesterday</string>
 </resources>

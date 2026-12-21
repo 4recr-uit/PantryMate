@@ -415,4 +415,15 @@
     <string name="member_leave_heading">Bạn muốn rời bếp?</string>
     <string name="member_leave_help">Bạn sẽ không còn xem hay thay đổi dữ liệu của bếp này.</string>
     <string name="member_transfer_help">Chọn chủ bếp mới. Bạn sẽ trở thành thành viên và mất quyền xóa bếp, xóa thành viên hoặc chuyển quyền.</string>
+    <string name="activity_filter_action">Lọc hoạt động</string>
+    <string name="activity_filter_heading">Tìm một thay đổi</string>
+    <string name="activity_filter_name">Hoặc nhập tên</string>
+    <string name="activity_filter_name_hint">Có thể nhập một phần tên hoặc tên không dấu</string>
+    <string name="activity_date_from">Từ ngày</string>
+    <string name="activity_date_to">Đến ngày</string>
+    <string name="activity_choose_date">Chọn ngày</string>
+    <string name="activity_filter_help">Tính trọn ngày theo giờ trên máy và tìm cả hoạt động cũ. Tên nhập vào được ưu tiên hơn người đã chọn.</string>
+    <string name="activity_filter_apply">Áp dụng bộ lọc</string>
+    <string name="activity_today">Hôm nay</string>
+    <string name="activity_yesterday">Hôm qua</string>
 </resources>
