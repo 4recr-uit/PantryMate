@@ -67,7 +67,8 @@ class AiRecipeRepo(private val baseUrl: String = BuildConfig.PANTRY_API_URL) {
         }
     }
 
-    suspend fun generate(stock: List<Ingredient>, excludedIngredients: List<String>) = withContext(Dispatchers.IO) {
+    suspend fun generate(stock: List<Ingredient>, excludedIngredients: List<String>, language: String) = withContext(Dispatchers.IO) {
+        require(language == "en" || language == "vi")
         if (!excludedIngredients.validExclusions()) throw RecipeGenerationException(RecipeFailure.INVENTORY)
         if (stock.size !in 1..100) throw RecipeGenerationException(RecipeFailure.INVENTORY, "Expected 1–100 ingredients.")
         // Android enforces the per-host HTTP policy for each build variant.
@@ -78,7 +79,7 @@ class AiRecipeRepo(private val baseUrl: String = BuildConfig.PANTRY_API_URL) {
                 else -> unit
             }
             StockDto(it.name.trim(), it.quantity, apiUnit, it.days)
-        }, useAI = true, language = "en", excludedIngredients = excludedIngredients)
+        }, useAI = true, language = language, excludedIngredients = excludedIngredients)
         try {
             api.suggest(request).toRecipes(stock)
         } catch (e: HttpException) {

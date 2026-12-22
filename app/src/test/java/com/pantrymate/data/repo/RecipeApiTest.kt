@@ -10,6 +10,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RecipeApiTest {
+    @Test fun sendsVietnameseLanguageToBackend() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("""{"success":true,"recipes":[]}"""))
+            val stock = listOf(Ingredient(name = "Trứng", quantity = 1.0, unit = "pcs", expiry = today() + DAY))
+            runBlocking { AiRecipeRepo(server.url("/").toString()).generate(stock, emptyList(), "vi") }
+            val body = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject
+            assertEquals("vi", body["language"].asString)
+        }
+    }
+
     @Test fun exclusionListRespectsBackendLimits() {
         assertTrue(parseExclusions(" , ; ").isEmpty())
         assertTrue(List(100) { "item$it" }.validExclusions())
@@ -61,7 +71,7 @@ class RecipeApiTest {
             val repo = AiRecipeRepo(server.url("/").toString())
             val stock = listOf(Ingredient(name = "Trứng", quantity = 3.0, unit = "pcs", expiry = today() + DAY * 2))
             val exclusions = parseExclusions(" Milk, milk; Peanuts, ,\nsoy sauce ")
-            val recipe = runBlocking { repo.generate(stock, exclusions).single() }
+            val recipe = runBlocking { repo.generate(stock, exclusions, "en").single() }
             val request = server.takeRequest()
             assertEquals("POST", request.method)
             assertEquals("/api/recipes/suggest", request.path)

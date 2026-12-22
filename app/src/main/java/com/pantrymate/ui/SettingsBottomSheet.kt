@@ -47,6 +47,7 @@ class SettingsBottomSheet : BindingSheet<BottomSheetSettingsBinding>(BottomSheet
                     dialog.dismiss()
                     if (code != Language.code(context)) {
                         Language.select(context, code)
+                        vm.resetSuggestions()
                         ExpiryNotifications.createChannel(context)
                         ExpiryNotifications.checkSoon(context)
                         requireActivity().recreate()

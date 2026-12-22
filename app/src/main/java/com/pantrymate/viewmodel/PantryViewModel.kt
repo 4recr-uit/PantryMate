@@ -2,6 +2,7 @@ package com.pantrymate.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pantrymate.Language
 import com.pantrymate.data.repo.SessionStore
 import com.pantrymate.data.repo.PantryState
 import com.pantrymate.data.model.Ingredient
@@ -569,11 +570,12 @@ class PantryViewModel(
         val started = session
         val kitchenId = state.value.selected
         val allowExtras = recipeAllowExtras
+        val language = Language.code()
         recipeResult.value = RecipeState.Loading
         recipeJob = viewModelScope.launch {
             try {
-                val generated = recipeRepo.generate(stock, excludedIngredients)
-                if (started == session && kitchenId == state.value.selected && recipeAllowExtras == allowExtras) {
+                val generated = recipeRepo.generate(stock, excludedIngredients, language)
+                if (started == session && kitchenId == state.value.selected && recipeAllowExtras == allowExtras && Language.code() == language) {
                     recipeResult.value = if (generated.isEmpty()) RecipeState.NoMatches
                         else RecipeState.Success(generated.map { it.assess(stock) }, allowExtras)
                 }

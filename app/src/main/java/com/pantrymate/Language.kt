@@ -4,10 +4,11 @@ import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
 
-/** UI-only locale override: leaves measurement values and the device clock locale unchanged. */
+/** App language: leaves measurement values and the device clock locale unchanged. */
 object Language {
     private lateinit var application: Context
     fun initialize(context: Context) { application = context.applicationContext }
+    fun code(): String = code(application)
     fun code(context: Context): String = context.getSharedPreferences("language", Context.MODE_PRIVATE)
         .getString("code", "en").let { if (it == "vi") "vi" else "en" }
     fun select(context: Context, code: String) {
