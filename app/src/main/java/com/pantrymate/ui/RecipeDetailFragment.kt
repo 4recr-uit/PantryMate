@@ -89,7 +89,8 @@ class RecipeDetailFragment : BindingFragment<FragmentRecipeDetailBinding>(Fragme
         fun row(it: RecipeIngredient, available: Boolean) = UiRow(
             "${if (available) "available" else "missing"}-${it.stockName}-${it.unit}",
             if (it.pantryName != null && !it.pantryName.equals(it.name, true)) "${it.name.foodTitle()} (${it.pantryName.foodTitle()})" else it.name.foodTitle(),
-            getString(R.string.recipe_quantity, number(it.quantity), it.unit),
+            if (it.quantity > 0) recipeAmount(it.quantity, it.unit)
+            else getString(R.string.available_mark),
             getString(if (available) R.string.available_mark else R.string.missing_mark),
             RowKind.RECIPE_INGREDIENT,
             if (available) R.drawable.ic_check else R.drawable.ic_shopping,
@@ -109,11 +110,11 @@ class RecipeDetailFragment : BindingFragment<FragmentRecipeDetailBinding>(Fragme
             result += UiRow("review", getString(R.string.review_recipe), kind = RowKind.HEADER)
             result += toReview.mapIndexed { index, item ->
                 val required = if (item.quantity > 0 && item.unit.isNotBlank() && item.unit != "unknown")
-                    getString(R.string.recipe_required, number(item.quantity), item.unit)
+                    getString(R.string.recipe_required, recipeAmountNumber(item.quantity, item.unit), recipeAmountUnit(item.quantity, item.unit))
                 else getString(R.string.recipe_unknown_amount)
                 val inStock = stock.filter {
                     it.name.trim().equals(item.stockName, true) || it.name.trim().equals(item.name, true)
-                }.joinToString(" + ") { getString(R.string.recipe_quantity, number(it.quantity), it.unit) }
+                }.joinToString(" + ") { recipeAmount(it.quantity, it.unit) }
                 UiRow(
                     "review-$index-${item.name}", item.name.foodTitle(), required,
                     if (inStock.isBlank()) getString(R.string.recipe_check_amount)
@@ -185,6 +186,28 @@ class RecipeDetailFragment : BindingFragment<FragmentRecipeDetailBinding>(Fragme
         b.retry.isVisible = load == DataLoadState.Error
         b.list.isVisible = load == DataLoadState.Ready
         if (load != DataLoadState.Ready) empty(true, if (load == DataLoadState.Loading) R.string.loading else R.string.recipe_inventory_error)
+    }
+
+    // Small metric volumes are easier to read as kitchen spoon measures.
+    private fun usesTeaspoon(quantity: Double, unit: String) =
+        unit.trim().equals("ml", true) && quantity > 0 && quantity <= 15
+
+    private fun recipeAmountNumber(quantity: Double, unit: String) =
+        number(if (usesTeaspoon(quantity, unit)) quantity / 5 else quantity)
+
+    private fun recipeAmountUnit(quantity: Double, unit: String) =
+        recipeUnit(if (usesTeaspoon(quantity, unit)) "tsp" else unit)
+
+    private fun recipeAmount(quantity: Double, unit: String) =
+        getString(R.string.recipe_quantity, recipeAmountNumber(quantity, unit), recipeAmountUnit(quantity, unit))
+
+    private fun recipeUnit(unit: String): String = when (unit.trim().lowercase()) {
+        "pinch", "pinches" -> getString(R.string.recipe_unit_pinch)
+        "bunch", "bunches" -> getString(R.string.recipe_unit_bunch)
+        "piece", "pieces", "pc", "pcs" -> getString(R.string.recipe_unit_piece)
+        "tsp", "teaspoon", "teaspoons" -> getString(R.string.recipe_unit_teaspoon)
+        "tbsp", "tablespoon", "tablespoons" -> getString(R.string.recipe_unit_tablespoon)
+        else -> unit
     }
 
     private fun showSteps(steps: List<String>) {

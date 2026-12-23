@@ -23,7 +23,8 @@ internal data class SuggestRequest(
     val ingredients: List<StockDto>,
     val useAI: Boolean,
     val language: String,
-    val excludedIngredients: List<String>
+    val excludedIngredients: List<String>,
+    val limit: Int = 12
 )
 internal fun parseExclusions(text: String): List<String> =
     text.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
@@ -117,7 +118,7 @@ internal fun SuggestResponse.toRecipes(stock: List<Ingredient>): List<Recipe> {
                 item.status !in setOf("sufficient", "missing", "insufficient") ||
                 (item.status == "sufficient") != (missing == 0.0)
             RecipeIngredient(item.name, required ?: 0.0, item.unit.orEmpty(),
-                pantryName = if (review) item.canonicalName else null,
+                pantryName = item.canonicalName,
                 apiMissing = missing, review = review)
         }
         val reason = dto.aiReason?.trim()?.takeIf { it.isNotEmpty() && it != dto.description?.trim() }
@@ -125,7 +126,7 @@ internal fun SuggestResponse.toRecipes(stock: List<Ingredient>): List<Recipe> {
             .filter { it.isNotBlank() }.joinToString("\n")
         Recipe("api_$id", dto.name, description, 0, 0, items, steps, snapshot, dto.requiresConfirmation, reason,
             wasteReductionTip = dto.wasteReduction?.tip?.trim()?.takeIf { it.isNotEmpty() })
-    }.distinctBy { it.id }.take(3)
+    }.distinctBy { it.id }
     if (recipes.isNotEmpty() && valid.isEmpty()) throw RecipeGenerationException(RecipeFailure.RESPONSE)
     return valid
 }

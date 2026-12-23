@@ -172,10 +172,6 @@ class RecipeFragment : BindingFragment<FragmentRecipeBinding>(FragmentRecipeBind
         if (state is RecipeState.Error && !state.diagnostic.isNullOrBlank()) {
             b.status.append("\n\n${state.diagnostic}")
         }
-        if (state is RecipeState.Success && state.suggestions.size < 3) {
-            b.status.isVisible = true
-            b.status.setText(R.string.recipe_fewer_results)
-        }
         rows.submitList(if (state is RecipeState.Success) state.suggestions.map(::recipeRow) else emptyList())
     }
 

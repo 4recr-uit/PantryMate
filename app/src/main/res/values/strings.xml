@@ -257,7 +257,6 @@
     <string name="no_saved_recipes">No saved recipes in this kitchen. Open a recipe and tap Save recipe.</string>
     <string name="saved_recipes_error">Saved recipes could not be loaded. Check your connection and Firebase rules, then try again.</string>
     <string name="recipe_suggestions">Suggestions</string>
-    <string name="recipe_fewer_results">Fewer than 3 valid recipes were found for your pantry and settings. You can allow extra ingredients or generate again.</string>
     <string name="change_password">Change password</string>
     <string name="account_name">Display name</string>
     <string name="current_password">Current password</string>
@@ -405,4 +404,9 @@
     <string name="avatar_pumpkin">Pumpkin</string>
     <string name="avatar_egg">Egg</string>
     <string name="avatar_peas">Peas</string>
+    <string name="recipe_unit_bunch">bunch</string>
+    <string name="recipe_unit_piece">piece</string>
+    <string name="recipe_unit_teaspoon">tsp</string>
+    <string name="recipe_unit_tablespoon">tbsp</string>
+    <string name="recipe_unit_pinch">pinch</string>
 </resources>

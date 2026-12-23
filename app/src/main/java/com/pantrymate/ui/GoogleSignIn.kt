@@ -21,7 +21,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private suspend fun googleToken(activity: Activity): String? {
-    // This resource is generated only after Google OAuth is configured in google-services.json.
     val resource = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
     if (resource == 0) throw AuthException.GoogleSetup
     val clientId = activity.getString(resource)
@@ -41,7 +40,6 @@ private suspend fun googleToken(activity: Activity): String? {
 internal fun Fragment.startGoogleSignIn(auth: AuthViewModel) {
     if (!auth.beginGoogleSignIn()) return
     val activity = requireActivity()
-    // Cancel the picker with this view. Firebase sign-in, once started, belongs to the ViewModel.
     viewLifecycleOwner.lifecycleScope.launch {
         try {
             val token = googleToken(activity)

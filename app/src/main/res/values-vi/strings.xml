@@ -227,7 +227,6 @@
     <string name="quantity">Số lượng</string>
     <string name="recipe_auth_error">Đăng nhập bằng email đã xác minh để tạo công thức.</string>
     <string name="recipe_error">Không thể tải công thức. Vui lòng thử lại.</string>
-    <string name="recipe_fewer_results">Tìm được ít hơn 3 công thức hợp lệ với kho và tùy chọn hiện tại. Bạn có thể cho phép thêm nguyên liệu hoặc tạo lại.</string>
     <string name="recipe_inventory_error">Không thể tải kho. Tải lại kho trước khi tạo công thức.</string>
     <string name="recipe_match">Đủ %1$d%% nguyên liệu · thiếu %2$d</string>
     <string name="recipe_meta">%1$d min · %2$d khẩu phần</string>
@@ -408,4 +407,9 @@
     <string name="avatar_pumpkin">Bí đỏ</string>
     <string name="avatar_egg">Trứng</string>
     <string name="avatar_peas">Đậu Hà Lan</string>
+    <string name="recipe_unit_bunch">bó</string>
+    <string name="recipe_unit_piece">cái</string>
+    <string name="recipe_unit_teaspoon">thìa cà phê</string>
+    <string name="recipe_unit_tablespoon">thìa canh</string>
+    <string name="recipe_unit_pinch">nhúm</string>
 </resources>

@@ -175,7 +175,6 @@ object ExpiryNotifications {
                     .putStringSet(sentAlertsKey, sentAlerts + alertKeys).apply()
             }
         } catch (_: SecurityException) {
-            // Notification permission may be revoked between the check and notify().
         }
     }
 }
